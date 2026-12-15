@@ -3,7 +3,7 @@
 마지막 갱신: 2026-12-16 (집 컴퓨터, Windows). 다음: 학교 컴퓨터(Claude 계정도 다름).
 
 ## 새 Claude에게 (먼저 읽기)
-- 다른 컴퓨터에서 시작할 때 붙여 넣을 프롬프트: docs/START_PROMPT.md
+- 다른 컴퓨터에서 시작할 때 붙여 넣을 프롬프트: docs/prompts/1-설치하고받기.txt(프로젝트 없는 컴퓨터), docs/prompts/2-작업시작.txt(받은 폴더에서). 설명은 docs/START_PROMPT.md
 - 이 파일 → CLAUDE.md → docs/DECISIONS.md 순서로 읽고 5줄 이내로 상태를 보고한다.
 - 사용자 선호: 일상적인 결정은 묻지 말고 추천안대로 진행. CLAUDE.md의 "반드시 멈추고 묻는다" 항목(새 패키지, 계정·결제, 유료 API 호출 등)만 묻는다.
 - Claude 자동 기억은 컴퓨터·계정마다 따로라 이전 대화는 없다. 결정은 DECISIONS.md, 진행은 이 파일이 전부다.
@@ -21,7 +21,7 @@
 Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 막는다. 커밋은 항상 이렇게 한다(전역 설정은 바꾸지 않음):
 `git -c user.name="rlawnsgur0216-byte" -c user.email="270713734+rlawnsgur0216-byte@users.noreply.github.com" commit ...`
 
-## 학교 컴퓨터 첫 준비 (한 번만)
+## 학교 컴퓨터 첫 준비 (한 번만, 1-설치하고받기.txt 프롬프트가 아래를 대신 해 줌)
 1. Node.js 26 설치(nodejs.org, `.nvmrc` 참고), Git 설치
 2. GitHub CLI: `winget install --id GitHub.cli` → 터미널 재시작 → `gh auth login`(GitHub.com → HTTPS → 브라우저) — **rlawnsgur0216-byte** 계정으로 로그인
 3. `gh repo clone rlawnsgur0216-byte/jeju-haru` → 폴더로 이동
