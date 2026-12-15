@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "description": "기상청 API 설정값. 공식 명세에서 확인한 값은 verified:true, 기억·관례 값은 false로 두고 실제 호출로 검증한다.",
+  "short_term": {
+    "base_url": "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0",
+    "operations": { "ncst": "getUltraSrtNcst", "ultra_fcst": "getUltraSrtFcst", "vilage": "getVilageFcst" },
+    "vilage_base_times": ["0200", "0500", "0800", "1100", "1400", "1700", "2000", "2300"],
+    "vilage_available_after_min": 10,
+    "ncst_available_after_min": 40,
+    "range_note": "단기예보는 글피까지(약 3일)",
+    "source_url": "https://www.data.go.kr/data/15084084/openapi.do",
+    "last_verified": "2026-12-16",
+    "verified": true,
+    "unverified_fields": ["vilage_base_times", "vilage_available_after_min", "ncst_available_after_min"]
+  },
+  "mid_term": {
+    "base_url": "https://apis.data.go.kr/1360000/MidFcstInfoService",
+    "operations": { "land": "getMidLandFcst", "ta": "getMidTa" },
+    "tmfc_hours": ["1800"],
+    "tmfc_note": "2026-11-26 이후 18시 1회 발표(공공데이터포털 안내). 최근 24시간 자료만 제공.",
+    "land_reg_id": "11G00000",
+    "ta_reg_ids": { "jeju": "11G00201", "seogwipo": "11G00401", "seongsan": "11G00101", "gosan": "11G00302" },
+    "has_wind": false,
+    "range_note": "예보일로부터 4일(최대 5일)~10일. 응답 필드는 wf3Am부터 있음.",
+    "source_url": "https://www.data.go.kr/data/15059468/openapi.do",
+    "last_verified": "2026-12-16",
+    "verified": false,
+    "unverified_fields": ["land_reg_id", "ta_reg_ids"]
+  },
+  "grid": {
+    "RE": 6371.00877,
+    "GRID": 5.0,
+    "SLAT1": 30.0,
+    "SLAT2": 60.0,
+    "OLON": 126.0,
+    "OLAT": 38.0,
+    "XO": 43,
+    "YO": 136,
+    "source_note": "기상청 동네예보 활용가이드의 LCC 변환 상수(공공데이터포털 첨부 문서). 페이지 본문에서 직접 확인하지 못함.",
+    "verified": false
+  },
+  "codes": {
+    "SKY": { "1": "맑음", "3": "구름많음", "4": "흐림" },
+    "PTY": { "0": "없음", "1": "비", "2": "비/눈", "3": "눈", "4": "소나기", "5": "빗방울", "6": "빗방울눈날림", "7": "눈날림" },
+    "verified": false,
+    "note": "코드표는 활용가이드 기준. 실제 응답으로 검증 필요."
+  },
+  "license": "공공누리 제1유형(출처표시) — 출처: 기상청"
+}

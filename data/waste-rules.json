@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "description": "제주 생활쓰레기 요일별 배출 규칙. 요일 숫자: 0=일 1=월 2=화 3=수 4=목 5=금 6=토. 'daily'는 매일.",
+  "items": [
+    { "id": "general", "label": "가연성 종량제봉투", "chip": "일반·음식물", "badge": null },
+    { "id": "food", "label": "음식물", "chip": "일반·음식물", "badge": null },
+    { "id": "can", "label": "캔·고철", "chip": "캔·병", "badge": null },
+    { "id": "glass", "label": "병류", "chip": "캔·병", "badge": null },
+    { "id": "styrofoam", "label": "스티로폼", "chip": "스티로폼", "badge": null, "home": false },
+    { "id": "plastic", "label": "플라스틱류", "chip": "플라스틱", "badge": "플" },
+    { "id": "pet", "label": "투명 페트병", "chip": "페트병", "badge": null },
+    { "id": "paper", "label": "종이류", "chip": "종이", "badge": "종" },
+    { "id": "vinyl", "label": "비닐류", "chip": "비닐", "badge": "비" },
+    { "id": "nonburnable", "label": "불연성", "chip": "불연성", "badge": "불" }
+  ],
+  "rules": [
+    {
+      "id": "jeju-weekday-current",
+      "name": "요일별 배출제(현행)",
+      "regions": ["jeju-si", "seogwipo-si"],
+      "effective_from": "2026-01-01",
+      "effective_from_note": "2026년 기사에서 현행으로 확인한 규칙을 이 앱의 기준일로 둔 값이에요. 실제 최초 시행일은 확인 필요.",
+      "schedule": {
+        "general": "daily",
+        "food": "daily",
+        "can": "daily",
+        "glass": "daily",
+        "styrofoam": "daily",
+        "plastic": [1, 3, 5, 0],
+        "pet": [1, 3, 5, 0],
+        "paper": [2, 4, 6],
+        "nonburnable": [2, 6],
+        "vinyl": [4, 0]
+      },
+      "hours": {
+        "start": "15:00",
+        "end_next_day": "04:00",
+        "note": "클린하우스 배출 시간은 오후 3시부터 다음 날 오전 4시까지예요. 자정~오전 4시는 전날 요일 기준으로 봐요."
+      },
+      "exceptions": "재활용도움센터는 요일과 관계없이 운영 시간 안에 모든 품목을 배출할 수 있어요.",
+      "pending_change": "제주도가 요일별 배출제 폐지·상시 배출 전환을 검토 중이에요(2026년 연구용역). 시범 지역과 시행일이 확정되면 이 파일에 새 규칙을 추가해요.",
+      "region_note": "제주시와 서귀포시 규칙이 다른지 공식 자료로 아직 확인하지 못했어요. 지금은 같은 규칙을 적용해요.",
+      "source_url": "https://www.vegannews.co.kr/news/article.html?no=385760",
+      "source_name": "비건뉴스 2026년 9월 기획기사(언론)",
+      "other_sources": [
+        "https://v.daum.net/v/20260726080656466",
+        "https://www.jnuri.net/mobile/article.html?no=69588"
+      ],
+      "last_verified": "2026-12-16",
+      "verified": false
+    }
+  ]
+}

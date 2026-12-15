@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "description": "동네 선택 목록. lat/lng는 읍면동 대표 지점(임시값)이고 nx/ny는 기상청 격자 변환식으로 계산한다(lib/weather/grid.ts). 기상청 '격자 위경도' 공식 목록으로 교체하면 verified를 true로 바꾼다.",
+  "source_url": null,
+  "source_name": "임시 대표 좌표(기상청 격자 목록 대조 전)",
+  "last_verified": "2026-12-16",
+  "verified": false,
+  "locations": [
+    { "id": "nohyeong", "name": "노형동", "city": "jeju-si", "lat": 33.484, "lng": 126.48, "mid_ta": "jeju" },
+    { "id": "yeon", "name": "연동", "city": "jeju-si", "lat": 33.489, "lng": 126.493, "mid_ta": "jeju" },
+    { "id": "ido2", "name": "이도2동", "city": "jeju-si", "lat": 33.499, "lng": 126.538, "mid_ta": "jeju" },
+    { "id": "ara", "name": "아라동", "city": "jeju-si", "lat": 33.47, "lng": 126.545, "mid_ta": "jeju" },
+    { "id": "samyang", "name": "삼양동", "city": "jeju-si", "lat": 33.52, "lng": 126.585, "mid_ta": "jeju" },
+    { "id": "aewol", "name": "애월읍", "city": "jeju-si", "lat": 33.463, "lng": 126.331, "mid_ta": "jeju" },
+    { "id": "hallim", "name": "한림읍", "city": "jeju-si", "lat": 33.414, "lng": 126.269, "mid_ta": "gosan" },
+    { "id": "hangyeong", "name": "한경면", "city": "jeju-si", "lat": 33.339, "lng": 126.181, "mid_ta": "gosan" },
+    { "id": "jocheon", "name": "조천읍", "city": "jeju-si", "lat": 33.539, "lng": 126.634, "mid_ta": "jeju" },
+    { "id": "gujwa", "name": "구좌읍", "city": "jeju-si", "lat": 33.521, "lng": 126.853, "mid_ta": "seongsan" },
+    { "id": "udo", "name": "우도면", "city": "jeju-si", "lat": 33.5, "lng": 126.953, "mid_ta": "seongsan" },
+    { "id": "jeongbang", "name": "정방동", "city": "seogwipo-si", "lat": 33.247, "lng": 126.566, "mid_ta": "seogwipo" },
+    { "id": "donghong", "name": "동홍동", "city": "seogwipo-si", "lat": 33.26, "lng": 126.57, "mid_ta": "seogwipo" },
+    { "id": "jungmun", "name": "중문동", "city": "seogwipo-si", "lat": 33.254, "lng": 126.412, "mid_ta": "seogwipo" },
+    { "id": "daejeong", "name": "대정읍", "city": "seogwipo-si", "lat": 33.226, "lng": 126.25, "mid_ta": "gosan" },
+    { "id": "andeok", "name": "안덕면", "city": "seogwipo-si", "lat": 33.248, "lng": 126.325, "mid_ta": "seogwipo" },
+    { "id": "namwon", "name": "남원읍", "city": "seogwipo-si", "lat": 33.28, "lng": 126.719, "mid_ta": "seogwipo" },
+    { "id": "pyoseon", "name": "표선면", "city": "seogwipo-si", "lat": 33.326, "lng": 126.83, "mid_ta": "seongsan" },
+    { "id": "seongsan", "name": "성산읍", "city": "seogwipo-si", "lat": 33.437, "lng": 126.91, "mid_ta": "seongsan" }
+  ]
+}

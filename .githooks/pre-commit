@@ -1,0 +1,3 @@
+#!/bin/sh
+# 커밋 전에 스테이징된 파일에서 키·토큰 패턴을 검사한다.
+node scripts/check-secrets.mjs || exit 1

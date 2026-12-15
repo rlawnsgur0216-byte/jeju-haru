@@ -1,0 +1,225 @@
+"use client";
+import Link from "next/link";
+import { Check, Sparkles, Store, Trash2, Wind, X } from "lucide-react";
+import { formatLong, formatClock, formatMonthDay, kst } from "@/lib/date";
+import { wasteForDate, disposalNow } from "@/lib/waste";
+import { marketsOn, daysLabel, upcomingDates, marketData } from "@/lib/markets";
+import { oneLiner } from "@/lib/oneLiner";
+import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
+import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, RowLink, Skeleton, VerifyChip } from "../ui";
+import { WeatherIcon } from "../WeatherIcon";
+import { PlacePicker } from "../PlacePicker";
+import { AskBar } from "../AskBar";
+import { usePlace } from "../PlaceProvider";
+import { useNow, useWeather } from "../hooks";
+
+export function TodayScreen() {
+  const now = useNow();
+  const { place, ready } = usePlace();
+  const weather = useWeather(place.id, ready);
+
+  return (
+    <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
+      <header className="flex items-end justify-between gap-3 pt-2">
+        <div>
+          <p className="text-caption font-medium text-ink-secondary">{now ? formatLong(kst(now).ymd) : " "}</p>
+          <h1 className="text-title-l">오늘의 제주</h1>
+        </div>
+        <PlacePicker />
+      </header>
+
+      <Hero state={weather} />
+      {now ? <WasteCard now={now} /> : <Skeleton className="h-[124px] rounded-r20" />}
+      {now ? <MarketCard now={now} /> : <Skeleton className="h-[112px] rounded-r20" />}
+      <AskBar />
+    </main>
+  );
+}
+
+function Hero({ state }: { state: ReturnType<typeof useWeather> }) {
+  if (state.status === "loading") {
+    return (
+      <div className="rounded-r28 bg-deep p-5" aria-busy="true" aria-label="날씨 불러오는 중">
+        <div className="h-[232px] animate-pulse rounded-r16 bg-on-deep/10" />
+      </div>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <Card>
+        <ErrorState title="날씨를 불러오지 못했어요" body={`${state.error} 잠시 후 다시 시도해 주세요.`} onRetry={state.retry} />
+      </Card>
+    );
+  }
+  const w = state.data;
+  return (
+    <>
+      {state.status === "stale" && <Notice tone="warn">{state.error} (받은 시각 {receivedAt(w)})</Notice>}
+      <HeroCard w={w} />
+    </>
+  );
+}
+
+function receivedAt(w: WeatherPayload) {
+  const k = kst(new Date(w.fetchedAt));
+  return `${formatMonthDay(k.ymd)} ${formatClock(k.hour, k.minute)}`;
+}
+
+function HeroCard({ w }: { w: WeatherPayload }) {
+  const line = oneLiner(w);
+  const updated = kst(new Date(w.fetchedAt));
+  const temp = w.now.temp;
+  return (
+    <section aria-labelledby="hero-title" className="rounded-r28 bg-deep px-5 pt-4 pb-4 text-on-deep" title={w.mode === "demo" ? "데모 데이터 · 실제 날씨 아님" : `${w.source.name} · ${w.issued.short ?? ""} 발표`}>
+      <h2 id="hero-title" className="sr-only">
+        {w.place.name} 날씨
+      </h2>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 text-label text-on-deep-muted">
+            지금 · {formatClock(updated.hour, updated.minute)}
+            {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
+          </p>
+          <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
+            {temp ?? "–"}°
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-1 pt-6 text-right">
+          <p className="flex items-center gap-2 text-heading">
+            {COND_LABEL[w.now.cond]}
+            <WeatherIcon cond={w.now.cond} size={28} decorative />
+          </p>
+          <p className="font-num text-caption text-on-deep-muted">
+            최고 {w.today.tmax ?? "–"}° · 최저 {w.today.tmin ?? "–"}°
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-2 flex items-center justify-between">
+        <p className="flex items-center gap-1.5 text-label text-on-deep-muted">
+          <Sparkles size={14} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘의 한 줄
+        </p>
+        {line.windAlert === "warn" && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-citrus px-2.5 py-1 text-label text-on-brand">
+            <Wind size={14} strokeWidth={1.75} aria-hidden /> 강풍 주의
+          </span>
+        )}
+      </div>
+      <p className="mt-1.5 text-body font-medium text-on-deep">{line.text}</p>
+
+      <div className="mt-3 border-t border-on-deep/15 pt-2.5">
+        <ol className="grid grid-cols-5 text-center" aria-label="시간대별 예보">
+          {w.hourly.map((s) => (
+            <li key={s.at} className="flex flex-col items-center gap-1">
+              <span className="text-label text-on-deep-muted">{s.label}</span>
+              <WeatherIcon cond={s.cond} size={22} className="text-on-deep" />
+              <span className="font-num text-num-s">{s.temp ?? "–"}°</span>
+              <span className={`font-num text-label ${s.wind !== null && s.wind >= WIND_STRONG ? "font-semibold text-citrus" : "text-on-deep-muted"}`} aria-label={`풍속 초속 ${s.wind ?? "알 수 없음"}미터`}>
+                {s.wind ?? "–"}m/s
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function WasteCard({ now }: { now: Date }) {
+  const d = disposalNow(now);
+  const w = wasteForDate(d.date, "jeju-si");
+  const status =
+    d.status === "before-open"
+      ? "클린하우스는 오후 3시부터 낼 수 있어요"
+      : d.status === "open-overnight"
+        ? "어제 요일 기준이에요 · 오전 4시까지"
+        : "지금 낼 수 있어요 · 다음 날 오전 4시까지";
+  return (
+    <Card className="px-4 pt-4 pb-4" aria-labelledby="waste-title">
+      <div className="flex items-center justify-between">
+        <h2 id="waste-title" className="flex items-center gap-2 text-heading">
+          <Trash2 size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 배출
+        </h2>
+        {w.rule && !w.rule.verified && <VerifyChip verified={false} />}
+      </div>
+      {!w.rule ? (
+        <p className="mt-2 text-caption text-ink-secondary">이 날짜에 맞는 배출 규칙이 없어요. 확인 필요.</p>
+      ) : (
+        <>
+          {d.status !== "open" && <p className="mt-1 text-caption text-ink-secondary">{status}</p>}
+          <div className="mt-2.5 flex items-start gap-2">
+            <Check size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ok" aria-label="낼 수 있어요" />
+            <ul className="flex flex-wrap gap-1.5">
+              {w.homeAllowedChips.map((c) => (
+                <li key={c}>
+                  <Chip tone="ok">{c}</Chip>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="mt-2 flex items-start gap-2">
+            <X size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-risk" aria-label="오늘은 안 돼요" />
+            <ul className="flex flex-wrap gap-1.5">
+              {w.notAllowedChips.map((c) => (
+                <li key={c}>
+                  <Chip tone="risk">{c}</Chip>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function MarketCard({ now }: { now: Date }) {
+  const today = kst(now).ymd;
+  const list = marketsOn(today);
+  const needsCheck = list.some((o) => o.uncertain || !o.market.verified);
+  const single = list.length === 1 ? list[0].market : null;
+  const title = single ? single.name : list.map((o) => o.market.filter_label).join(" · ") + " 오일시장";
+  const sub = single
+    ? `${daysLabel(single)} · ${single.area.replace(/^(제주시|서귀포시) /, "")}`
+    : `${[...new Set(list.map((o) => daysLabel(o.market)))].join(", ")} · ${list.map((o) => o.market.area.replace(/^(제주시|서귀포시) /, "")).join(", ")}`;
+  return (
+    <Card className="px-2 pt-4 pb-2" aria-labelledby="market-title">
+      <div className="flex items-center justify-between px-2">
+        <h2 id="market-title" className="flex items-center gap-2 text-heading">
+          <Store size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 열리는 장
+        </h2>
+        <Chip tone={list.length ? "citrus" : "neutral"}>{list.length}곳</Chip>
+      </div>
+      {list.length === 0 ? (
+        <NoMarketToday today={today} />
+      ) : (
+        <div className="mt-1">
+          <RowLink href={single ? `/market/${single.id}` : `/market?d=${today}`} label={`${title}, ${sub}${needsCheck ? ", 확인 필요" : ""}`}>
+            <IconTile icon={Store} size={44} />
+            <span className="min-w-0">
+              <span className="block truncate text-body font-medium">{title}</span>
+              <span className="block truncate text-caption text-ink-secondary">{sub}</span>
+            </span>
+            {needsCheck && <Chip tone="warn" className="ml-auto">확인 필요</Chip>}
+          </RowLink>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function NoMarketToday({ today }: { today: string }) {
+  const next = marketData.markets
+    .map((m) => ({ m, d: upcomingDates(m, today, 1)[0] }))
+    .sort((a, b) => (a.d < b.d ? -1 : 1))[0];
+  return (
+    <div className="px-2 pt-2 pb-3">
+      <p className="text-body text-ink-primary">오늘은 열리는 오일장이 없어요.</p>
+      {next && (
+        <Link href="/market" className="mt-1 inline-flex min-h-11 items-center text-caption font-medium text-sea">
+          다음 장: {formatMonthDay(next.d)} {next.m.name} · 장터 달력 보기
+        </Link>
+      )}
+    </div>
+  );
+}

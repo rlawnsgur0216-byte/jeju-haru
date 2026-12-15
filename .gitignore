@@ -1,0 +1,27 @@
+# 의존성
+node_modules/
+
+# Next.js / 빌드
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# 테스트 결과
+test-results/
+playwright-report/
+coverage/
+tests/screenshots/latest/
+
+# 비밀 값: .env 계열은 전부 제외, 예시 파일만 포함
+.env
+.env.*
+!.env.example
+
+# 기타
+.DS_Store
+Thumbs.db
+*.log
+.vercel
+.claude/settings.local.json

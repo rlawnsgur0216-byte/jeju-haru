@@ -1,0 +1,118 @@
+import { z } from "zod";
+import rawRules from "@/data/waste-rules.json";
+import { dayOfWeek, addDays, kst, type Ymd } from "./date";
+
+const ItemSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  chip: z.string(),
+  badge: z.string().nullable(),
+  /** false면 오늘 화면 요약 칩에서는 빼고 상세·Agent에서만 안내 */
+  home: z.boolean().optional(),
+});
+
+const RuleSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  regions: z.array(z.string()),
+  effective_from: z.string(),
+  schedule: z.record(z.string(), z.union([z.literal("daily"), z.array(z.number().int().min(0).max(6))])),
+  hours: z.object({ start: z.string(), end_next_day: z.string(), note: z.string() }),
+  exceptions: z.string(),
+  pending_change: z.string().optional(),
+  region_note: z.string().optional(),
+  source_url: z.string().nullable(),
+  source_name: z.string(),
+  last_verified: z.string(),
+  verified: z.boolean(),
+});
+
+export const WasteFileSchema = z.object({
+  schema_version: z.number(),
+  items: z.array(ItemSchema),
+  rules: z.array(RuleSchema),
+});
+
+export type WasteFile = z.infer<typeof WasteFileSchema>;
+export type WasteRule = z.infer<typeof RuleSchema>;
+export type WasteItem = z.infer<typeof ItemSchema>;
+export type Region = "jeju-si" | "seogwipo-si";
+
+export const wasteData: WasteFile = WasteFileSchema.parse(rawRules);
+
+/** 그 날짜에 효력이 있는 규칙: effective_from이 날짜 이전인 것 중 가장 최근 */
+export function ruleFor(date: Ymd, region: Region, file: WasteFile = wasteData): WasteRule | null {
+  const candidates = file.rules
+    .filter((r) => r.regions.includes(region) && r.effective_from <= date)
+    .sort((a, b) => (a.effective_from < b.effective_from ? 1 : -1));
+  return candidates[0] ?? null;
+}
+
+export interface WasteDay {
+  date: Ymd;
+  allowed: WasteItem[];
+  notAllowed: WasteItem[];
+  /** 같은 chip 이름은 하나로 합친 표시용 목록 */
+  allowedChips: string[];
+  /** 오늘 화면용(home:false 품목 제외), 요일별 품목이 앞에 온다 */
+  homeAllowedChips: string[];
+  notAllowedChips: string[];
+  /** 주간 보드용 글자 타일(플·종·비·불) — 요일별로 달라지는 품목만 */
+  badges: string[];
+  rule: WasteRule | null;
+}
+
+const uniq = (arr: string[]) => [...new Set(arr)];
+
+export function wasteForDate(date: Ymd, region: Region = "jeju-si", file: WasteFile = wasteData): WasteDay {
+  const rule = ruleFor(date, region, file);
+  if (!rule) {
+    return { date, allowed: [], notAllowed: [], allowedChips: [], homeAllowedChips: [], notAllowedChips: [], badges: [], rule: null };
+  }
+  const dow = dayOfWeek(date);
+  const allowed: WasteItem[] = [];
+  const notAllowed: WasteItem[] = [];
+  for (const item of file.items) {
+    const s = rule.schedule[item.id];
+    if (s === undefined) continue;
+    if (s === "daily" || s.includes(dow)) allowed.push(item);
+    else notAllowed.push(item);
+  }
+  return {
+    date,
+    allowed,
+    notAllowed,
+    allowedChips: uniq(allowed.map((i) => i.chip)),
+    homeAllowedChips: uniq([
+      ...allowed.filter((i) => i.home !== false && rule.schedule[i.id] !== "daily").map((i) => i.chip),
+      ...allowed.filter((i) => i.home !== false && rule.schedule[i.id] === "daily").map((i) => i.chip).reverse(),
+    ]),
+    notAllowedChips: uniq(notAllowed.map((i) => i.chip)),
+    badges: uniq(allowed.filter((i) => i.badge && rule.schedule[i.id] !== "daily").map((i) => i.badge!)),
+    rule,
+  };
+}
+
+/**
+ * 지금 시각 기준으로 "배출 기준일"과 상태.
+ * 클린하우스는 오후 3시 ~ 다음 날 오전 4시. 자정~4시는 전날 요일 규칙.
+ */
+export function disposalNow(now: Date = new Date()) {
+  const k = kst(now);
+  if (k.hour < 4) return { date: addDays(k.ymd, -1), status: "open-overnight" as const, today: k.ymd };
+  if (k.hour < 15) return { date: k.ymd, status: "before-open" as const, today: k.ymd };
+  return { date: k.ymd, status: "open" as const, today: k.ymd };
+}
+
+export function itemById(id: string, file: WasteFile = wasteData) {
+  return file.items.find((i) => i.id === id) ?? null;
+}
+
+/** 특정 품목을 다음에 낼 수 있는 날(오늘 포함, 최대 7일 안) */
+export function nextDayFor(itemId: string, from: Ymd, region: Region = "jeju-si", file: WasteFile = wasteData): Ymd | null {
+  for (let i = 0; i < 8; i++) {
+    const d = addDays(from, i);
+    if (wasteForDate(d, region, file).allowed.some((it) => it.id === itemId)) return d;
+  }
+  return null;
+}

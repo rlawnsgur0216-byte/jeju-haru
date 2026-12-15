@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+/* ===== 색 토큰 (design_spec 값 그대로) ===== */
+:root {
+  --bg-base: #f5f3ee;
+  --bg-raised: #ffffff;
+  --bg-sunken: #ece9e1;
+  --ink-primary: #12181b;
+  --ink-secondary: #566066;
+  --ink-tertiary: #848e93;
+  --line-hairline: #e3dfd4;
+  --brand-sea: #0f4c5c;
+  --brand-sea-soft: #dcebee;
+  --brand-deep: #0c2a33;
+  --brand-citrus: #e8630a;
+  --brand-citrus-soft: #fce8d6;
+  --brand-citrus-ink: #9a3f05;
+  --state-ok: #256a41;
+  --ok-soft: #ddefe3;
+  --state-warn: #8a5207;
+  --warn-soft: #f8eacb;
+  --state-risk: #a82f20;
+  --risk-soft: #f8ddd8;
+  --on-brand: #ffffff;
+  --on-deep: #f4f1ea;
+  --on-deep-muted: #9db4bb;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg-base: var(--bg-base);
+  --color-bg-raised: var(--bg-raised);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-tertiary: var(--ink-tertiary);
+  --color-line: var(--line-hairline);
+  --color-sea: var(--brand-sea);
+  --color-sea-soft: var(--brand-sea-soft);
+  --color-deep: var(--brand-deep);
+  --color-citrus: var(--brand-citrus);
+  --color-citrus-soft: var(--brand-citrus-soft);
+  --color-citrus-ink: var(--brand-citrus-ink);
+  --color-ok: var(--state-ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--state-warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-risk: var(--state-risk);
+  --color-risk-soft: var(--risk-soft);
+  --color-on-brand: var(--on-brand);
+  --color-on-deep: var(--on-deep);
+  --color-on-deep-muted: var(--on-deep-muted);
+
+  --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif;
+  --font-num: var(--font-inter), "Pretendard Variable", system-ui, sans-serif;
+}
+
+@theme {
+  /* 모서리: 8, 12, 16, 20, 28, 완전한 원(rounded-full) */
+  --radius-r6: 6px;
+  --radius-r8: 8px;
+  --radius-r12: 12px;
+  --radius-r16: 16px;
+  --radius-r20: 20px;
+  --radius-r28: 28px;
+
+  --shadow-card: 0 1px 2px rgba(18, 24, 27, 0.04), 0 8px 24px -4px rgba(18, 24, 27, 0.06);
+  --shadow-float: 0 -4px 24px rgba(18, 24, 27, 0.08), 0 12px 32px -8px rgba(18, 24, 27, 0.1);
+
+  /* 글자 크기/줄높이/자간/굵기 */
+  --text-display-temp: 72px;
+  --text-display-temp--line-height: 76px;
+  --text-display-temp--letter-spacing: -0.04em;
+  --text-display-temp--font-weight: 500;
+  --text-num-l: 32px;
+  --text-num-l--line-height: 36px;
+  --text-num-l--letter-spacing: -0.02em;
+  --text-num-m: 20px;
+  --text-num-m--line-height: 24px;
+  --text-num-m--letter-spacing: -0.01em;
+  --text-num-s: 15px;
+  --text-num-s--line-height: 20px;
+  --text-title-l: 28px;
+  --text-title-l--line-height: 38px;
+  --text-title-l--letter-spacing: -0.02em;
+  --text-title-l--font-weight: 700;
+  --text-title-m: 22px;
+  --text-title-m--line-height: 30px;
+  --text-title-m--letter-spacing: -0.015em;
+  --text-title-m--font-weight: 700;
+  --text-heading: 17px;
+  --text-heading--line-height: 24px;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 700;
+  --text-body: 15px;
+  --text-body--line-height: 23px;
+  --text-body--letter-spacing: -0.005em;
+  --text-caption: 13px;
+  --text-caption--line-height: 19px;
+  --text-caption--letter-spacing: -0.003em;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 500;
+}
+
+@utility font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-sea);
+  outline-offset: 2px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.skeleton {
+  background: var(--bg-sunken);
+  animation: pulse-soft 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
