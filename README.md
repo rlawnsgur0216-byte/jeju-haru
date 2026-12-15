@@ -3,7 +3,7 @@
 한 달 살기처럼 제주에 잠시 머무는 사람(그리고 도민)이 매일 아침 여는 웹앱(PWA).
 "오늘 바람은 괜찮은지, 오늘 뭘 버릴 수 있는지, 오늘 어디 장이 서는지"를 한 화면에서 보고, 궁금한 건 Agent에게 물어본다.
 
-**배포 주소: https://jeju-haru.vercel.app** (폰에서 열고 "홈 화면에 추가")
+**배포 주소: https://jeju-haru.vercel.app** · QR 코드: [docs/qr/jeju-haru-qr-card.png](docs/qr/jeju-haru-qr-card.png) (`node scripts/make-qr.mjs`로 다시 만들 수 있음)
 
 | 오늘 | 주간 | 장터 | 지도 | 물어보기 |
 |---|---|---|---|---|
