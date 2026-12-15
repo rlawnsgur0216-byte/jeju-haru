@@ -15,6 +15,12 @@ const SOURCE = {
   license: kmaConf.license,
 };
 
+/** 중기예보(풍속 없음)로 채운 첫날을 찾아 안내 문구를 만든다. 발표 시각에 따라 4일째 또는 5일째부터다. */
+export function windNoteFor(daily: { source: string }[]): string {
+  const i = daily.findIndex((d) => d.source !== "short");
+  return i < 0 ? "7일 모두 단기예보라 바람까지 보여 드려요." : `${i + 1}일째부터는 중기예보에 풍속 항목이 없어 바람을 표시하지 않아요.`;
+}
+
 export function composeWeather(place: Place, raw: KmaRaw, now: Date): WeatherPayload {
   const k = kst(now);
   const grid = groupVilage(raw.vilage);
@@ -42,7 +48,7 @@ export function composeWeather(place: Place, raw: KmaRaw, now: Date): WeatherPay
     daily,
     issued: { ncst: raw.bases.ncst, short: raw.bases.vilage, mid: raw.bases.mid },
     fetchedAt: now.toISOString(),
-    windNote: "4일째부터는 중기예보에 풍속 항목이 없어 바람을 표시하지 않아요.",
+    windNote: windNoteFor(daily),
     source: SOURCE,
   };
 }

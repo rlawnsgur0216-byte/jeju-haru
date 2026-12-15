@@ -84,3 +84,13 @@ describe("데모 날씨", () => {
     expect(a.hourly).toHaveLength(5);
   });
 });
+
+import { windNoteFor } from "@/lib/weather/service";
+describe("windNoteFor", () => {
+  it("중기예보가 시작되는 날을 알려 준다", () => {
+    const s = (n: number) => Array.from({ length: 7 }, (_, i) => ({ source: i < n ? "short" : "mid" }));
+    expect(windNoteFor(s(4))).toContain("5일째부터");
+    expect(windNoteFor(s(3))).toContain("4일째부터");
+    expect(windNoteFor(s(7))).toContain("7일 모두");
+  });
+});
