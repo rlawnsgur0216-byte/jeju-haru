@@ -15,10 +15,11 @@
 (승인 후 실제 호출까지 1~2시간 걸릴 수 있어요)
 
 ## 3. 카카오 개발자(developers.kakao.com)
-1. 로그인 → 내 애플리케이션 → 애플리케이션 추가(이름: 제주 하루)
-2. 앱 설정 → 플랫폼 → Web → 사이트 도메인에 `http://localhost:3000` 추가 (배포 후 Vercel 주소도 추가)
-3. 제품 설정 → 카카오맵 → 사용 설정 ON
-4. 앱 키 → **JavaScript 키** 복사 → `.env`의 `NEXT_PUBLIC_KAKAO_JS_KEY=`
+2026-12 콘솔 기준. **카카오맵 무료 쿼터는 계정에서 카카오맵을 처음 켠 앱 하나에만** 주어진다. 이 프로젝트는 이미 무료 쿼터가 있는 기존 앱("가든샐러드")의 JavaScript 키를 같이 쓴다(새 앱에서 켜면 지갑 연결·유료).
+1. 로그인 → 위 메뉴 **앱** → 무료 쿼터가 있는 앱 선택
+2. 왼쪽 **앱 → 플랫폼 키** → JavaScript 키의 ⋮ → **수정** → JavaScript SDK 도메인에 `http://localhost:3000`, `https://jeju-haru.vercel.app` 추가(기존 도메인은 그대로) → 저장 (완료, 2026-12-16)
+3. **제품 설정 → 카카오맵**이 ON인지 확인
+4. 같은 화면의 JavaScript 키를 `.env`의 `NEXT_PUBLIC_KAKAO_JS_KEY=`에 넣기 (브라우저에 보이는 키라 도메인 제한으로 보호)
 
 ## 4. AI 키 (Anthropic)
 `.env`에 `AI_PROVIDER=anthropic`, `AI_API_KEY=`(수업에서 받은 키). `AI_MODEL`은 Claude가 공식 문서로 확인해 알려 드려요.
