@@ -1,27 +1,42 @@
 # HANDOFF — 다음 컴퓨터에서 이어 하기
 
-마지막 갱신: 2026-12-16 (집 컴퓨터, Windows)
+마지막 갱신: 2026-12-16 (집 컴퓨터, Windows). 다음: 학교 컴퓨터(Claude 계정도 다름).
 
-## 지금 상태
-- Phase 0~3 끝(오늘·주간·장터·장터 상세·지도 틀). Phase 5 Agent 완료: `/api/agent`(Anthropic SDK, 도구 4개, 스트리밍, 데모 모드, 300자·분당 10회 제한)와 물어보기 화면.
-- 다섯 화면 모두 390px·1440px에서 확인·수정함(주간 바람 색 통일, 배출 줄 정리, 날씨 실패 안내, 지도 키 없음 문구).
-- Phase 6 대부분 끝: 화면 자동 검사 26개(375·390·1440px) 통과, 글자 대비·터치 영역 수정, 보안 점검, next build 통과, 문서(DATA_SOURCES·DEPLOY·design/README·README 발표용).
-- 단위 테스트 65개 통과(Agent 시나리오 6개 포함). 시나리오 기록: docs/AGENT_TESTS.md
-- 기상청·카카오 키: 집 컴퓨터 .env에 넣고 실제 날씨·지도 확인(2026-12-16). 카카오는 기존 앱 "가든샐러드"의 JS 키(무료 쿼터) 사용. Vercel 환경 변수 2개(기상청 Secret, 카카오 Config) 넣음. AI 키는 만들었지만 크레딧 없음(잔액 부족) → .env에 주석으로 보관, Agent는 "데모".
-- 학교 컴퓨터는 .env가 없으니 키를 다시 넣어야 함(키는 깃에 안 올라감).
-- 배포: https://jeju-haru.vercel.app (Vercel, main push 때 자동 재배포, 지금은 키 없이 데모 모드)
+## 새 Claude에게 (먼저 읽기)
+- 이 파일 → CLAUDE.md → docs/DECISIONS.md 순서로 읽고 5줄 이내로 상태를 보고한다.
+- 사용자 선호: 일상적인 결정은 묻지 말고 추천안대로 진행. CLAUDE.md의 "반드시 멈추고 묻는다" 항목(새 패키지, 계정·결제, 유료 API 호출 등)만 묻는다.
+- Claude 자동 기억은 컴퓨터·계정마다 따로라 이전 대화는 없다. 결정은 DECISIONS.md, 진행은 이 파일이 전부다.
+
+## 지금 상태 (완성도 약 85%)
+- 화면: 오늘·주간·장터·장터 상세·지도·물어보기·오프라인 완성(390·1440px, 로딩·빈·오류·오프라인 상태).
+- 배포: https://jeju-haru.vercel.app — main에 push하면 자동 배포. QR 코드: docs/qr/jeju-haru-qr-card.png (휴대폰으로 열리는 것 확인).
+- 날씨: 기상청 실제 연결(배포 사이트 포함). 지도: 카카오 실제 연결(기존 카카오 앱 "가든샐러드"의 JS 키, 무료 쿼터). "클린하우스" 이름 장소는 카카오에 거의 없어 목록은 주로 재활용도움센터.
+- Agent(물어보기): 데모 모드. AI 키는 만들었지만(교육용 계정, Console 개인 조직) 크레딧이 없어 잔액 부족 → 집 컴퓨터 .env에 주석으로 보관, Vercel에는 안 넣음. Gemini 무료 API로 바꾸는 안은 검토만(DECISIONS 참고).
+- 검사: 단위 테스트 66개, 화면 검사 26개(Playwright) 통과. 키·토큰 커밋 전 자동 검사(.githooks/pre-commit).
+- 데이터: 장터 9곳 중 1곳만 공식 확인, 배출 요일은 언론 기사 출처, 동네 좌표 임시값 → 화면에 "확인 필요".
 - GitHub 비공개 저장소: https://github.com/rlawnsgur0216-byte/jeju-haru (main 하나)
-- 집 컴퓨터: gh 설치·로그인 완료. 학교 컴퓨터는 docs/SETUP.md 1번부터.
 
 ## 커밋 작성자 (중요)
-`git -c user.name="rlawnsgur0216-byte" -c user.email="270713734+rlawnsgur0216-byte@users.noreply.github.com" commit ...` — 다른 이메일이면 Vercel이 배포를 막는다.
+Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 막는다. 커밋은 항상 이렇게 한다(전역 설정은 바꾸지 않음):
+`git -c user.name="rlawnsgur0216-byte" -c user.email="270713734+rlawnsgur0216-byte@users.noreply.github.com" commit ...`
+
+## 학교 컴퓨터 첫 준비 (한 번만)
+1. Node.js 26 설치(nodejs.org, `.nvmrc` 참고), Git 설치
+2. GitHub CLI: `winget install --id GitHub.cli` → 터미널 재시작 → `gh auth login`(GitHub.com → HTTPS → 브라우저) — **rlawnsgur0216-byte** 계정으로 로그인
+3. `gh repo clone rlawnsgur0216-byte/jeju-haru` → 폴더로 이동
+4. `npm install` → `npx playwright install chromium`
+5. `.env.example`을 `.env`로 복사. 키는 깃에 없으니 필요하면 다시 넣는다(없어도 데모로 동작, 디자인 작업에는 없어도 됨):
+   - `DATA_GO_KR_SERVICE_KEY`: data.go.kr 로그인 → 기상청_단기예보 조회서비스 → 서비스 정보의 일반 인증키
+   - `NEXT_PUBLIC_KAKAO_JS_KEY`: developers.kakao.com → 앱 "가든샐러드" → 앱 → 플랫폼 키 → JavaScript 키
+   - `AI_API_KEY`: 비워 둠(크레딧 없음)
+6. `npm run check` → `npm run dev` → http://localhost:3000
 
 ## 다음에 할 일 (순서대로)
-1. (학교 컴퓨터라면) gh 설치·로그인 → `git clone https://github.com/rlawnsgur0216-byte/jeju-haru.git` → README 5단계
-2. AI 크레딧(또는 교육용 조직 초대)이 생기면: .env의 `# AI_API_KEY=` 주석을 풀고 빈 줄 지우기 → docs/AGENT_TESTS.md 6개 질문을 실제 모드로 확인(유료라 먼저 물어볼 것) → Vercel에 AI_API_KEY(Secret) 추가 후 Redeploy. 키 만료일 확인
-3. Vercel 환경 변수에 DATA_GO_KR_SERVICE_KEY, NEXT_PUBLIC_KAKAO_JS_KEY 넣고 Redeploy(직접). 고산 중기기온 코드(11G00501)는 기상청 활용가이드 코드표로 최종 확인
-4. 폰에서 배포 주소 열고 홈 화면 추가 확인, Chrome 개발자 도구 Lighthouse 점수 기록. 키가 생기면 Vercel 환경 변수에도 넣고 Redeploy(docs/DEPLOY.md)
-5. 원본 디자인 PNG를 docs/design/에 넣으면 화면과 나란히 비교
+1. **피그마 디자인 반영**: 사용자가 피그마에서 마무리한 화면을 PNG(2x)로 내보내 `docs/design/01-today.png`, `02-week.png`, `03-market.png`, `04-map.png`, `05-ask.png`(추가 화면은 06-…)로 넣는다 → 지금 화면(390px)과 나란히 비교해 차이 목록 → 토큰(app/globals.css) 먼저, 그다음 화면별 수정 → `npm run check`·`npm run e2e` → 비교 스크린샷 보여 주고 커밋. 피그마 MCP는 한도가 있어 숫자가 애매한 곳만 프레임 링크로 확인. 새 기능이 보이면 먼저 묻는다. 대비·44px·탭바 겹침 기준은 지킨다.
+2. 데이터 확인: 배출 요일·오일장 장날 공식 출처를 찾아 verified 갱신(못 찾으면 "확인 필요" 유지).
+3. 폰 실사용 확인(사용자), Chrome Lighthouse 점수 기록(사용자).
+4. AI: 크레딧(또는 교육용 조직 초대)이 생기면 키를 .env·Vercel(Secret)에 넣고 docs/AGENT_TESTS.md 6개를 실제 모드로 확인(유료라 먼저 묻기). 아니면 Gemini 무료 모드 추가 검토.
+5. 고산 중기기온 코드(11G00501)를 기상청 활용가이드 코드표로 최종 확인.
 
 ## 확인 명령
-npm install → npm run check(타입 검사 + 단위 테스트) → npm run dev → npm run e2e(화면 검사, 처음엔 npx playwright install chromium)
+npm install → npm run check(타입 검사 + 단위 테스트) → npm run dev → npm run e2e(화면 검사)
