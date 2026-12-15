@@ -6,6 +6,7 @@
 - 2026-12-16 TypeScript 6.0: 최신 7.0은 새 Go 구현이라 Next.js 빌드 호환이 확인되지 않아 6으로 고정.
 - 2026-12-16 @types/react·@types/node·@types/react-dom: TypeScript 사용에 필수인 타입 패키지라 typescript 승인 범위로 보고 설치.
 - 2026-12-16 린트: eslint는 승인 목록에 없어 설치하지 않음. 지금은 `tsc --noEmit`(strict)으로 검사. eslint 추가 여부는 질문 대기.
+- 2026-12-16 GitHub CLI: 사용자 요청으로 winget 설치. 로그인 때 "Authenticate Git"에 사용자가 Yes를 골라 gh가 전역 Git 자격 증명 도우미로 설정됨(사용자 선택).
 - 2026-12-16 git 작성자: 전역 설정을 건드리지 않으려고 커밋 때만 `git -c user.name/email`로 지정.
 - 2026-12-16 "오늘의 한 줄": AI를 매번 부르지 않고 날씨 자료로 규칙 기반 문장 생성(비용·속도·근거 일관성). 데모/실제 모두 같은 규칙.
 - 2026-12-16 강풍 기준: 10m/s 이상 주황 강조, 14m/s 이상 "강풍 주의" 알약(앱 자체 기준, 공식 특보 아님).
