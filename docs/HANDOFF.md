@@ -14,7 +14,7 @@
 1. (학교 컴퓨터라면) gh 설치·로그인 → `git clone https://github.com/rlawnsgur0216-byte/jeju-haru.git` → README 5단계
 2. AI 키가 생기면: .env에 AI_API_KEY 넣고 docs/AGENT_TESTS.md의 6개 질문을 실제 모드로 다시 확인(유료 호출이라 먼저 물어볼 것)
 3. 기상청·카카오 키가 생기면 Phase 4: 실제 호출 검증(중기 regId, 코드표), 카카오 "클린하우스" 검색 결과 수
-4. Phase 6: next build, Playwright 스크린샷, Lighthouse, 배포
+4. Phase 6: Playwright 스크린샷, Lighthouse, 배포 (next build는 2026-12-16 통과, Agent 시스템 프롬프트 파일이 배포 묶음에 포함됨 확인)
 
 ## 확인 명령
 npm install → npm run check(타입 검사 + 단위 테스트) → npm run dev
