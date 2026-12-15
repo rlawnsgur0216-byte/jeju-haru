@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Agent 시스템 프롬프트(agent/system-prompt.md)를 서버 함수에 포함
+  outputFileTracingIncludes: { "/api/agent": ["./agent/**/*"] },
   async headers() {
     return [
       {

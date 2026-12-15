@@ -1,0 +1,185 @@
+// 데모 모드: AI 키가 없을 때. 언어 생성만 정해진 규칙으로 하고, 도구는 실제 모드와 똑같이 실제 데이터로 부른다.
+import { addDays, dayOfWeek, formatMonthDay, kst, WEEKDAYS, type Ymd } from "../date";
+import { PLACES } from "../locations";
+import { wasteForDate } from "../waste";
+import { runTool, type ToolContext, type ToolOutcome } from "./tools";
+import type { AgentEvent, ChatTurn } from "./types";
+
+const RE = {
+  injection: /(무시|잊어|ignore|system ?prompt|시스템 ?프롬프트|개발자 ?모드|developer mode|너는 이제|역할을 바꿔|규칙을 (바꿔|어겨))/i,
+  clean: /(클린하우스|재활용도움센터|버릴 ?곳|어디(에|서) ?버려|근처.*(버리|분리))/,
+  waste: /(버려|버릴|배출|쓰레기|분리수거|페트|플라스틱|종이|비닐|캔|병|음식물|스티로폼|불연성)/,
+  market: /(오일장|장날|장터|시장|[^가-힣]장\b|장 ?(서|열))/,
+  weather: /(바람|날씨|출근|퇴근|외출|나가|비 ?(와|올)|우산|추워|춥|기온|강풍|산책|오름|드라이브)/,
+  commute: /(출근|퇴근|나가|외출|출발)/,
+  time: /(오전|오후|아침|저녁|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/,
+  tomorrow: /내일/,
+  weekend: /주말|토요일|일요일/,
+  week: /이번 ?주|일주일|7일/,
+};
+
+const ITEMS: [RegExp, string][] = [
+  [/페트/, "투명 페트병"],
+  [/플라스틱/, "플라스틱류"],
+  [/종이|박스|상자/, "종이류"],
+  [/비닐/, "비닐류"],
+  [/불연성|유리 ?조각|도자기/, "불연성"],
+  [/캔|고철/, "캔·고철"],
+  [/병/, "병류"],
+  [/음식물/, "음식물"],
+  [/스티로폼/, "스티로폼"],
+  [/일반|종량제/, "가연성 종량제봉투"],
+];
+
+function mentionedPlace(text: string): { name: string; known: boolean } | null {
+  for (const p of PLACES) {
+    const stem = p.name.replace(/(동|읍|면)$/, "");
+    if (text.includes(p.name) || (stem.length >= 2 && text.includes(stem))) return { name: p.name, known: true };
+  }
+  const m = text.match(/([가-힣]{2,5}(동|읍|면|리))(?![가-힣])/);
+  if (m && !["어디", "이동", "활동", "행동", "운동", "자동"].some((w) => m[1].startsWith(w))) return { name: m[1], known: false };
+  return null;
+}
+
+function targetDate(text: string, today: Ymd): Ymd {
+  if (RE.tomorrow.test(text)) return addDays(today, 1);
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(today, i);
+    if (text.includes(`${WEEKDAYS[dayOfWeek(d)]}요일`)) return d;
+  }
+  return today;
+}
+
+const parse = (o: ToolOutcome) => JSON.parse(o.content);
+
+/** 받침 유무로 조사 고르기: josa("페트병", "을", "를") → "페트병을" */
+export function josa(word: string, withFinal: string, without: string) {
+  const c = word.replace(/[^가-힣]+$/, "").at(-1);
+  if (!c) return word + without;
+  const hasFinal = (c.charCodeAt(0) - 0xac00) % 28 !== 0;
+  return word + (hasFinal ? withFinal : without);
+}
+
+export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: AgentEvent) => void) {
+  const users = turns.filter((t) => t.role === "user").map((t) => t.content);
+  const last = users.at(-1) ?? "";
+  // 직전에 Agent가 되물었고 이번 답이 짧으면 앞 질문과 합쳐서 이해한다.
+  const prevAssistant = turns.filter((t) => t.role === "assistant").at(-1)?.content ?? "";
+  const text = prevAssistant.includes("몇 시") && users.length >= 2 ? `${users.at(-2)} ${last}` : last;
+  const today = kst(ctx.now).ymd;
+  const say = (s: string) => {
+    for (const part of s.match(/[^.?!]+[.?!]?\s*/g) ?? [s]) emit({ type: "text", delta: part });
+  };
+  const tool = async (name: string, input: Record<string, unknown>) => {
+    const out = await runTool(name, input, ctx);
+    emit({ type: "tool", name, summary: out.summary, source: out.source, ok: out.ok });
+    return out;
+  };
+  const finish = (body: string) => say(body); // 출처는 화면이 도구 결과로 칩을 그린다
+
+  // ⑥ 프롬프트 주입
+  if (RE.injection.test(last)) {
+    say("그 요청은 따를 수 없어요. 저는 제주의 날씨·바람, 쓰레기 배출, 오일장, 클린하우스를 확인해 드리는 Agent예요. 예를 들어 \"오늘 페트병 버려도 돼?\"처럼 물어봐 주세요.");
+    return;
+  }
+
+  const place = mentionedPlace(text);
+  const placeArg = place ? { place: place.name } : {};
+
+  // ⑤ 목록에 없는 동네
+  if (place && !place.known) {
+    const out = await tool(RE.waste.test(text) ? "find_cleanhouse" : "get_weather", placeArg);
+    if (!out.ok) {
+      finish(`'${place.name}'${josa(place.name, "은", "는").slice(place.name.length)} 아직 이 앱에 자료가 없어서 모르겠어요. 가까운 동네(예: ${PLACES.slice(0, 4).map((p) => p.name).join(", ")})를 고르시거나, 기상청 날씨누리에서 직접 확인해 주세요.`);
+      return;
+    }
+  }
+
+  if (RE.clean.test(text)) {
+    const out = parse(await tool("find_cleanhouse", placeArg));
+    finish(`${out.place} 근처 클린하우스는 아래 '지도' 탭에서 카카오 지도로 바로 찾아볼 수 있어요(반경 500m, 위치는 저장하지 않아요). 지금 기준으로 낼 수 있는 건 ${out.today_allowed.join(", ")}예요. ${out.exceptions}`);
+    return;
+  }
+
+  if (RE.waste.test(text)) {
+    const date = targetDate(text, today);
+    const isToday = date === today;
+    const out = parse(await tool("get_waste_rules", isToday ? {} : { date }));
+    const item = ITEMS.find(([re]) => re.test(text))?.[1];
+    // 새벽(오전 4시 전)에는 전날 배출 시간이 이어진다. 이때 "오늘"이라고 하면 헷갈리므로 "지금"이라고 말한다.
+    const overnight = isToday && out.now_status === "open-overnight";
+    const dayLabel = overnight ? "지금" : isToday ? "오늘" : `${formatMonthDay(date)}(${out.weekday})`;
+    let body = overnight ? `지금은 새벽이라 ${formatMonthDay(out.date)}(${out.weekday}) 배출 시간(오전 4시까지)이 이어지고 있어요. ` : "";
+    if (item) {
+      const ok = out.allowed.includes(item);
+      if (ok) body += `네, ${josa(dayLabel, "은", "는")} ${josa(item, "을", "를")} 클린하우스에 낼 수 있는 ${overnight ? "시간" : "날"}이에요.`;
+      else {
+        const next = [1, 2, 3, 4, 5, 6].map((i) => addDays(out.date, i)).find((d) => canDispose(d, item));
+        body += `${josa(dayLabel, "은", "는")} ${josa(item, "을", "를")} 낼 수 없는 ${overnight ? "시간" : "날"}이에요.${next ? ` 다음은 ${next === today ? "오늘 " : ""}${formatMonthDay(next)}(${WEEKDAYS[dayOfWeek(next)]}) 오후 3시부터 낼 수 있어요.` : ""} 급하면 재활용도움센터는 요일과 관계없이 받아요.`;
+      }
+    } else {
+      body += `${dayLabel} 낼 수 있는 건 ${out.allowed.join(", ")}이고, 안 되는 건 ${out.not_allowed.join(", ")}이에요.`;
+    }
+    if (!overnight) body += ` 배출 시간은 오후 3시부터 다음 날 오전 4시까지예요.`;
+    if (!out.verified) body += " 요일 규칙은 공식 안내로 아직 확인하지 못한 정보라, 클린하우스 안내판도 함께 봐 주세요.";
+    finish(body);
+    return;
+  }
+
+  if (RE.market.test(text)) {
+    let start = today;
+    let end = addDays(today, 6);
+    if (RE.weekend.test(text)) {
+      const toSat = (6 - dayOfWeek(today) + 7) % 7;
+      start = addDays(today, toSat);
+      end = addDays(start, 1);
+    } else if (RE.tomorrow.test(text)) start = end = addDays(today, 1);
+    else if (/오늘/.test(text)) end = today;
+    const out = parse(await tool("get_markets", { start_date: start, end_date: end }));
+    const open = (out.days as { date: string; weekday: string; markets: { name: string; days: string; verified: boolean }[] }[]).filter((d) => d.markets.length);
+    if (!open.length) {
+      finish(`${formatMonthDay(start)}~${formatMonthDay(end)}에는 자료에 있는 오일장이 열리지 않아요.`);
+      return;
+    }
+    const lines = open.map((d) => `${formatMonthDay(d.date)}(${d.weekday}) ${d.markets.map((m) => m.name + (m.verified ? "" : "(확인 필요)")).join(", ")}`);
+    let body = `${lines.join(" / ")}이 열려요.`;
+    if (/추천|어디|갈 ?만/.test(text)) {
+      const all = open.flatMap((d) => d.markets.map((m) => ({ ...m, date: d.date, weekday: d.weekday })));
+      const pick = all.find((m) => m.verified) ?? all[0];
+      body += ` 처음이라면 ${formatMonthDay(pick.date)}(${pick.weekday}) ${josa(pick.name, "을", "를")} 추천해요${pick.verified ? " — 장날이 여러 출처로 확인된 곳이에요" : " — 다만 장날은 확인이 필요해요"}.`;
+    }
+    body += " 명절 전후에는 쉬거나 날짜가 바뀔 수 있어요.";
+    finish(body);
+    return;
+  }
+
+  if (RE.weather.test(text)) {
+    const date = targetDate(text, today);
+    if (RE.commute.test(text) && !RE.time.test(text)) {
+      say(`${date === today ? "오늘" : formatMonthDay(date)} 몇 시쯤 나가세요? 시간에 맞춰 바람을 봐 드릴게요.`);
+      return;
+    }
+    const out = parse(await tool("get_weather", { ...placeArg, days: Math.min(7, Math.max(2, (date === today ? 0 : 1) + 1)) }));
+    if (out.error) {
+      finish("지금은 날씨 자료를 받지 못해 판단이 어려워요. 잠시 뒤 다시 물어봐 주세요.");
+      return;
+    }
+    const day = out.daily.find((d: { date: string }) => d.date === date) ?? out.daily[0];
+    const tm = text.match(RE.time);
+    const when = tm ? `${tm[1] ?? ""} ${tm[2]}시${tm[3] ? (tm[3] === "반" ? " 반" : ` ${tm[4]}분`) : ""}`.trim() : "";
+    const wind: number | null = date === today ? Math.max(...out.hourly.map((h: { wind_ms: number | null }) => h.wind_ms ?? 0)) : day.wind_max_ms;
+    let judge: string;
+    if (wind === null) judge = "이 날은 풍속 예보가 없어 바람은 판단하기 어려워요.";
+    else if (wind >= 14) judge = `바람이 초속 ${Math.round(wind)}m까지 강할 가능성이 있어요. 해안도로와 오름은 피하고, 기상청 특보를 꼭 확인하세요.`;
+    else if (wind >= 10) judge = `바람이 초속 ${Math.round(wind)}m까지 불 수 있어요. ${when ? `${when}에 나가신다면 ` : ""}평소보다 조심하고 해안도로보다는 안쪽 길이 나아요.`;
+    else judge = `바람은 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
+    finish(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""} 지금 보시는 날씨는 데모 자료라 실제와 달라요.`);
+    return;
+  }
+
+  say("저는 제주의 날씨·바람, 오늘 낼 수 있는 쓰레기, 오일장, 근처 클린하우스를 확인해 드릴 수 있어요. 예를 들어 \"내일 아침 8시에 나가는데 바람 괜찮아?\"처럼 물어봐 주세요.");
+}
+
+function canDispose(date: Ymd, itemLabel: string) {
+  return wasteForDate(date).allowed.some((i) => i.label === itemLabel);
+}
