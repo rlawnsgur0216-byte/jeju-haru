@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { CloudSun, Store, Trash2, Wind } from "lucide-react";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
-import { wasteForDate } from "@/lib/waste";
+import { wasteForDate, type Region } from "@/lib/waste";
 import { marketsOn, daysLabel } from "@/lib/markets";
-import { COND_LABEL, WIND_STRONG, type DaySummary } from "@/lib/weather/types";
+import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
 import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, PageHeader, PrevNext, Skeleton } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { usePlace } from "../PlaceProvider";
@@ -74,6 +74,7 @@ export function WeekScreen() {
             <DayColumn
               key={d}
               date={d}
+              region={place.city as Region}
               isToday={d === today}
               selected={d === selected}
               weather={weatherByDate.get(d)}
@@ -103,14 +104,14 @@ export function WeekScreen() {
       )}
       {weather.data && <p className="mt-2 text-caption text-ink-tertiary">{weather.data.windNote}</p>}
 
-      <DayDetail date={selected} today={today} weather={weatherByDate.get(selected)} />
+      <DayDetail date={selected} today={today} weather={weatherByDate.get(selected)} region={place.city as Region} weatherFailed={weather.status === "error"} />
     </main>
   );
 }
 
-function DayColumn({ date, isToday, selected, weather, loading, onSelect }: { date: string; isToday: boolean; selected: boolean; weather?: DaySummary; loading: boolean; onSelect: () => void }) {
+function DayColumn({ date, isToday, selected, weather, loading, onSelect, region }: { date: string; isToday: boolean; selected: boolean; weather?: DaySummary; loading: boolean; onSelect: () => void; region: Region }) {
   const dow = dayOfWeek(date);
-  const waste = wasteForDate(date);
+  const waste = wasteForDate(date, region);
   const markets = marketsOn(date);
   const dowColor = dow === 0 ? "text-risk" : dow === 6 ? "text-sea" : "text-ink-secondary";
   const label = `${formatMonthDay(date)} ${WEEKDAYS[dow]}요일${isToday ? " 오늘" : ""}, ${weather ? `${COND_LABEL[weather.cond]} 최고 ${weather.tmax ?? "정보 없음"}도` : "날씨 정보 없음"}, 배출 ${waste.badges.join(" ") || "매일 품목만"}, 장 ${markets.length}곳`;
@@ -137,7 +138,7 @@ function DayColumn({ date, isToday, selected, weather, loading, onSelect }: { da
           <span className="pt-4 text-caption text-ink-tertiary">–</span>
         )}
       </span>
-      <span className={`flex h-8 items-center font-num text-num-s ${weather?.windMax != null && weather.windMax >= WIND_STRONG ? "font-semibold text-risk" : "text-ink-primary"}`}>
+      <span className={`flex h-8 items-center font-num text-num-s ${windTone(weather?.windMax)}`}>
         {weather?.windMax != null ? Math.round(weather.windMax) : <span className="text-ink-tertiary">–</span>}
       </span>
       <span className="flex h-[64px] flex-col items-center justify-start gap-1 pt-1">
@@ -158,13 +159,23 @@ function DayColumn({ date, isToday, selected, weather, loading, onSelect }: { da
   );
 }
 
-function DayDetail({ date, today, weather }: { date: string; today: string; weather?: DaySummary }) {
+// 바람 색: 오늘 화면과 같은 기준(10m/s 이상 주황, 14m/s 이상 빨강)
+function windTone(w: number | null | undefined) {
+  if (w == null) return "text-ink-primary";
+  if (w >= WIND_WARN) return "font-semibold text-risk";
+  if (w >= WIND_STRONG) return "font-semibold text-citrus-ink";
+  return "text-ink-primary";
+}
+
+function DayDetail({ date, today, weather, region, weatherFailed }: { date: string; today: string; weather?: DaySummary; region: Region; weatherFailed?: boolean }) {
   const dow = dayOfWeek(date);
-  const waste = wasteForDate(date);
+  const waste = wasteForDate(date, region);
   const markets = marketsOn(date);
-  const tomorrowWaste = wasteForDate(addDays(date, 1));
+  // 일주일 내내 되는 품목(매일)과 요일마다 바뀌는 품목을 나눠 보여 준다.
+  const weekAllowed = range(addDays(date, -dow), 7).map((d) => wasteForDate(d, region).allowedChips);
+  const daily = waste.allowedChips.filter((c) => weekAllowed.every((a) => a.includes(c)));
+  const varying = waste.allowedChips.filter((c) => !daily.includes(c));
   const notToday = waste.notAllowedChips;
-  const tomorrowOk = notToday.filter((c) => tomorrowWaste.allowedChips.includes(c));
   const marketVerified = markets.every((o) => o.market.verified && !o.uncertain);
   return (
     <section className="mt-6" aria-labelledby="detail-title" aria-live="polite">
@@ -182,27 +193,25 @@ function DayDetail({ date, today, weather }: { date: string; today: string; weat
               {weather && weather.source !== "none" ? `${COND_LABEL[weather.cond]} · ${weather.tmax ?? "–"}° / ${weather.tmin ?? "–"}°` : "날씨 정보 없음"}
             </p>
             <p className="text-caption text-ink-secondary">
-              {weather?.windMax != null ? `바람 최대 ${Math.round(weather.windMax)}m/s` : weather?.source === "mid" ? "중기예보는 풍속이 없어요" : "예보 범위 밖이에요"}
+              {weather?.windMax != null ? `바람 최대 ${Math.round(weather.windMax)}m/s` : weatherFailed ? "날씨를 불러오지 못했어요" : weather?.source === "mid" ? "중기예보는 풍속이 없어요" : "예보 범위 밖이에요"}
               {weather?.pop != null ? ` · 강수확률 ${weather.pop}%` : ""}
             </p>
           </div>
-          {weather?.windMax != null && weather.windMax >= WIND_STRONG && <Chip tone="risk">바람 강함</Chip>}
+          {weather?.windMax != null && weather.windMax >= WIND_WARN ? <Chip tone="risk">강풍 주의</Chip> : weather?.windMax != null && weather.windMax >= WIND_STRONG ? <Chip tone="citrus">바람 강함</Chip> : null}
         </div>
         <div className="flex items-center gap-3 py-3.5">
           <IconTile icon={Trash2} size={40} />
           <div className="min-w-0 flex-1">
-            <p className="text-body font-medium">{waste.allowedChips.join("·")}</p>
-            <p className="text-caption text-ink-secondary">
-              {notToday.length ? `${notToday.join("·")}은 안 돼요` : "모든 품목 가능"}
-              {tomorrowOk.length ? ` · ${tomorrowOk.join("·")}은 다음 날(${WEEKDAYS[(dow + 1) % 7]}) 가능` : ""}
-            </p>
+            <p className="text-body font-medium">{varying.length ? `${varying.join("·")} 내는 날` : "매일 품목만 내는 날"}</p>
+            <p className="text-caption text-ink-secondary">{notToday.length ? `${notToday.join("·")}은 안 돼요` : "모든 품목 가능"}</p>
+            {daily.length > 0 && <p className="text-caption text-ink-tertiary">매일: {daily.join("·")}</p>}
           </div>
           {waste.rule && !waste.rule.verified && <Chip tone="warn">확인 필요</Chip>}
         </div>
         <div className="flex items-center gap-3 py-3.5">
           <IconTile icon={Store} size={40} />
           <div className="min-w-0 flex-1">
-            <p className="text-body font-medium">{markets.length ? markets.map((o) => o.market.name).join(", ") : "열리는 오일장이 없어요"}</p>
+            <p className="text-body font-medium">{markets.length === 1 ? markets[0].market.name : markets.length ? `${markets.map((o) => o.market.filter_label).join(" · ")} 오일시장` : "열리는 오일장이 없어요"}</p>
             <p className="text-caption text-ink-secondary">{markets.length ? [...new Set(markets.map((o) => daysLabel(o.market)))].join(", ") : "장터 달력에서 다른 날을 볼 수 있어요"}</p>
           </div>
           {markets.length > 0 && !marketVerified && <Chip tone="warn">확인 필요</Chip>}

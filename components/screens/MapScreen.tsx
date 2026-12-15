@@ -182,8 +182,9 @@ export function MapScreen() {
           <div className="flex h-full items-start justify-center px-8 pt-40 text-center">
             <div>
               <MapPin size={32} strokeWidth={1.75} className="mx-auto text-sea" aria-hidden />
-              <p className="mt-2 text-body font-medium">카카오 지도 키가 아직 연결되지 않았어요</p>
-              <p className="mt-1 text-caption text-ink-secondary">docs/SETUP.md의 3번(카카오 개발자)을 마치고 .env에 키를 넣으면 지도가 보여요.</p>
+              <p className="mt-2 text-body font-medium">지도를 아직 준비 중이에요</p>
+              <p className="mt-1 text-caption text-ink-secondary">오늘 낼 수 있는 품목은 '오늘' 화면에서 볼 수 있어요.</p>
+              {process.env.NODE_ENV === "development" && <p className="mt-1 text-caption text-ink-tertiary">개발 안내: docs/SETUP.md 3번을 마치고 .env에 카카오 키를 넣으세요.</p>}
             </div>
           </div>
         )}
