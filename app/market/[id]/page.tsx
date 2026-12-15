@@ -59,7 +59,7 @@ export default async function MarketDetail({ params }: { params: Promise<{ id: s
             출처 열기 <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
           </a>
         )}
-        <p className="mt-1 text-caption text-ink-tertiary">{marketData.global_notes.holiday}</p>
+        <p className="mt-1 text-caption text-ink-secondary">{marketData.global_notes.holiday}</p>
       </Card>
     </main>
   );

@@ -184,7 +184,7 @@ export function MapScreen() {
               <MapPin size={32} strokeWidth={1.75} className="mx-auto text-sea" aria-hidden />
               <p className="mt-2 text-body font-medium">지도를 아직 준비 중이에요</p>
               <p className="mt-1 text-caption text-ink-secondary">오늘 낼 수 있는 품목은 '오늘' 화면에서 볼 수 있어요.</p>
-              {process.env.NODE_ENV === "development" && <p className="mt-1 text-caption text-ink-tertiary">개발 안내: docs/SETUP.md 3번을 마치고 .env에 카카오 키를 넣으세요.</p>}
+              {process.env.NODE_ENV === "development" && <p className="mt-1 text-caption text-ink-secondary">개발 안내: docs/SETUP.md 3번을 마치고 .env에 카카오 키를 넣으세요.</p>}
             </div>
           </div>
         )}

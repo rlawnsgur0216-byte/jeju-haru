@@ -142,7 +142,7 @@ export function MarketScreen() {
               <Notice>{marketData.global_notes.day31}</Notice>
             </div>
           )}
-          <p className="mt-3 text-caption text-ink-tertiary">{marketData.global_notes.holiday}</p>
+          <p className="mt-3 text-caption text-ink-secondary">{marketData.global_notes.holiday}</p>
         </section>
       </div>
     </main>

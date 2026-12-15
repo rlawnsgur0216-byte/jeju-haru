@@ -114,7 +114,7 @@ function HeroCard({ w }: { w: WeatherPayload }) {
               <span className="text-label text-on-deep-muted">{s.label}</span>
               <WeatherIcon cond={s.cond} size={22} className="text-on-deep" />
               <span className="font-num text-num-s">{s.temp ?? "–"}°</span>
-              <span className={`font-num text-label ${s.wind !== null && s.wind >= WIND_STRONG ? "font-semibold text-citrus" : "text-on-deep-muted"}`} aria-label={`풍속 초속 ${s.wind ?? "알 수 없음"}미터`}>
+              <span className={`font-num text-label ${s.wind !== null && s.wind >= WIND_STRONG ? "rounded-full bg-citrus-soft px-1.5 font-semibold text-citrus-ink" : "text-on-deep-muted"}`} aria-label={`풍속 초속 ${s.wind ?? "알 수 없음"}미터`}>
                 {s.wind ?? "–"}m/s
               </span>
             </li>

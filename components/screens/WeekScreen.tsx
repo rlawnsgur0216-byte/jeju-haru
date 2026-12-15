@@ -62,8 +62,8 @@ export function WeekScreen() {
         </p>
       )}
 
-      <Card className="p-2" aria-label="7일 보드">
-        <div className="grid grid-cols-[28px_repeat(7,minmax(0,1fr))]" role="group">
+      <Card className="px-0.5 py-2" aria-label="7일 보드">
+        <div className="grid grid-cols-[20px_repeat(7,minmax(0,1fr))]" role="group">
           <div className="flex flex-col items-center pt-[58px] text-ink-tertiary" aria-hidden>
             <span className="flex h-[76px] items-center"><CloudSun size={18} strokeWidth={1.75} /></span>
             <span className="flex h-8 items-center"><Wind size={18} strokeWidth={1.75} /></span>
@@ -102,7 +102,7 @@ export function WeekScreen() {
           <ErrorState title="날씨를 불러오지 못했어요" body="배출과 장터는 그대로 볼 수 있어요." onRetry={weather.retry} />
         </Card>
       )}
-      {weather.data && <p className="mt-2 text-caption text-ink-tertiary">{weather.data.windNote}</p>}
+      {weather.data && <p className="mt-2 text-caption text-ink-secondary">{weather.data.windNote}</p>}
 
       <DayDetail date={selected} today={today} weather={weatherByDate.get(selected)} region={place.city as Region} weatherFailed={weather.status === "error"} />
     </main>
@@ -132,14 +132,14 @@ function DayColumn({ date, isToday, selected, weather, loading, onSelect, region
           <>
             <WeatherIcon cond={weather.cond} size={22} decorative />
             <span className="font-num text-num-s">{weather.tmax ?? "–"}°</span>
-            <span className="font-num text-caption text-ink-tertiary">{weather.tmin ?? "–"}°</span>
+            <span className="font-num text-caption text-ink-secondary">{weather.tmin ?? "–"}°</span>
           </>
         ) : (
-          <span className="pt-4 text-caption text-ink-tertiary">–</span>
+          <span className="pt-4 text-caption text-ink-secondary">–</span>
         )}
       </span>
       <span className={`flex h-8 items-center font-num text-num-s ${windTone(weather?.windMax)}`}>
-        {weather?.windMax != null ? Math.round(weather.windMax) : <span className="text-ink-tertiary">–</span>}
+        {weather?.windMax != null ? Math.round(weather.windMax) : <span className="text-ink-secondary">–</span>}
       </span>
       <span className="flex h-[64px] flex-col items-center justify-start gap-1 pt-1">
         {waste.badges.map((b) => (
@@ -152,7 +152,7 @@ function DayColumn({ date, isToday, selected, weather, loading, onSelect, region
         {markets.length > 0 ? (
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-citrus-soft font-num text-label text-citrus-ink">{markets.length}</span>
         ) : (
-          <span className="text-caption text-ink-tertiary">–</span>
+          <span className="text-caption text-ink-secondary">–</span>
         )}
       </span>
     </button>
@@ -204,7 +204,7 @@ function DayDetail({ date, today, weather, region, weatherFailed }: { date: stri
           <div className="min-w-0 flex-1">
             <p className="text-body font-medium">{varying.length ? `${varying.join("·")} 내는 날` : "매일 품목만 내는 날"}</p>
             <p className="text-caption text-ink-secondary">{notToday.length ? `${notToday.join("·")}은 안 돼요` : "모든 품목 가능"}</p>
-            {daily.length > 0 && <p className="text-caption text-ink-tertiary">매일: {daily.join("·")}</p>}
+            {daily.length > 0 && <p className="text-caption text-ink-secondary">매일: {daily.join("·")}</p>}
           </div>
           {waste.rule && !waste.rule.verified && <Chip tone="warn">확인 필요</Chip>}
         </div>

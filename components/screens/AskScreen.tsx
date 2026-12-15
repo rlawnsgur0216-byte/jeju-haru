@@ -195,7 +195,7 @@ export function AskScreen() {
           ) : (
             <p className="px-2 py-2 text-caption text-ink-secondary">아직 질문이 없어요.</p>
           )}
-          <p className="mt-2 px-2 text-caption text-ink-tertiary">대화는 저장하지 않아요. 화면을 닫으면 사라져요.</p>
+          <p className="mt-2 px-2 text-caption text-ink-secondary">대화는 저장하지 않아요. 화면을 닫으면 사라져요.</p>
           {questions.length > 0 && (
             <button type="button" onClick={reset} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-body font-medium text-sea">
               <RotateCw size={16} strokeWidth={1.75} aria-hidden /> 새 대화 시작
@@ -238,7 +238,7 @@ export function AskScreen() {
           ))}
         </div>
         <AskBar placeholder="무엇이든 물어보세요" onSubmit={(q) => void send(q)} disabled={busy || !online} />
-        <p className="mt-1.5 text-center text-label text-ink-tertiary">AI 답변은 참고용이에요. 중요한 일은 공식 안내를 확인하세요.</p>
+        <p className="mt-1.5 text-center text-label text-ink-secondary">AI 답변은 참고용이에요. 중요한 일은 공식 안내를 확인하세요.</p>
       </div>
     </main>
   );

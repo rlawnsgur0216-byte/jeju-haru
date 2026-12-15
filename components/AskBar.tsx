@@ -37,9 +37,9 @@ export function AskBar({ placeholder = "오늘 페트병 버려도 돼?", onSubm
         placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="send"
-        className="min-w-0 flex-1 bg-transparent text-body text-ink-primary placeholder:text-ink-tertiary focus:outline-none"
+        className="min-w-0 flex-1 bg-transparent text-body text-ink-primary placeholder:text-ink-secondary focus:outline-none"
       />
-      <button type="submit" aria-label="보내기" disabled={!q.trim() || disabled} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sea text-on-brand disabled:opacity-40">
+      <button type="submit" aria-label="보내기" disabled={!q.trim() || disabled} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sea text-on-brand disabled:opacity-40">
         <ArrowUp size={20} strokeWidth={1.75} aria-hidden />
       </button>
     </form>

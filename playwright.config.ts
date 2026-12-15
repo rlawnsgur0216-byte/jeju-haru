@@ -1,0 +1,22 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// 화면 검사: 키가 없는 데모 상태 기준. 시간은 테스트 안에서 고정한다.
+export default defineConfig({
+  testDir: "tests/e2e",
+  timeout: 60_000,
+  fullyParallel: false,
+  workers: 1,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://localhost:3000",
+    locale: "ko-KR",
+    timezoneId: "Asia/Seoul",
+    ...devices["Desktop Chrome"],
+  },
+  webServer: {
+    command: "npm run dev",
+    url: "http://localhost:3000",
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
+});
