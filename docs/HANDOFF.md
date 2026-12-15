@@ -8,6 +8,7 @@
 - Phase 6 대부분 끝: 화면 자동 검사 26개(375·390·1440px) 통과, 글자 대비·터치 영역 수정, 보안 점검, next build 통과, 문서(DATA_SOURCES·DEPLOY·design/README·README 발표용).
 - 단위 테스트 65개 통과(Agent 시나리오 6개 포함). 시나리오 기록: docs/AGENT_TESTS.md
 - 기상청·카카오·AI 키는 아직 없음 → 날씨 "데모 날씨", 지도 "키 연결 전", Agent "데모" 표시.
+- 배포: https://jeju-haru.vercel.app (Vercel, main push 때 자동 재배포, 지금은 키 없이 데모 모드)
 - GitHub 비공개 저장소: https://github.com/rlawnsgur0216-byte/jeju-haru (main 하나)
 - 집 컴퓨터: gh 설치·로그인 완료. 학교 컴퓨터는 docs/SETUP.md 1번부터.
 
@@ -15,7 +16,7 @@
 1. (학교 컴퓨터라면) gh 설치·로그인 → `git clone https://github.com/rlawnsgur0216-byte/jeju-haru.git` → README 5단계
 2. AI 키가 생기면: .env에 AI_API_KEY 넣고 docs/AGENT_TESTS.md의 6개 질문을 실제 모드로 다시 확인(유료 호출이라 먼저 물어볼 것)
 3. 기상청·카카오 키가 생기면 Phase 4: 실제 호출 검증(중기 regId, 코드표), 카카오 "클린하우스" 검색 결과 수
-4. Vercel 첫 배포 연결(직접, docs/DEPLOY.md) → 배포 주소에서 홈 화면 추가·Lighthouse 확인
+4. 폰에서 배포 주소 열고 홈 화면 추가 확인, Chrome 개발자 도구 Lighthouse 점수 기록. 키가 생기면 Vercel 환경 변수에도 넣고 Redeploy(docs/DEPLOY.md)
 5. 원본 디자인 PNG를 docs/design/에 넣으면 화면과 나란히 비교
 
 ## 확인 명령
