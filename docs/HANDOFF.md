@@ -1,6 +1,6 @@
 # HANDOFF — 다음 컴퓨터에서 이어 하기
 
-마지막 갱신: 2026-12-16 (집 컴퓨터, Windows). 다음: 학교 컴퓨터(Claude 계정도 다름).
+마지막 갱신: 2026-12-16 오후 (학교 컴퓨터). 다음: 집 컴퓨터.
 
 ## 새 Claude에게 (먼저 읽기)
 - 다른 컴퓨터에서 시작할 때 붙여 넣을 프롬프트: docs/prompts/1-설치하고받기.txt(프로젝트 없는 컴퓨터), docs/prompts/2-작업시작.txt(받은 폴더에서). 설명은 docs/START_PROMPT.md
@@ -10,12 +10,14 @@
 
 ## 지금 상태 (완성도 약 85%)
 - 화면: 오늘·주간·장터·장터 상세·지도·물어보기·오프라인 완성(390·1440px, 로딩·빈·오류·오프라인 상태).
+- 지도 하단 목록: 손잡이·화살표 버튼으로 접고 펼 수 있음(eff890f). 배포 사이트 390px에서 접기·펼치기 확인, e2e는 학교 컴퓨터에서 못 돌림.
 - 배포: https://jeju-haru.vercel.app — main에 push하면 자동 배포. QR 코드: docs/qr/jeju-haru-qr-card.png (휴대폰으로 열리는 것 확인).
 - 날씨: 기상청 실제 연결(배포 사이트 포함). 지도: 카카오 실제 연결(기존 카카오 앱 "가든샐러드"의 JS 키, 무료 쿼터). "클린하우스" 이름 장소는 카카오에 거의 없어 목록은 주로 재활용도움센터.
 - Agent(물어보기): 데모 모드. AI 키는 만들었지만(교육용 계정, Console 개인 조직) 크레딧이 없어 잔액 부족 → 집 컴퓨터 .env에 주석으로 보관, Vercel에는 안 넣음. Gemini 무료 API로 바꾸는 안은 검토만(DECISIONS 참고).
 - 검사: 단위 테스트 66개, 화면 검사 26개(Playwright) 통과. 키·토큰 커밋 전 자동 검사(.githooks/pre-commit).
 - 데이터: 오일장 10곳(성산 추가)·배출 요일은 제주도청 공식 페이지로 확인됨. 남은 "확인 필요": 31일 장, 투명 페트병 요일, 동네 좌표 임시값.
-- 학교 컴퓨터는 보안 정책(Application Control)이 vitest 부품을 막아 단위 테스트가 안 돌아감(타입 검사·e2e는 됨). 단위 테스트는 집 컴퓨터에서: markets.test.ts의 12/31 기대값에 seongsan을 추가했으니 `npm run check`로 확인.
+- 학교 컴퓨터 주의: 보안 정책(Application Control)이 vitest 부품을 막아 단위 테스트가 안 돌아감. 오후에 node_modules 파일이 디스크 손상으로 깨져 새로 설치했더니, 이번엔 Next.js 실행 파일(swc)도 막혀 dev 서버·e2e가 안 됨(타입 검사만 가능). 관리자에게 디스크 검사(chkdsk)와 허용 요청 필요.
+- **집에서 먼저 확인:** `npm run check`(markets.test.ts 12/31 기대값에 seongsan 추가됨)와 `npm run e2e`(지도 시트 변경 후 아직 안 돌림).
 - GitHub 비공개 저장소: https://github.com/rlawnsgur0216-byte/jeju-haru (main 하나)
 
 ## 커밋 작성자 (중요)
