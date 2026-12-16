@@ -1,6 +1,6 @@
 # HANDOFF — 다음 컴퓨터에서 이어 하기
 
-마지막 갱신: 2026-12-16 오후 (학교 컴퓨터). 다음: 집 컴퓨터.
+마지막 갱신: 2026-12-16 저녁 (학교 컴퓨터). 다음: 집 컴퓨터.
 
 ## 새 Claude에게 (먼저 읽기)
 - 다른 컴퓨터에서 시작할 때 붙여 넣을 프롬프트: docs/prompts/1-설치하고받기.txt(프로젝트 없는 컴퓨터), docs/prompts/2-작업시작.txt(받은 폴더에서). 설명은 docs/START_PROMPT.md
@@ -10,6 +10,8 @@
 
 ## 지금 상태 (완성도 약 85%)
 - 화면: 오늘·주간·장터·장터 상세·지도·물어보기·오프라인 완성(390·1440px, 로딩·빈·오류·오프라인 상태).
+- 앱 이름 "제주 ᄒᆞ루"(아래아), 시작 화면(스플래시 약 1초, components/Splash.tsx), 날씨 로딩 동그라미(ui.tsx Spinner, 오늘·7일), 장터 달력 점 비상구 초록 #00A651(7ab2126). 배포 사이트 390px에서 네 가지 확인, e2e는 못 돌림.
+- 발표 자료: https://jeju-haru.vercel.app/presentation (public/presentation/index.html, 20장).
 - 지도 하단 목록: 손잡이·화살표 버튼으로 접고 펼 수 있음(eff890f). 배포 사이트 390px에서 접기·펼치기 확인, e2e는 학교 컴퓨터에서 못 돌림.
 - 배포: https://jeju-haru.vercel.app — main에 push하면 자동 배포. QR 코드: docs/qr/jeju-haru-qr-card.png (휴대폰으로 열리는 것 확인).
 - 날씨: 기상청 실제 연결(배포 사이트 포함). 지도: 카카오 실제 연결(기존 카카오 앱 "가든샐러드"의 JS 키, 무료 쿼터). "클린하우스" 이름 장소는 카카오에 거의 없어 목록은 주로 재활용도움센터.
@@ -17,8 +19,8 @@
 - 검사: 단위 테스트 66개, 화면 검사 26개(Playwright) 통과. 키·토큰 커밋 전 자동 검사(.githooks/pre-commit).
 - 데이터: 오일장 10곳(성산 추가)·배출 요일은 제주도청 공식 페이지로 확인됨. 남은 "확인 필요": 31일 장, 투명 페트병 요일, 동네 좌표 임시값.
 - 학교 컴퓨터 주의: 보안 정책(Application Control)이 vitest 부품을 막아 단위 테스트가 안 돌아감. 오후에 node_modules 파일이 디스크 손상으로 깨져 새로 설치했더니, 이번엔 Next.js 실행 파일(swc)도 막혀 dev 서버·e2e가 안 됨(타입 검사만 가능). 관리자에게 디스크 검사(chkdsk)와 허용 요청 필요.
-- **집에서 먼저 확인:** `npm run check`(markets.test.ts 12/31 기대값에 seongsan 추가됨)와 `npm run e2e`(지도 시트 변경 후 아직 안 돌림).
-- GitHub 비공개 저장소: https://github.com/rlawnsgur0216-byte/jeju-haru (main 하나)
+- **집에서 먼저 확인:** `npm run check`(markets.test.ts 12/31 기대값에 seongsan 추가, tools.ts 장터 출처 칩 변경)와 `npm run e2e`(지도 시트·스플래시·로딩 동그라미 변경 후 아직 안 돌림). 스플래시는 pointer-events-none이라 클릭을 막지 않지만, e2e 스크린샷이 처음 1초 안에 찍히면 스플래시가 찍힐 수 있음.
+- GitHub 저장소(2026-12-16부터 **공개**, 중간평가 제출용): https://github.com/rlawnsgur0216-byte/jeju-haru (main 하나). 초기 커밋 9개 작성자에 개인 Gmail이 보이는 것은 사용자에게 알리고 공개함.
 
 ## 커밋 작성자 (중요)
 Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 막는다. 커밋은 항상 이렇게 한다(전역 설정은 바꾸지 않음):
