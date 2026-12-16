@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "design:compare": "node scripts/compare-design.mjs",
     "check": "npm run typecheck && npm run test",
     "secrets:check": "node scripts/check-secrets.mjs",
     "prepare": "node scripts/setup-hooks.mjs"

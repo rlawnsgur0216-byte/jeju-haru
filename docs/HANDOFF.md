@@ -38,7 +38,7 @@ Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 �
 6. `npm run check` → `npm run dev` → http://localhost:3000
 
 ## 다음에 할 일 (순서대로)
-1. **피그마 디자인 반영**: 사용자가 피그마에서 마무리한 화면을 PNG(2x)로 내보내 `docs/design/01-today.png`, `02-week.png`, `03-market.png`, `04-map.png`, `05-ask.png`(추가 화면은 06-…)로 넣는다 → 지금 화면(390px)과 나란히 비교해 차이 목록 → 토큰(app/globals.css) 먼저, 그다음 화면별 수정 → `npm run check`·`npm run e2e` → 비교 스크린샷 보여 주고 커밋. 피그마 MCP는 한도가 있어 숫자가 애매한 곳만 프레임 링크로 확인. 새 기능이 보이면 먼저 묻는다. 대비·44px·탭바 겹침 기준은 지킨다.
+1. **피그마 디자인 반영**: 사용자가 피그마에서 마무리한 화면을 PNG(2x)로 내보내 `docs/design/01-today.png`, `02-week.png`, `03-market.png`, `04-map.png`, `05-ask.png`(추가 화면은 06-…)로 넣는다 → `npm run e2e` 후 `npm run design:compare`로 docs/design/compare/에 나란히 비교 이미지 → 차이 목록 → 토큰(app/globals.css) 먼저, 그다음 화면별 수정 → `npm run check`·`npm run e2e` → 비교 스크린샷 보여 주고 커밋. 피그마 MCP는 한도가 있어 숫자가 애매한 곳만 프레임 링크로 확인. 새 기능이 보이면 먼저 묻는다. 대비·44px·탭바 겹침 기준은 지킨다.
 2. (완료 2026-12-16) 배출 요일·오일장 공식 출처 확인. 남은 것: 31일 장 열림, 페트병 요일 공식 확인.
 3. 폰 실사용 확인(사용자), Chrome Lighthouse 점수 기록(사용자).
 4. AI: 크레딧(또는 교육용 조직 초대)이 생기면 키를 .env·Vercel(Secret)에 넣고 docs/AGENT_TESTS.md 6개를 실제 모드로 확인(유료라 먼저 묻기). 아니면 Gemini 무료 모드 추가 검토.
