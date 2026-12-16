@@ -137,7 +137,7 @@ export function MarketScreen() {
               </ul>
             )}
           </Card>
-          {list.some((o) => o.uncertain) && (
+          {parseYmd(selected).day === 31 && (
             <div className="mt-3">
               <Notice>{marketData.global_notes.day31}</Notice>
             </div>

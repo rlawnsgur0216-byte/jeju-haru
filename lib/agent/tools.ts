@@ -186,6 +186,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           exceptions: w.rule.exceptions,
           pending_change: w.rule.pending_change,
           verified: w.rule.verified,
+          pet_note: w.rule.pet_note,
           unverified_items: (w.rule.unverified_items ?? []).map((u) => ({ item: wasteData.items.find((i) => i.id === u.id)?.label ?? u.id, note: u.note })),
           source_name: w.rule.source_name,
           last_verified: w.rule.last_verified,

@@ -38,12 +38,12 @@ export function daysLabel(m: Market): string {
   return m.days.map((d) => `${d === 0 ? 10 : d}일`).join("·") + "장";
 }
 
-/** 그 날 장이 서는지: 날짜의 끝자리로 판단. 31일은 끝자리 1이지만 확인 필요로 표시. */
+/** 그 날 장이 서는지: 날짜의 끝자리로 판단. 31일은 공식 확인이 없어 장을 비워 둔다(2026-12-16 결정). */
 export function opensOn(m: Market, date: Ymd): MarketOpen | null {
   const { day } = parseYmd(date);
-  const digit = day % 10;
-  if (!m.days.includes(digit)) return null;
-  return { market: m, uncertain: day === 31 };
+  if (day === 31) return null;
+  if (!m.days.includes(day % 10)) return null;
+  return { market: m, uncertain: false };
 }
 
 export function marketsOn(date: Ymd, file: MarketFile = marketData, filterId?: string): MarketOpen[] {

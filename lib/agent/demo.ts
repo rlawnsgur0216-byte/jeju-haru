@@ -173,6 +173,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     } else {
       body += `${dayLabel} 낼 수 있는 건 ${out.allowed.join(", ")}이고, 안 되는 건 ${out.not_allowed.join(", ")}이에요.`;
     }
+    if (item === "투명 페트병" && out.allowed.includes(item)) body += " 플라스틱류와 같은 날이고, 클린하우스의 투명 페트병 전용 수거함에 라벨을 떼고 뚜껑을 닫아 따로 넣어요.";
     if (!overnight) body += ` 배출 시간은 오후 3시부터 다음 날 오전 4시까지예요.`;
     if (!out.verified) body += " 요일 규칙은 공식 안내로 아직 확인하지 못한 정보라, 클린하우스 안내판도 함께 봐 주세요.";
     else {

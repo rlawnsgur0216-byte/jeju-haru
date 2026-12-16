@@ -23,6 +23,8 @@ const RuleSchema = z.object({
   region_note: z.string().optional(),
   /** 규칙 전체는 확인됐지만 공식 자료로 요일을 확인하지 못한 품목 */
   unverified_items: z.array(z.object({ id: z.string(), note: z.string() })).optional(),
+  /** 투명 페트병: 플라스틱류와 같은 날, 전용 수거함에 따로 */
+  pet_note: z.string().optional(),
   source_url: z.string().nullable(),
   source_name: z.string(),
   last_verified: z.string(),

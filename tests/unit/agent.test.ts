@@ -41,7 +41,8 @@ describe("Agent 시나리오(데모 모드)", () => {
     const r = await ask([{ role: "user", content: "오늘 페트병 버려도 돼?" }]);
     expect(r.tools.map((t) => t.name)).toEqual(["get_waste_rules"]);
     expect(r.text).toContain("낼 수 있는 날");
-    expect(r.text).toContain("확인하지 못한 정보");
+    expect(r.text).toContain("전용 수거함");
+    expect(r.text).not.toContain("확인하지 못한 정보");
   });
 
   it("② 변형: 오늘 종이는 안 되고 다음 날을 알려 준다", async () => {

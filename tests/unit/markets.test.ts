@@ -13,13 +13,11 @@ describe("장날 끝자리 계산", () => {
     expect(ids("2026-12-30")).toContain("sehwa");
     expect(ids("2026-12-25")).toContain("sehwa");
   });
-  it("31일: 1·6일장은 열리지만 확인 필요", () => {
-    const r = marketsOn("2026-12-31");
-    expect(r.map((o) => o.market.id).sort()).toEqual(["daejeong", "hamdeok", "seongsan"]);
-    expect(r.every((o) => o.uncertain)).toBe(true);
+  it("31일: 공식 확인이 없어 장을 비워 둔다", () => {
+    expect(marketsOn("2026-12-31")).toEqual([]);
   });
-  it("1일은 확인 필요가 아니다", () => {
-    expect(marketsOn("2027-01-01").every((o) => !o.uncertain)).toBe(true);
+  it("다음 달 1일: 1·6일장은 열린다", () => {
+    expect(marketsOn("2027-01-01").map((o) => o.market.id).sort()).toEqual(["daejeong", "hamdeok", "seongsan"]);
   });
   it("평년 2월 28일(끝자리 8): 중문", () => {
     expect(ids("2027-02-28")).toEqual(["jungmun"]);

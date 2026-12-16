@@ -173,8 +173,11 @@ function WasteCard({ now }: { now: Date }) {
               ))}
             </ul>
           </div>
-          {w.unverifiedChips.some((c) => w.homeAllowedChips.includes(c) || w.notAllowedChips.includes(c)) && (
+          {w.unverifiedChips.some((c) => w.homeAllowedChips.includes(c) || w.notAllowedChips.includes(c)) ? (
             <p className="mt-2 text-caption text-ink-secondary">{w.unverifiedChips.join("·")} 요일은 확인 필요(도청 요일표에 따로 없음)</p>
+          ) : (
+            w.rule?.pet_note &&
+            w.homeAllowedChips.includes("페트병") && <p className="mt-2 text-caption text-ink-secondary">투명 페트병은 플라스틱과 같은 날, 전용 수거함에 따로 넣어요</p>
           )}
         </>
       )}
