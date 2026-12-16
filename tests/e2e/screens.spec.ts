@@ -88,7 +88,7 @@ for (const [vpName, vp] of VIEWPORTS) {
 test.describe("390px 첫 화면", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("오늘: 스크롤 없이 날씨·배출·장·질문창이 보이고 탭바와 겹치지 않음", async ({ page }) => {
+  test("오늘: 스크롤 없이 날씨·배출·장이 보이고 탭바와 겹치지 않음(질문창은 물어보기 탭으로만)", async ({ page }) => {
     await fixClock(page);
     await page.goto("/");
     await settle(page);
@@ -98,8 +98,17 @@ test.describe("390px 첫 화면", () => {
       expect(box, text).not.toBeNull();
       expect(box!.y + box!.height).toBeLessThanOrEqual(tabTop);
     }
-    const ask = await page.getByRole("search").boundingBox();
-    expect(ask!.y + ask!.height, "질문창이 탭바 위에 있어야 함").toBeLessThanOrEqual(tabTop);
+    await expect(page.getByRole("search")).toHaveCount(0);
+  });
+
+  // 특보가 2개 이상이고 한라산 안내까지 붙는 가장 긴 띠에서는 장터 카드가 첫 화면 아래로 갈 수 있음(DECISIONS 2026-12-16). 배출 카드까지는 보여야 함.
+  test("오늘: 가장 긴 특보 띠가 있어도 배출 카드는 첫 화면에 보임", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/?simulate=warn");
+    await settle(page);
+    const tabTop = await page.locator("nav").last().evaluate((n) => n.getBoundingClientRect().top);
+    const box = await page.getByText("오늘 배출", { exact: true }).first().boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(tabTop);
   });
 
   test("모든 화면: 맨 아래 내용이 탭바에 가리지 않음", async ({ page }) => {
@@ -185,7 +194,7 @@ test.describe("바다·하늘 정보", () => {
     await settle(page);
     await expect(page.getByText(/^바람 \d+m\/s$/)).toBeVisible();
     await expect(page.getByText(/미세먼지 (좋음|보통|나쁨|매우나쁨)/)).toBeVisible();
-    await expect(page.getByLabel("일출")).toBeVisible();
+    await expect(page.getByText(/^일출 \d\d:\d\d · 일몰 \d\d:\d\d/)).toBeVisible();
     const ferry = page.getByRole("button", { name: /섬 배편/ });
     await expect(ferry).toHaveAttribute("aria-expanded", "false");
     await ferry.click();
@@ -196,17 +205,14 @@ test.describe("바다·하늘 정보", () => {
     await page.screenshot({ path: `${SHOTS}/390-today-sea-open.png`, fullPage: true });
   });
 
-  test("주간: 배출·장터 줄은 없고 날짜별 일출·일몰·물때", async ({ page }) => {
+  test("주간: 7일 보드만 있고 오늘 화면과 겹치는 상세(배출·장터·일출·물때)는 없음", async ({ page }) => {
     await fixClock(page);
     await page.goto("/week");
     await settle(page);
-    await expect(page.getByLabel("배출 글자 설명")).toHaveCount(0);
+    await expect(page.getByRole("listitem", { name: /12월 18일 금요일/ })).toBeVisible();
     await expect(page.getByText(/내는 날$/)).toHaveCount(0);
-    await expect(page.getByText(/^일출 \d\d:\d\d · 일몰/)).toBeVisible();
-    await expect(page.getByText(/^만조 /)).toBeVisible();
-    await page.getByRole("button", { name: /12월 18일/ }).click();
-    await expect(page.getByRole("heading", { name: /금요일/ })).toBeVisible();
-    await expect(page.getByText(/^일출 \d\d:\d\d · 일몰/)).toBeVisible();
+    await expect(page.getByText(/^일출 /)).toHaveCount(0);
+    await expect(page.getByText(/^만조 /)).toHaveCount(0);
   });
 
   test("장터 상세: 시장 위치 카드(지도 또는 확인 필요)", async ({ page }) => {

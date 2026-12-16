@@ -1,11 +1,11 @@
 "use client";
 // 바다·하늘 자료 화면 조각: 특보 띠, 날씨 카드 안 한 줄, 오늘 바다 카드, 주간 날짜 상세 줄.
 import { useState } from "react";
-import { AlertTriangle, ChevronDown, ExternalLink, Ship, Sunrise, Sunset, Waves } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, Ship, Sunrise, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { formatClock, formatMonthDay, kst } from "@/lib/date";
 import { windFeel } from "@/lib/wind";
-import type { AirGrade, FerryIsland, Part, SeaPayload, SunDay, TideDay } from "@/lib/sea/types";
+import type { AirGrade, FerryIsland, Part, SeaPayload, TideDay } from "@/lib/sea/types";
 import { Card, Chip, DemoChip, type Tone } from "./ui";
 
 type SeaState = { status: "loading" | "ok" | "stale" | "error"; data: SeaPayload | null; error: string | null };
@@ -89,8 +89,8 @@ export function SkyFacts({ sea }: { sea: SeaState }) {
       <li className="inline-flex items-center gap-1 font-num">
         {sun?.sunrise ? (
           <>
-            <Sunrise size={14} strokeWidth={1.75} aria-label="일출" /> {sun.sunrise}
-            <Sunset size={14} strokeWidth={1.75} className="ml-1" aria-label="일몰" /> {sun.sunset}
+            <Sunrise size={14} strokeWidth={1.75} aria-hidden />
+            일출 {sun.sunrise} · 일몰 {sun.sunset}
             {sea.data?.sun.status === "demo" && <span className="font-sans font-semibold text-citrus">데모</span>}
           </>
         ) : (
@@ -220,38 +220,5 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
         </span>
       </div>
     </Card>
-  );
-}
-
-// ---------- 주간 날짜 상세 줄 ----------
-
-export function SunRow({ day, part }: { day: SunDay | undefined; part: Part<SunDay[]> | undefined }) {
-  return (
-    <div className="flex items-center gap-3 py-3.5">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-r12 bg-sea-soft text-sea" aria-hidden>
-        <Sunrise size={20} strokeWidth={1.75} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-num text-body font-medium">{day?.sunrise ? `일출 ${day.sunrise} · 일몰 ${day.sunset ?? "–"}` : "해 시각 정보 없음"}</p>
-        <p className="text-caption text-ink-secondary">{part?.status === "error" ? "불러오지 못했어요" : "동네 대표 지점 기준"}</p>
-      </div>
-      <PartNote p={part} />
-    </div>
-  );
-}
-
-export function TideRow({ day, part }: { day: TideDay | undefined; part: Part<{ station: string }> | undefined }) {
-  const t = tideText(day);
-  return (
-    <div className="flex items-center gap-3 py-3.5">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-r12 bg-sea-soft text-sea" aria-hidden>
-        <Waves size={20} strokeWidth={1.75} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-num text-body font-medium">{t ? `만조 ${t.highs}` : "물때 정보 없음"}</p>
-        <p className="font-num text-caption text-ink-secondary">{t ? `간조 ${t.lows} · ${part?.data?.station ?? ""} 기준` : part?.status === "error" ? "불러오지 못했어요" : "예보 범위 밖이에요"}</p>
-      </div>
-      <PartNote p={part} />
-    </div>
   );
 }

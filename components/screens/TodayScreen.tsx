@@ -9,7 +9,6 @@ import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/type
 import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, RowLink, Skeleton, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { PlacePicker } from "../PlacePicker";
-import { AskBar } from "../AskBar";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
 import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
@@ -34,7 +33,6 @@ export function TodayScreen() {
       <Hero state={weather} sea={sea} />
       {now ? <WasteCard now={now} /> : <Skeleton className="h-[124px] rounded-r20" />}
       {now ? <MarketCard now={now} /> : <Skeleton className="h-[112px] rounded-r20" />}
-      <AskBar />
       <SeaCard sea={sea} onRetry={sea.retry} />
     </main>
   );
