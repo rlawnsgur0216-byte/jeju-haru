@@ -94,6 +94,6 @@ export interface SeaPayload {
   ferry: Part<FerryData>;
   sun: Part<SunDay[]>;
   tide: Part<TideData>;
-  /** 해·물때 위치가 동네 대표 지점(임시 좌표) 기준인지 */
+  /** 해·물때 위치가 동네 대표 지점(기상청 격자 목록 좌표) 기준인지 */
   basisNote: string;
 }
