@@ -13,11 +13,11 @@
       "city": "jeju-si",
       "area": "제주시 도두일동",
       "days": [2, 7],
-      "source_url": "http://bbsj.kr/sijang/market.php?sij_idx=255",
-      "source_name": "전국별별시장 외 여러 안내 일치",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
       "verified": true,
-      "note": "여러 출처의 장날이 서로 일치해요. 시청 공식 페이지 확인은 아직이에요."
+      "note": "제주도청 전통시장현황에서 2일·7일(공설)로 확인했어요. 전화 064-743-5985."
     },
     {
       "id": "seogwipo-hyangto",
@@ -26,11 +26,11 @@
       "city": "seogwipo-si",
       "area": "서귀포시 동홍동",
       "days": [4, 9],
-      "source_url": "https://www.ktriptips.com/kor/shopping/132556",
-      "source_name": "여행 안내 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "여러 안내 사이트가 4·9일로 같지만 공식 출처는 아직 못 찾았어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 4일·9일(공설)로 확인했어요. 전화 064-763-0965."
     },
     {
       "id": "hallim",
@@ -39,11 +39,11 @@
       "city": "jeju-si",
       "area": "제주시 한림읍",
       "days": [4, 9],
-      "source_url": "https://keyzard.cc/views/nb/KzA7PiY1OjUqKzYvZWVtbWtrZm1qZ2tsbWY",
-      "source_name": "블로그·정보 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "블로그 정보만 있어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 4일·9일(공설)로 확인했어요. 전화 064-796-8830."
     },
     {
       "id": "goseong",
@@ -52,11 +52,24 @@
       "city": "seogwipo-si",
       "area": "서귀포시 성산읍 고성리",
       "days": [4, 9],
-      "source_url": null,
-      "source_name": "블로그 한 곳(주소 미기록)",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "블로그 한 곳의 정보예요. 다른 출처를 찾지 못했어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 4일·9일(공설)로 확인했어요. 전화 064-760-4281."
+    },
+    {
+      "id": "seongsan",
+      "name": "성산오일시장",
+      "filter_label": "성산",
+      "city": "seogwipo-si",
+      "area": "서귀포시 성산읍 성산리",
+      "days": [1, 6],
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
+      "last_verified": "2026-12-16",
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 1일·6일(공설)로 확인했어요."
     },
     {
       "id": "sehwa",
@@ -65,11 +78,11 @@
       "city": "jeju-si",
       "area": "제주시 구좌읍",
       "days": [5, 0],
-      "source_url": "https://mapsgo.co.kr/jeju/jeju-oiljang-3",
-      "source_name": "정보 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "정보 사이트 두 곳이 5·10일로 일치해요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 5일·10일(공설)로 확인했어요. 전화 064-782-0520."
     },
     {
       "id": "daejeong",
@@ -78,11 +91,11 @@
       "city": "seogwipo-si",
       "area": "서귀포시 대정읍",
       "days": [1, 6],
-      "source_url": "https://keyzard.cc/views/nb/KzA7PiY1OjUqKzYvZWVtbWtrZm1qZ2tsbWY",
-      "source_name": "블로그·정보 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "블로그 정보만 있어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 1일·6일(공설)로 확인했어요. 전화 064-760-4081 외."
     },
     {
       "id": "hamdeok",
@@ -91,11 +104,11 @@
       "city": "jeju-si",
       "area": "제주시 조천읍",
       "days": [1, 6],
-      "source_url": "https://keyzard.cc/views/nb/KzA7PiY1OjUqKzYvZWVtbWtrZm1qZ2tsbWY",
-      "source_name": "블로그·정보 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "블로그 정보만 있어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 1일·6일(공설)로 확인했어요. 전화 064-783-8589."
     },
     {
       "id": "jungmun",
@@ -104,11 +117,11 @@
       "city": "seogwipo-si",
       "area": "서귀포시 중문동",
       "days": [3, 8],
-      "source_url": "https://keyzard.cc/views/nb/KzA7PiY1OjUqKzYvZWVtbWtrZm1qZ2tsbWY",
-      "source_name": "블로그·정보 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "블로그 정보만 있어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 3일·8일(공설)로 확인했어요."
     },
     {
       "id": "pyoseon",
@@ -117,11 +130,11 @@
       "city": "seogwipo-si",
       "area": "서귀포시 표선면",
       "days": [2, 7],
-      "source_url": "https://mapsgo.co.kr/jeju/jeju-oiljang-2",
-      "source_name": "정보 사이트",
+      "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
+      "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",
       "last_verified": "2026-12-16",
-      "verified": false,
-      "note": "정보 사이트 정보만 있어요."
+      "verified": true,
+      "note": "제주도청 전통시장현황에서 2일·7일(공설)로 확인했어요. 전화 064-760-4471."
     }
   ]
 }

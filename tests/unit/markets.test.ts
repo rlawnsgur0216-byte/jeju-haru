@@ -15,7 +15,7 @@ describe("장날 끝자리 계산", () => {
   });
   it("31일: 1·6일장은 열리지만 확인 필요", () => {
     const r = marketsOn("2026-12-31");
-    expect(r.map((o) => o.market.id).sort()).toEqual(["daejeong", "hamdeok"]);
+    expect(r.map((o) => o.market.id).sort()).toEqual(["daejeong", "hamdeok", "seongsan"]);
     expect(r.every((o) => o.uncertain)).toBe(true);
   });
   it("1일은 확인 필요가 아니다", () => {
