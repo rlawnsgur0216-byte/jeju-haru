@@ -3,7 +3,7 @@ import kmaConf from "@/data/kma.json";
 import { kst, addDays } from "../date";
 import type { Place } from "../locations";
 import { demoWeather } from "./demo";
-import { fetchKma, groupVilage, hourlySlots, midDay, midTmFc, summarizeShortDay, condFrom, type KmaRaw } from "./kma";
+import { fetchKma, groupVilage, hourlySlots, mergeDay, midDay, midTmFc, summarizeShortDay, condFrom, type KmaRaw } from "./kma";
 import type { WeatherPayload } from "./types";
 
 const TTL_MS = 15 * 60 * 1000;
@@ -24,6 +24,7 @@ export function windNoteFor(daily: { source: string }[]): string {
 export function composeWeather(place: Place, raw: KmaRaw, now: Date): WeatherPayload {
   const k = kst(now);
   const grid = groupVilage(raw.vilage);
+  const early = groupVilage(raw.vilageEarly ?? []);
   const obs: Record<string, string> = {};
   for (const it of raw.ncst) if (it.obsrValue !== undefined) obs[it.category] = it.obsrValue;
   const nearest = grid.get(k.ymd)?.get(`${String(k.hour + 1).padStart(2, "0")}00`) ?? grid.get(k.ymd)?.get(`${String(k.hour).padStart(2, "0")}00`);
@@ -36,7 +37,7 @@ export function composeWeather(place: Place, raw: KmaRaw, now: Date): WeatherPay
   const mid = midTmFc(now);
   const daily = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(k.ymd, i);
-    const day = grid.get(date);
+    const day = i === 0 ? mergeDay(early.get(date), grid.get(date)) : grid.get(date);
     return (day && summarizeShortDay(date, day)) || midDay(date, mid.date, raw.midLand, raw.midTa);
   });
   return {

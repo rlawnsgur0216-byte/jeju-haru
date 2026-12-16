@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { toGrid } from "@/lib/weather/grid";
-import { vilageBase, ncstBase, midTmFc, groupVilage, summarizeShortDay, midDay, condFromText, hourlySlots } from "@/lib/weather/kma";
+import { vilageBase, ncstBase, midTmFc, groupVilage, summarizeShortDay, midDay, condFromText, hourlySlots, earlyVilageBase } from "@/lib/weather/kma";
 import { composeWeather } from "@/lib/weather/service";
 import { demoWeather } from "@/lib/weather/demo";
 import { placeById, PLACES } from "@/lib/locations";
@@ -70,6 +70,24 @@ describe("응답 정리(fixture)", () => {
     expect(w.now.temp).toBe(9);
     expect(w.daily).toHaveLength(7);
     expect(w.daily[0].source).toBe("short");
+  });
+  it("오늘 02시 발표 보충: 10:24엔 받고, 02:30·00:30엔 안 받음", () => {
+    expect(earlyVilageBase(at("2026-12-16T10:24:00"))).toEqual({ date: "2026-12-16", time: "0200" });
+    expect(earlyVilageBase(at("2026-12-16T02:30:00"))).toBeNull();
+    expect(earlyVilageBase(at("2026-12-17T00:30:00"))).toBeNull();
+  });
+  it("저녁(최신 17시 발표)에도 오늘 최고·최저가 비지 않는다", () => {
+    const items = fixture.response.body.items.item;
+    const today = items.filter((i) => i.fcstDate === "20261216");
+    const late = items.filter((i) => i.fcstDate !== "20261216" || i.fcstTime >= "1800");
+    const early = [...today, { ...today[0], category: "TMN", fcstTime: "0600", fcstValue: "4.0" }];
+    const raw = { ncst: [], midLand: null, midTa: null, bases: { ncst: "2026-12-16 19:00", vilage: "2026-12-16 17:00", mid: "2026-12-15 18:00" } };
+    const p = placeById("nohyeong")!;
+    const before = composeWeather(p, { ...raw, vilage: late }, at("2026-12-16T19:30:00"));
+    expect(before.today.tmax).toBeNull(); // 보충 없으면 비는 문제 재현
+    const w = composeWeather(p, { ...raw, vilage: late, vilageEarly: early }, at("2026-12-16T19:30:00"));
+    expect(w.daily[0].source).toBe("short");
+    expect(w.today).toEqual({ tmax: 11, tmin: 4 });
   });
 });
 

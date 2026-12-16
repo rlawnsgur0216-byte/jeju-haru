@@ -1,6 +1,6 @@
 # HANDOFF — 다음 컴퓨터에서 이어 하기
 
-마지막 갱신: 2026-12-16 저녁 (학교 컴퓨터). 다음: 집 컴퓨터.
+마지막 갱신: 2026-12-16 밤 (집 컴퓨터). 다음: 학교 컴퓨터.
 
 ## 새 Claude에게 (먼저 읽기)
 - 다른 컴퓨터에서 시작할 때 붙여 넣을 프롬프트: docs/prompts/1-설치하고받기.txt(프로젝트 없는 컴퓨터), docs/prompts/2-작업시작.txt(받은 폴더에서). 설명은 docs/START_PROMPT.md
@@ -16,10 +16,10 @@
 - 배포: https://jeju-haru.vercel.app — main에 push하면 자동 배포. QR 코드: docs/qr/jeju-haru-qr-card.png (휴대폰으로 열리는 것 확인).
 - 날씨: 기상청 실제 연결(배포 사이트 포함). 지도: 카카오 실제 연결(기존 카카오 앱 "가든샐러드"의 JS 키, 무료 쿼터). "클린하우스" 이름 장소는 카카오에 거의 없어 목록은 주로 재활용도움센터.
 - Agent(물어보기): 데모 모드. AI 키는 만들었지만(교육용 계정, Console 개인 조직) 크레딧이 없어 잔액 부족 → 집 컴퓨터 .env에 주석으로 보관, Vercel에는 안 넣음. Gemini 무료 API로 바꾸는 안은 검토만(DECISIONS 참고).
-- 검사: 단위 테스트 66개, 화면 검사 26개(Playwright) 통과. 키·토큰 커밋 전 자동 검사(.githooks/pre-commit).
+- 검사: 단위 테스트 68개, 화면 검사 26개(Playwright) 통과. 키·토큰 커밋 전 자동 검사(.githooks/pre-commit).
 - 데이터: 오일장 10곳(성산 추가)·배출 요일은 제주도청 공식 페이지로 확인됨. 남은 "확인 필요": 31일 장, 투명 페트병 요일, 동네 좌표 임시값.
 - 학교 컴퓨터 주의: 보안 정책(Application Control)이 vitest 부품을 막아 단위 테스트가 안 돌아감. 오후에 node_modules 파일이 디스크 손상으로 깨져 새로 설치했더니, 이번엔 Next.js 실행 파일(swc)도 막혀 dev 서버·e2e가 안 됨(타입 검사만 가능). 관리자에게 디스크 검사(chkdsk)와 허용 요청 필요.
-- **집에서 먼저 확인:** `npm run check`(markets.test.ts 12/31 기대값에 seongsan 추가, tools.ts 장터 출처 칩 변경)와 `npm run e2e`(지도 시트·스플래시·로딩 동그라미 변경 후 아직 안 돌림). 스플래시는 pointer-events-none이라 클릭을 막지 않지만, e2e 스크린샷이 처음 1초 안에 찍히면 스플래시가 찍힐 수 있음.
+- 집에서 확인함(2026-12-16 밤): 학교 변경 뒤 npm run check 68개·npm run e2e 26개 통과. 고친 것: 페트병만 "확인 필요"(unverified_items), 지도 핀 누르는 영역 44px, 오후에 오늘 최고·최저가 '–'로 비던 문제(오늘 02시 발표 보충). 스플래시는 e2e 스크린샷에 안 찍힘.
 - GitHub 저장소(2026-12-16부터 **공개**, 중간평가 제출용): https://github.com/rlawnsgur0216-byte/jeju-haru (main 하나). 초기 커밋 9개 작성자에 개인 Gmail이 보이는 것은 사용자에게 알리고 공개함.
 
 ## 커밋 작성자 (중요)

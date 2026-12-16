@@ -20,6 +20,24 @@ export function vilageBase(now: Date): { date: Ymd; time: string } {
   return { date: k.ymd, time: `${pad(pick)}00` };
 }
 
+/**
+ * 오늘 02시 발표: 최신 발표가 오늘 05시 이후면 오늘의 지난 시간·최고·최저(TMN 06시, TMX 15시)가 빠지므로
+ * 오늘 칸만 채우려고 한 번 더 받는다. 최신이 이미 02시거나 전날 23시면 필요 없음(null).
+ */
+export function earlyVilageBase(now: Date): { date: Ymd; time: string } | null {
+  const vb = vilageBase(now);
+  return vb.date === kst(now).ymd && vb.time !== "0200" ? { date: vb.date, time: "0200" } : null;
+}
+
+/** 오늘 칸: 02시 발표 위에 최신 발표를 덮는다(같은 시각은 최신 값 우선) */
+export function mergeDay(early: Map<string, Record<string, string>> | undefined, latest: Map<string, Record<string, string>> | undefined) {
+  if (!early) return latest;
+  const out = new Map<string, Record<string, string>>();
+  for (const [t, v] of early) out.set(t, { ...v });
+  for (const [t, v] of latest ?? []) out.set(t, { ...(out.get(t) ?? {}), ...v });
+  return out;
+}
+
 /** 초단기실황: 매시 정시 자료, 40분 이후 조회 */
 export function ncstBase(now: Date): { date: Ymd; time: string } {
   const k = kst(now);
@@ -199,6 +217,8 @@ export function hourlySlots(nowParts: { ymd: Ymd; hour: number }, grid: Grid, cu
 export interface KmaRaw {
   ncst: KmaItem[];
   vilage: KmaItem[];
+  /** 오늘 02시 발표(오늘 칸 보충용, 없으면 생략) */
+  vilageEarly?: KmaItem[];
   midLand: Record<string, unknown> | null;
   midTa: Record<string, unknown> | null;
   bases: { ncst: string; vilage: string; mid: string };
@@ -216,17 +236,20 @@ export async function fetchKma(
   const nb = ncstBase(now);
   const vb = vilageBase(now);
   const mb = midTmFc(now);
+  const eb = earlyVilageBase(now);
   const grid = { nx: String(nx), ny: String(ny) };
 
-  const [ncst, vilage, midLand, midTa] = await Promise.all([
+  const [ncst, vilage, midLand, midTa, vilageEarly] = await Promise.all([
     call(st.base_url, st.operations.ncst, { base_date: compact(nb.date), base_time: nb.time, ...grid }, key),
     call(st.base_url, st.operations.vilage, { base_date: compact(vb.date), base_time: vb.time, ...grid }, key),
     call(mt.base_url, mt.operations.land, { regId: mt.land_reg_id, tmFc: mb.tmFc }, key).catch(() => []),
     call(mt.base_url, mt.operations.ta, { regId: taRegId, tmFc: mb.tmFc }, key).catch(() => []),
+    eb ? call(st.base_url, st.operations.vilage, { base_date: compact(eb.date), base_time: eb.time, ...grid }, key).catch(() => []) : Promise.resolve([]),
   ]);
   return {
     ncst: ncst as unknown as KmaItem[],
     vilage: vilage as unknown as KmaItem[],
+    vilageEarly: vilageEarly as unknown as KmaItem[],
     midLand: (midLand[0] as Record<string, unknown>) ?? null,
     midTa: (midTa[0] as Record<string, unknown>) ?? null,
     bases: {
