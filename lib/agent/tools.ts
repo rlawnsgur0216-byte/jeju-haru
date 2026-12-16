@@ -193,7 +193,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       return {
         ok: true,
         summary: `장터 일정 · ${formatMonthDay(start)}~${formatMonthDay(end)} 장 ${count}회${filter ? ` (${filter.name})` : ""}`,
-        source: "오일장 장날 자료 · 일부 확인 필요",
+        source: `오일장 장날 자료 · ${days.every((d) => d.markets.every((m) => m.verified)) ? "제주도청 확인" : "일부 확인 필요"}`,
         content: JSON.stringify({ start, end, days, holiday_note: marketData.global_notes.holiday }),
       };
     }

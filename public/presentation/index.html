@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 하루 · 중간평가 발표</title>
+<meta name="description" content="제주대 청년도약 AI 부트캠프 1인 프로젝트 '제주 하루' 중간평가 발표 자료">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #F5F3EE; --raised: #FFFFFF; --sunken: #ECE9E1;
+    --ink: #12181B; --ink2: #566066; --line: #DDD8CC;
+    --sea: #0F4C5C; --sea-soft: #DCEBEE; --deep: #0C2A33;
+    --citrus: #E8630A; --citrus-soft: #FCE8D6; --citrus-ink: #9A3F05;
+    --ok: #256A41; --ok-soft: #DDEFE3; --warn: #8A5207; --warn-soft: #F8EBD3; --risk: #A82F20; --risk-soft: #F7DEDA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--deep); overflow: hidden; }
+  body { font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: var(--ink); word-break: keep-all; -webkit-font-smoothing: antialiased; }
+  .num { font-family: "Pretendard", sans-serif; font-variant-numeric: tabular-nums; }
+
+  /* 무대: 1280×720 기준으로 화면에 맞춰 축소·확대 */
+  #stage { position: absolute; top: 50%; left: 50%; width: 1280px; height: 720px; transform-origin: center center; }
+  .slide { position: absolute; inset: 0; background: var(--bg); border-radius: 20px; overflow: hidden; padding: 64px 80px; display: none; flex-direction: column; }
+  .slide.active { display: flex; animation: in .35s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .slide.active { animation: none; } }
+
+  .eyebrow { font-size: 18px; font-weight: 600; color: var(--sea); letter-spacing: .02em; margin-bottom: 12px; }
+  h1 { font-size: 64px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-size: 44px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; margin-bottom: 28px; }
+  h3 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  p, li { font-size: 22px; line-height: 1.6; color: var(--ink2); }
+  .lead { font-size: 26px; color: var(--ink2); line-height: 1.55; }
+  strong { color: var(--ink); }
+  ul.dots { list-style: none; display: grid; gap: 12px; }
+  ul.dots li { position: relative; padding-left: 26px; }
+  ul.dots li::before { content: ""; position: absolute; left: 4px; top: 14px; width: 8px; height: 8px; border-radius: 99px; background: var(--citrus); }
+
+  .row { display: flex; gap: 28px; }
+  .grow { flex: 1; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .card { background: var(--raised); border-radius: 20px; padding: 26px 28px; box-shadow: 0 1px 2px rgba(18,24,27,.05), 0 6px 20px rgba(18,24,27,.05); }
+  .card p, .card li { font-size: 19px; }
+  .card.deep { background: var(--deep); color: #fff; }
+  .card.deep p { color: #C9D6DA; }
+  .card.deep h3 { color: #fff; }
+  .icon { width: 52px; height: 52px; border-radius: 14px; background: var(--sea-soft); color: var(--sea); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .icon svg { width: 26px; height: 26px; }
+  .chip { display: inline-block; font-size: 15px; font-weight: 600; padding: 4px 12px; border-radius: 99px; background: var(--sea-soft); color: var(--sea); margin: 0 6px 6px 0; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.risk { background: var(--risk-soft); color: var(--risk); }
+  .chip.citrus { background: var(--citrus-soft); color: var(--citrus-ink); }
+  .big { font-size: 64px; font-weight: 800; color: var(--sea); line-height: 1; letter-spacing: -.02em; }
+  .big small { font-size: 26px; font-weight: 700; margin-left: 4px; }
+
+  /* 폰 화면 틀 */
+  .phone { width: 260px; flex: none; border-radius: 34px; background: #111; padding: 9px; box-shadow: 0 18px 40px rgba(12,42,51,.25); }
+  .phone img { display: block; width: 100%; border-radius: 26px; }
+  .phones { display: flex; gap: 26px; align-items: flex-start; }
+  .cap { font-size: 16px; color: var(--ink2); text-align: center; margin-top: 10px; }
+
+  /* 표지·마무리 */
+  .cover { background: var(--deep); color: #fff; }
+  .cover h1 { color: #fff; font-size: 92px; }
+  .cover .lead { color: #C9D6DA; }
+  .cover .eyebrow { color: #F7B27A; }
+  .cover .chip { background: rgba(255,255,255,.1); color: #fff; }
+  .cover a { color: #F7B27A; }
+  .wave { position: absolute; right: -120px; bottom: -160px; width: 640px; height: 640px; border-radius: 50%; border: 70px solid rgba(232,99,10,.16); }
+  .wave.b { right: 80px; bottom: -300px; width: 520px; height: 520px; border-color: rgba(220,235,238,.07); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 19px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 16px; color: var(--ink2); font-weight: 600; }
+  td { color: var(--ink); line-height: 1.5; }
+  td.sub { color: var(--ink2); }
+
+  /* 구조도 */
+  .arch { display: grid; grid-template-columns: 1fr 70px 1.25fr 70px 1fr; align-items: center; }
+  .box { background: var(--raised); border: 2px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+  .box h3 { font-size: 21px; }
+  .box p { font-size: 16px; line-height: 1.5; }
+  .box.hl { border-color: var(--sea); }
+  .arrow { text-align: center; color: var(--sea); font-size: 34px; font-weight: 700; }
+  .stack { display: grid; gap: 14px; }
+
+  /* 타임라인 */
+  .tl { position: relative; display: grid; gap: 16px; padding-left: 30px; }
+  .tl::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 3px; background: var(--sea-soft); border-radius: 3px; }
+  .tl > div { position: relative; }
+  .tl > div::before { content: ""; position: absolute; left: -29px; top: 9px; width: 15px; height: 15px; border-radius: 99px; background: var(--sea); border: 3px solid var(--bg); }
+  .tl b { color: var(--ink); font-size: 20px; }
+  .tl p { font-size: 18px; line-height: 1.5; }
+
+  .bar { height: 18px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--sea); border-radius: 99px; }
+  .foot { position: absolute; left: 80px; bottom: 26px; font-size: 14px; color: var(--ink2); }
+  .pageno { position: absolute; right: 80px; bottom: 26px; font-size: 14px; color: var(--ink2); }
+  .cover .foot, .cover .pageno { color: #8FA5AC; }
+
+  /* 조작 UI */
+  #progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--citrus); transition: width .3s; z-index: 5; }
+  #nav { position: fixed; right: 16px; bottom: 14px; display: flex; gap: 8px; z-index: 5; }
+  #nav button { width: 44px; height: 44px; border-radius: 99px; border: 0; background: rgba(255,255,255,.12); color: #fff; font-size: 20px; cursor: pointer; }
+  #nav button:focus-visible { outline: 3px solid var(--citrus); outline-offset: 2px; }
+  #hint { position: fixed; left: 16px; bottom: 20px; color: #8FA5AC; font-size: 13px; z-index: 5; }
+  @media (max-width: 700px) { #hint { display: none; } }
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #stage { position: static; transform: none !important; width: 1280px; height: auto; }
+    .slide { display: flex !important; position: relative; height: 720px; page-break-after: always; border-radius: 0; animation: none; }
+    #nav, #hint, #progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<main id="stage" aria-live="polite">
+
+<!-- 1. 표지 -->
+<section class="slide cover" aria-label="표지">
+  <div class="wave"></div><div class="wave b"></div>
+  <p class="eyebrow">제주대 청년도약 AI 부트캠프 · 1인 프로젝트 · 중간평가</p>
+  <h1>제주 하루</h1>
+  <p class="lead" style="margin-top:18px;font-size:32px;">제주에 머무는 동안, 매일 아침 여는<br>"오늘의 제주" 웹앱</p>
+  <div style="margin-top:34px;">
+    <span class="chip">바람·날씨 판단</span><span class="chip">오늘 배출</span><span class="chip">오늘 열리는 장</span><span class="chip">클린하우스 지도</span><span class="chip">AI Agent 물어보기</span>
+  </div>
+  <div class="row" style="margin-top:auto;align-items:flex-end;justify-content:space-between;">
+    <div>
+      <p class="lead" style="font-size:22px;">배포 주소</p>
+      <p style="font-size:34px;font-weight:800;color:#fff;" class="num">jeju-haru.vercel.app</p>
+    </div>
+    <div style="background:#fff;border-radius:18px;padding:12px;width:156px;height:156px;position:relative;z-index:1;">
+      <img src="img/qr.svg" alt="배포 주소 QR 코드" style="width:100%;height:100%;display:block;">
+    </div>
+  </div>
+</section>
+
+<!-- 2. 문제 -->
+<section class="slide" aria-label="문제">
+  <p class="eyebrow">01 · 문제</p>
+  <h2>제주에 잠시 머무는 사람은<br>매일 아침 세 가지를 따로 찾아요</h2>
+  <div class="grid3" style="margin-top:8px;">
+    <div class="card">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h8"/></svg></div>
+      <h3>바람</h3>
+      <p>제주는 바람이 세서 "맑음"만으로는 나들이·해안도로·빨래를 정하기 어려워요.</p>
+    </div>
+    <div class="card">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+      <h3>쓰레기 배출</h3>
+      <p>품목마다 버리는 요일이 정해진 <strong>요일별 배출제</strong>. 타지인이 가장 헷갈려 해요.</p>
+    </div>
+    <div class="card">
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10l2-6h14l2 6"/><path d="M4 10v10h16V10"/><path d="M9 20v-6h6v6"/></svg></div>
+      <h3>오일장</h3>
+      <p>장날이 날짜 <strong>끝자리</strong>로 정해져 있어, 오늘 어디 장이 서는지 바로 알기 어려워요.</p>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:34px;">→ 날씨 앱, 시청 홈페이지, 블로그를 오가지 않고 <strong>한 화면</strong>에서 보고 싶다.</p>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 3. 대상과 사용 장면 -->
+<section class="slide" aria-label="대상">
+  <p class="eyebrow">02 · 대상과 사용 장면</p>
+  <h2>누가, 언제 쓰나요?</h2>
+  <div class="row">
+    <div class="grow stack">
+      <div class="card"><h3>주 사용자 · 한 달 살기·워케이션 타지인</h3><p>제주 규칙이 익숙하지 않고, 머무는 동안 매일 생활 정보가 필요해요.</p></div>
+      <div class="card"><h3>부 사용자 · 제주 도민</h3><p>배출 요일과 장날을 빠르게 다시 확인하고 싶어요.</p></div>
+      <div class="card"><h3>사용 환경</h3><p>휴대폰(390px) 우선 · 홈 화면에 추가하는 웹앱(PWA) · 로그인 없음</p></div>
+    </div>
+    <div class="card deep" style="width:440px;">
+      <h3 style="font-size:26px;margin-bottom:18px;">아침 1분 루틴</h3>
+      <div class="tl" style="--bg:#0C2A33;">
+        <div><b style="color:#fff">08:00 앱 열기</b><p>"지금 바람 12m/s, 해안도로는 피하세요"</p></div>
+        <div><b style="color:#fff">오늘 배출 확인</b><p>플라스틱·페트병 OK, 종이·비닐 X</p></div>
+        <div><b style="color:#fff">오늘 열리는 장</b><p>성산·대정·함덕 오일시장</p></div>
+        <div><b style="color:#fff">궁금하면 물어보기</b><p>"오늘 페트병 버려도 돼?"</p></div>
+      </div>
+    </div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 4. 해결: 화면 구성 -->
+<section class="slide" aria-label="화면 구성">
+  <p class="eyebrow">03 · 해결</p>
+  <h2>화면 5개 + 상세·오프라인</h2>
+  <table>
+    <tr><th style="width:150px">화면</th><th>하는 일</th></tr>
+    <tr><td><b>오늘</b></td><td class="sub">지금 날씨·시간대별 기온과 바람, <b>오늘의 한 줄</b> 판단, 오늘 배출, 오늘 열리는 장, 질문창 — 스크롤 없이 한 화면</td></tr>
+    <tr><td><b>주간</b></td><td class="sub">7일 날씨·바람·배출 요일·장 수를 한 판에, 날짜를 누르면 상세</td></tr>
+    <tr><td><b>장터</b></td><td class="sub">달력에 장날 점 표시, 시장별 필터, 시장 상세(다가오는 장날·출처·확인 여부)</td></tr>
+    <tr><td><b>지도</b></td><td class="sub">내 위치(동의 후) 또는 고른 동네 근처 클린하우스·재활용도움센터, 카카오맵 길찾기</td></tr>
+    <tr><td><b>물어보기</b></td><td class="sub">AI Agent가 도구 4개로 직접 확인하고 근거(출처·기준 시각)와 함께 답함</td></tr>
+    <tr><td><b>오프라인</b></td><td class="sub">인터넷이 끊겨도 마지막 날씨와 배출·장터 정보를 보여 줌(서비스 워커)</td></tr>
+  </table>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 5. 오늘 -->
+<section class="slide" aria-label="오늘 화면">
+  <div class="row" style="height:100%;align-items:center;gap:60px;">
+    <div class="grow">
+      <p class="eyebrow">04 · 화면 ① 오늘</p>
+      <h2>열자마자 오늘의 핵심</h2>
+      <ul class="dots">
+        <li><strong>기상청 실제 예보</strong>로 지금 기온·하늘·시간대별 바람</li>
+        <li><strong>오늘의 한 줄</strong>: 바람·비를 보고 규칙으로 판단 문장 생성<br><span style="font-size:18px;">(AI를 매번 부르지 않아 빠르고 근거가 일정)</span></li>
+        <li>바람 10m/s 이상 <span class="chip citrus">주황</span> 14m/s 이상 <span class="chip risk">강풍 주의</span></li>
+        <li>오늘 낼 수 있는 쓰레기 <span class="chip ok">플라스틱</span> / 안 되는 것 <span class="chip risk">종이</span></li>
+        <li>오후 3시 전에는 "오후 3시부터" 안내, 새벽 4시 전은 전날 기준</li>
+      </ul>
+    </div>
+    <div class="phone"><img src="img/today.jpg" alt="오늘 화면"></div>
+  </div>
+  <span class="pageno num"></span>
+</section>
+
+<!-- 6. 주간 -->
+<section class="slide" aria-label="주간 화면">
+  <div class="row" style="height:100%;align-items:center;gap:60px;">
+    <div class="grow">
+      <p class="eyebrow">04 · 화면 ② 주간</p>
+      <h2>일주일을 한 판에</h2>
+      <ul class="dots">
+        <li>7일 날씨·최고/최저 기온·최대 풍속</li>
+        <li>요일별 배출 품목 배지 <span class="chip">플</span><span class="chip citrus">종</span><span class="chip risk">비</span><span class="chip warn">불</span></li>
+        <li>그날 열리는 장 수</li>
+        <li>단기예보(3일) + 중기예보(4~7일)를 이어 붙임. 중기예보에는 풍속이 없어서 <strong>이유를 화면에 표시</strong></li>
+        <li>날짜를 누르면 날씨·배출·장 상세</li>
+      </ul>
+    </div>
+    <div class="phone"><img src="img/week.jpg" alt="주간 화면"></div>
+  </div>
+  <span class="pageno num"></span>
+</section>
+
+<!-- 7. 장터 -->
+<section class="slide" aria-label="장터 화면">
+  <p class="eyebrow">04 · 화면 ③ 장터</p>
+  <div class="row" style="gap:44px;align-items:flex-start;">
+    <div class="grow">
+      <h2>장날 달력과 시장 상세</h2>
+      <ul class="dots">
+        <li>달력 점 개수 = 그날 열리는 장 수</li>
+        <li>시장 10곳 필터(제주민속·서귀포향토·한림·고성·세화·대정·함덕·성산·중문·표선)</li>
+        <li>끝자리 계산: 0은 10·20·30일, 2월엔 30일이 없으니 25일이 마지막</li>
+        <li>상세 화면: 다가오는 장날, <strong>출처·마지막 확인일·확인 여부</strong></li>
+        <li>31일 장은 공식 확인 전이라 <span class="chip warn">확인 필요</span></li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div><div class="phone" style="width:230px"><img src="img/market.jpg" alt="장터 달력 화면"></div><p class="cap">장터 달력</p></div>
+      <div><div class="phone" style="width:230px"><img src="img/market-detail.jpg" alt="성산오일시장 상세 화면"></div><p class="cap">시장 상세</p></div>
+    </div>
+  </div>
+  <span class="pageno num"></span>
+</section>
+
+<!-- 8. 지도 -->
+<section class="slide" aria-label="지도 화면">
+  <p class="eyebrow">04 · 화면 ④ 지도</p>
+  <div class="row" style="gap:44px;align-items:flex-start;">
+    <div class="grow">
+      <h2>가까운 클린하우스</h2>
+      <ul class="dots">
+        <li>카카오 지도에서 반경 500m <strong>실시간 검색</strong>, 거리순</li>
+        <li>위치는 <strong>동의한 뒤에만</strong> 사용, 거절하면 고른 동네 기준</li>
+        <li>카카오 응답은 저장·캐시하지 않음(이용 조건)</li>
+        <li>카카오맵 길찾기 연결</li>
+        <li><strong>오늘 개선:</strong> 폰에서 지도가 좁다는 피드백 → 하단 목록을 손잡이로 <strong>접고 펴기</strong></li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div><div class="phone" style="width:230px"><img src="img/map-open.jpg" alt="지도 화면, 목록 펼침"></div><p class="cap">목록 펼침</p></div>
+      <div><div class="phone" style="width:230px"><img src="img/map-closed.jpg" alt="지도 화면, 목록 접음"></div><p class="cap">목록 접음</p></div>
+    </div>
+  </div>
+  <span class="pageno num"></span>
+</section>
+
+<!-- 9. 물어보기 -->
+<section class="slide" aria-label="물어보기 화면">
+  <div class="row" style="height:100%;align-items:center;gap:60px;">
+    <div class="grow">
+      <p class="eyebrow">04 · 화면 ⑤ 물어보기</p>
+      <h2>근거를 보여 주는 AI Agent</h2>
+      <ul class="dots">
+        <li>답하기 전에 도구로 <strong>직접 확인</strong> → "확인한 정보" 박스</li>
+        <li>답 아래 <strong>출처 칩</strong>(자료 출처 + 확인 시각)</li>
+        <li>추천 질문, 이번 대화 질문 목록, 새 대화</li>
+        <li>대화는 <strong>저장하지 않음</strong>, 질문 300자·분당 10회 제한</li>
+        <li>AI 키가 없으면 <span class="chip citrus">데모</span>를 분명히 표시하고, 같은 도구·같은 데이터로 규칙 기반 답</li>
+      </ul>
+    </div>
+    <div class="phone"><img src="img/ask.jpg" alt="물어보기 화면, 주말 장날 답변"></div>
+  </div>
+  <span class="pageno num"></span>
+</section>
+
+<!-- 10. Agent 구조 -->
+<section class="slide" aria-label="Agent 구조">
+  <p class="eyebrow">05 · AI Agent 설계</p>
+  <h2>모르면 모른다고 하는 Agent</h2>
+  <div class="grid4">
+    <div class="card"><span class="chip">도구 1</span><h3>get_weather</h3><p>기상청 예보: 지금·시간대·7일</p></div>
+    <div class="card"><span class="chip">도구 2</span><h3>get_waste_rules</h3><p>그 날짜에 낼 수 있는 품목·시간</p></div>
+    <div class="card"><span class="chip">도구 3</span><h3>get_markets</h3><p>날짜 범위의 장날(최대 14일)</p></div>
+    <div class="card"><span class="chip">도구 4</span><h3>find_cleanhouse</h3><p>지도 안내 + 오늘 배출 품목</p></div>
+  </div>
+  <div class="grid3" style="margin-top:22px;">
+    <div class="card"><h3>근거만 말하기</h3><p>도구 결과와 사용자 입력만 근거로. 동네 자료가 없으면 "모르겠어요" + 대안 안내</p></div>
+    <div class="card"><h3>서버에서만 호출</h3><p>Claude API(Messages API + 직접 만든 도구 루프)는 서버에서만. 키는 브라우저로 가지 않음</p></div>
+    <div class="card"><h3>시나리오 6개 점검</h3><p>출근길 바람 되묻기 · 페트병 · 이번 주 장날 · 주말 추천 · 없는 동네 · <strong>프롬프트 주입 거절</strong></p></div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 11. 데이터 원칙 -->
+<section class="slide" aria-label="데이터 원칙">
+  <p class="eyebrow">06 · 데이터</p>
+  <h2>지어내지 않는다: 출처·확인일·확인 여부</h2>
+  <div class="row">
+    <div class="grow">
+      <table>
+        <tr><th>데이터</th><th>출처</th><th>상태</th></tr>
+        <tr><td>날씨</td><td class="sub">기상청 단기·중기예보(공공데이터포털)</td><td><span class="chip ok">실제 연결</span></td></tr>
+        <tr><td>배출 요일</td><td class="sub">제주도청 재활용품 요일별 배출제</td><td><span class="chip ok">공식 확인</span></td></tr>
+        <tr><td>오일장 10곳</td><td class="sub">제주도청 전통시장현황</td><td><span class="chip ok">공식 확인</span></td></tr>
+        <tr><td>클린하우스 위치</td><td class="sub">카카오 지도 실시간 검색</td><td><span class="chip ok">실제 연결</span></td></tr>
+        <tr><td>31일 장·페트병 요일</td><td class="sub">공식 자료 없음</td><td><span class="chip warn">확인 필요</span></td></tr>
+      </table>
+    </div>
+    <div class="card" style="width:380px;">
+      <h3>규칙은 코드가 아니라 파일에</h3>
+      <p style="margin-bottom:14px;"><code>data/waste-rules.json</code>, <code>data/markets.json</code>에 분리. 항목마다 <code>source_url</code>, <code>last_verified</code>, <code>verified</code>.</p>
+      <p>제주도가 요일별 배출제 개편을 검토 중이라, 규칙에 <code>effective_from</code>을 두어 <strong>새 규칙만 추가</strong>하면 되게 함.</p>
+    </div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 12. 출처 확인 성과 -->
+<section class="slide" aria-label="출처 확인">
+  <p class="eyebrow">06 · 데이터 신뢰도 높이기</p>
+  <h2>"확인 필요"를 "확인됨"으로</h2>
+  <div class="grid2">
+    <div class="card">
+      <p style="font-size:18px;margin-bottom:6px;">처음 (블로그·기사 출처)</p>
+      <div class="big num">1<small>/ 9곳</small></div>
+      <p style="margin-top:10px;">오일장 공식 확인 · 배출 요일은 언론 기사 출처</p>
+      <div class="bar" style="margin-top:18px;"><i style="width:11%"></i></div>
+    </div>
+    <div class="card">
+      <p style="font-size:18px;margin-bottom:6px;">지금 (제주도청 공식 페이지)</p>
+      <div class="big num">10<small>/ 10곳</small></div>
+      <p style="margin-top:10px;">오일장 전체 + 배출 요일표 공식 확인, 빠져 있던 <strong>성산오일시장</strong> 추가</p>
+      <div class="bar" style="margin-top:18px;"><i style="width:100%"></i></div>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:26px;">기존 값은 하나도 틀리지 않았고, 확인하면서 <strong>빠진 시장을 찾아낸 것</strong>이 수확. 공식 자료가 없는 부분(31일 장, 페트병)은 그대로 "확인 필요"로 남김.</p>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 13. 기술 구조 -->
+<section class="slide" aria-label="기술 구조">
+  <p class="eyebrow">07 · 기술 구조</p>
+  <h2>무엇으로 어떻게 만들었나</h2>
+  <div class="arch">
+    <div class="stack">
+      <div class="box"><h3>휴대폰 브라우저</h3><p>PWA(홈 화면 추가)<br>서비스 워커 오프라인</p></div>
+      <div class="box"><h3>카카오 지도 SDK</h3><p>브라우저에서 실시간 검색<br>도메인 제한 키</p></div>
+    </div>
+    <div class="arrow">⇄</div>
+    <div class="box hl" style="padding:24px;">
+      <h3 style="font-size:24px;">Next.js 서버 (Vercel)</h3>
+      <p style="margin-bottom:10px;">App Router · TypeScript · Tailwind CSS</p>
+      <span class="chip">/api/weather</span><span class="chip">/api/agent</span><br>
+      <span class="chip ok">data/*.json</span><span class="chip ok">배출·장날 계산</span><br>
+      <p style="margin-top:8px;">키는 서버 환경 변수에만 · 날씨 15분 캐시</p>
+    </div>
+    <div class="arrow">⇄</div>
+    <div class="stack">
+      <div class="box"><h3>기상청 API</h3><p>초단기실황·단기·중기</p></div>
+      <div class="box"><h3>Claude API</h3><p>도구 4개 Agent<br>(지금은 데모 모드)</p></div>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:28px;font-size:22px;">GitHub main에 push → <strong>Vercel 자동 배포</strong>. 날짜 계산은 모두 Asia/Seoul 기준.</p>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 14. 품질 -->
+<section class="slide" aria-label="품질">
+  <p class="eyebrow">08 · 품질</p>
+  <h2>말이 아니라 실행 결과로 검증</h2>
+  <div class="grid4">
+    <div class="card"><div class="big num">66</div><p style="margin-top:10px;">단위 테스트<br>배출·장날·날짜 경계·Agent</p></div>
+    <div class="card"><div class="big num">26</div><p style="margin-top:10px;">화면 자동 검사<br>Playwright 375·390·1440px</p></div>
+    <div class="card"><div class="big num">44<small>px</small></div><p style="margin-top:10px;">모든 버튼<br>최소 터치 영역</p></div>
+    <div class="card"><div class="big num">AA</div><p style="margin-top:10px;">글자 대비<br>WCAG 4.5:1 이상</p></div>
+  </div>
+  <div class="grid2" style="margin-top:22px;">
+    <div class="card"><h3>자동으로 잡는 것</h3><p>가로 넘침 · 콘솔 오류 · 첫 화면이 스크롤 없이 보이는지 · 탭바에 가리는지 · 오프라인 알림 · 키보드만으로 이동 · Agent 데모 표시</p></div>
+    <div class="card"><h3>경계 테스트</h3><p>자정·새벽 4시 배출 경계, 월말·연말, 윤년 2월 29일, 31일 장, 2월 마지막 장날</p></div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 15. 개인정보·보안 -->
+<section class="slide" aria-label="개인정보와 보안">
+  <p class="eyebrow">09 · 개인정보·보안</p>
+  <h2>필요한 것만, 저장하지 않게</h2>
+  <div class="grid3">
+    <div class="card"><h3>개인정보</h3><ul class="dots"><li>로그인·사용자 DB 없음</li><li>위치는 동의 후, 서버 저장 안 함</li><li>대화 저장 안 함</li></ul></div>
+    <div class="card"><h3>키 관리</h3><ul class="dots"><li>키는 .env·Vercel에만</li><li>커밋 전 <strong>비밀 값 자동 검사</strong>(pre-commit)</li><li>브라우저 파일에 키·프롬프트 없음 확인</li></ul></div>
+    <div class="card"><h3>남용 방지</h3><ul class="dots"><li>질문 300자, 최근 12턴</li><li>IP당 분당 10회</li><li>보안 헤더(nosniff, 프레임 차단)</li><li>npm audit 취약점 0</li></ul></div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 16. 개발 과정 -->
+<section class="slide" aria-label="개발 과정">
+  <p class="eyebrow">10 · 개발 과정</p>
+  <h2>코딩 경험 없이, Claude Code와 함께</h2>
+  <div class="row" style="gap:40px;">
+    <div class="grow tl">
+      <div><b>기획·규칙 정하기</b><p>CLAUDE.md에 작업 규칙(묻는 기준, 비밀 관리, 데이터 원칙, 디자인 기준) 정리</p></div>
+      <div><b>뼈대 → 데이터·계산 → 화면 5개</b><p>테스트를 먼저 두고 화면을 붙임</p></div>
+      <div><b>Agent · 화면 검사 · 배포</b><p>Vercel 배포, 기상청·카카오 실제 연결, QR 코드</p></div>
+      <div><b>집 ↔ 학교 컴퓨터 인계</b><p>GitHub로만 이어 감: HANDOFF.md(진행) · DECISIONS.md(결정) · 개발 일지</p></div>
+      <div><b>오늘: 공식 출처 확인, 지도 개선</b><p>성산시장 추가, 지도 목록 접기</p></div>
+    </div>
+    <div class="stack" style="width:330px;">
+      <div class="card"><div class="big num">23</div><p>커밋 (main 브랜치 하나)</p></div>
+      <div class="card"><div class="big num">48<small>개</small></div><p>결정 기록 — 이유와 함께 한 줄씩</p></div>
+    </div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 17. 어려웠던 점 -->
+<section class="slide" aria-label="어려웠던 점">
+  <p class="eyebrow">11 · 문제와 해결</p>
+  <h2>막혔던 곳, 이렇게 풀었다</h2>
+  <table>
+    <tr><th style="width:300px">문제</th><th>해결</th></tr>
+    <tr><td>새벽 2시에 "오늘은 페트병 못 버려요"</td><td class="sub">배출 시간이 다음 날 오전 4시까지라, 자정~4시는 <b>전날 요일</b>로 계산하도록 고치고 테스트 추가</td></tr>
+    <tr><td>첫 배포 뒤 자동 배포가 멈춤</td><td class="sub">Vercel 무료 플랜은 저장소 주인 아닌 계정의 커밋을 막음 → 커밋 작성자를 주인 계정으로 고정</td></tr>
+    <tr><td>회색·주황 글자 대비 부족</td><td class="sub">자동 검사로 찾아 대비 4.5:1 이상 색으로 교체</td></tr>
+    <tr><td>"클린하우스"가 카카오에 거의 없음</td><td class="sub">재활용도움센터를 함께 검색, 결과가 없으면 "데이터가 부족해요" 안내</td></tr>
+    <tr><td>AI API 크레딧 없음</td><td class="sub">유료 충전 대신 <b>데모 모드</b>로 같은 도구·데이터를 쓰게 하고 화면에 분명히 표시</td></tr>
+    <tr><td>학교 PC 보안 정책</td><td class="sub">일부 검사 도구가 차단됨 → 우회하지 않고 집에서 검사하도록 인계 문서에 기록</td></tr>
+  </table>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 18. 진행 상황 -->
+<section class="slide" aria-label="진행 상황">
+  <p class="eyebrow">12 · 진행 상황</p>
+  <h2>지금 약 85%</h2>
+  <div class="bar" style="height:26px;margin-bottom:30px;"><i style="width:85%"></i></div>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="color:var(--ok)">완료</h3>
+      <ul class="dots">
+        <li>화면 5개 + 장터 상세·오프라인</li>
+        <li>Vercel 배포, 기상청·카카오 실제 연결</li>
+        <li>배출 요일·오일장 10곳 공식 출처 확인</li>
+        <li>자동 검사(단위 66 · 화면 26), QR 코드</li>
+        <li>지도 목록 접기·펼치기</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--citrus-ink)">남은 것</h3>
+      <ul class="dots">
+        <li><strong>피그마 디자인 최종 반영</strong></li>
+        <li>실제 AI 답변 연결(크레딧 또는 무료 API 검토)</li>
+        <li>폰 실사용 점검, Lighthouse 점수 기록</li>
+        <li>31일 장·페트병 요일·동네 좌표 확인</li>
+      </ul>
+    </div>
+  </div>
+  <span class="foot">제주 하루 · 중간평가</span><span class="pageno num"></span>
+</section>
+
+<!-- 19. 데스크톱 -->
+<section class="slide" aria-label="데스크톱 화면">
+  <p class="eyebrow">13 · 큰 화면에서도</p>
+  <h2>1440px: 소개 + 가운데 앱</h2>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:0;">
+    <img src="img/desktop.png" alt="1440px 데스크톱 화면" style="max-height:470px;max-width:100%;border-radius:16px;box-shadow:0 18px 40px rgba(12,42,51,.2);">
+  </div>
+  <span class="pageno num"></span>
+</section>
+
+<!-- 20. 마무리 -->
+<section class="slide cover" aria-label="마무리">
+  <div class="wave"></div><div class="wave b"></div>
+  <p class="eyebrow">직접 써 보세요</p>
+  <h1 style="font-size:72px;">제주에 머무는 동안,<br>매일 아침 제주 하루</h1>
+  <div class="row" style="margin-top:auto;align-items:flex-end;justify-content:space-between;">
+    <div>
+      <p class="lead" style="font-size:22px;">앱</p>
+      <p style="font-size:30px;font-weight:800;" class="num"><a href="https://jeju-haru.vercel.app" target="_blank" rel="noopener">jeju-haru.vercel.app</a></p>
+      <p class="lead" style="font-size:22px;margin-top:14px;">소스 코드</p>
+      <p style="font-size:24px;font-weight:700;" class="num"><a href="https://github.com/rlawnsgur0216-byte/jeju-haru" target="_blank" rel="noopener">github.com/rlawnsgur0216-byte/jeju-haru</a></p>
+      <p class="lead" style="font-size:20px;margin-top:22px;">감사합니다. 질문 받겠습니다.</p>
+    </div>
+    <div style="background:#fff;border-radius:18px;padding:12px;width:176px;height:176px;position:relative;z-index:1;">
+      <img src="img/qr.svg" alt="배포 주소 QR 코드" style="width:100%;height:100%;display:block;">
+    </div>
+  </div>
+</section>
+
+</main>
+<div id="hint">← → 키 · 스페이스 · 화면 좌우 클릭 · F 전체 화면</div>
+<div id="nav">
+  <button type="button" id="prev" aria-label="이전 슬라이드">‹</button>
+  <button type="button" id="next" aria-label="다음 슬라이드">›</button>
+</div>
+<script>
+(function () {
+  var stage = document.getElementById("stage");
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var bar = document.getElementById("progress");
+  var cur = 0;
+  slides.forEach(function (s, i) {
+    var p = s.querySelector(".pageno");
+    if (p) p.textContent = (i + 1) + " / " + slides.length;
+  });
+  function fit() {
+    var k = Math.min(window.innerWidth / 1300, window.innerHeight / 740);
+    stage.style.transform = "translate(-50%, -50%) scale(" + k + ")";
+  }
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, j) { s.classList.toggle("active", j === cur); s.setAttribute("aria-hidden", j === cur ? "false" : "true"); });
+    bar.style.width = ((cur + 1) / slides.length * 100) + "%";
+    if (location.hash !== "#" + (cur + 1)) history.replaceState(null, "", "#" + (cur + 1));
+  }
+  document.getElementById("prev").onclick = function () { show(cur - 1); };
+  document.getElementById("next").onclick = function () { show(cur + 1); };
+  document.addEventListener("keydown", function (e) {
+    if (["ArrowRight", "PageDown", " ", "Enter"].indexOf(e.key) >= 0) { e.preventDefault(); show(cur + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].indexOf(e.key) >= 0) { e.preventDefault(); show(cur - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      else document.exitFullscreen && document.exitFullscreen();
+    }
+  });
+  stage.addEventListener("click", function (e) {
+    if (e.target.closest("a")) return;
+    show(e.clientX > window.innerWidth / 2 ? cur + 1 : cur - 1);
+  });
+  var tx = null;
+  document.addEventListener("touchstart", function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 40) show(dx < 0 ? cur + 1 : cur - 1);
+  });
+  window.addEventListener("hashchange", function () {
+    var n = parseInt(location.hash.slice(1), 10);
+    if (!isNaN(n) && n - 1 !== cur) show(n - 1);
+  });
+  window.addEventListener("resize", fit);
+  fit();
+  var start = parseInt((location.hash || "#1").slice(1), 10);
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
