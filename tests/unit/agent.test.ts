@@ -111,3 +111,41 @@ describe("조사", () => {
     expect(josa("가파리", "은", "는")).toBe("가파리는");
   });
 });
+
+describe("바다·하늘 질문(데모 모드)", () => {
+  it("특보: 없으면 없다고 하고 데모라고 밝힌다", async () => {
+    const r = await ask([{ role: "user", content: "지금 강풍주의보 있어?" }]);
+    expect(r.tools.map((t) => t.name)).toEqual(["get_sea_sky"]);
+    expect(r.text).toContain("발효 중인 기상특보는 없어요");
+    expect(r.text).toContain("데모");
+  });
+  it("섬 배편: 물어본 섬만, 터미널 확인 안내", async () => {
+    const r = await ask([{ role: "user", content: "오늘 마라도 배 떠?" }]);
+    expect(r.tools[0].name).toBe("get_sea_sky");
+    expect(r.text).toContain("마라도 배는");
+    expect(r.text).not.toContain("우도 배는");
+    expect(r.text).toContain("터미널");
+  });
+  it("미세먼지: 측정소와 등급", async () => {
+    const r = await ask([{ role: "user", content: "미세먼지 어때?" }]);
+    expect(r.text).toMatch(/측정소 기준 미세먼지는 (좋음|보통|나쁨|매우나쁨)/);
+  });
+  it("일출: 내일 날짜로", async () => {
+    const r = await ask([{ role: "user", content: "내일 일출 몇 시야?" }]);
+    expect(r.text).toContain("12월 17일");
+    expect(r.text).toMatch(/일출은 07:\d\d/);
+  });
+  it("물때: 만조·간조를 쉬운 말과 함께", async () => {
+    const r = await ask([{ role: "user", content: "오늘 물때 알려줘" }]);
+    expect(r.text).toContain("만조(물이 가장 많이 들어올 때)");
+    expect(r.text).toContain("제주 기준");
+  });
+  it("바람 답에 체감 설명이 붙는다", async () => {
+    const r = await ask([{ role: "user", content: "오늘 오후 3시에 오름 가려는데 바람 어때?" }]);
+    expect(r.text).toMatch(/이 정도면 .+요\./);
+  });
+  it("배출 질문은 배편으로 오해하지 않는다", async () => {
+    const r = await ask([{ role: "user", content: "오늘 배출 뭐 해?" }]);
+    expect(r.tools[0].name).toBe("get_waste_rules");
+  });
+});

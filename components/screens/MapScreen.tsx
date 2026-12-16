@@ -10,17 +10,11 @@ import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
 import { Chip, IconTile, Notice } from "../ui";
 import { PlacePicker } from "../PlacePicker";
+import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
 
-const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 const RADIUS = 500;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare global {
-  interface Window {
-    kakao?: any;
-  }
-}
-
 interface Spot {
   id: string;
   name: string;
@@ -31,24 +25,6 @@ interface Spot {
 }
 
 type GeoState = "idle" | "asking" | "granted" | "denied";
-
-let sdkPromise: Promise<any> | null = null;
-function loadKakao(): Promise<any> {
-  if (sdkPromise) return sdkPromise;
-  sdkPromise = new Promise((resolve, reject) => {
-    if (window.kakao?.maps) return window.kakao.maps.load(() => resolve(window.kakao));
-    const s = document.createElement("script");
-    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
-    s.async = true;
-    s.onload = () => window.kakao.maps.load(() => resolve(window.kakao));
-    s.onerror = () => {
-      sdkPromise = null;
-      reject(new Error("sdk"));
-    };
-    document.head.appendChild(s);
-  });
-  return sdkPromise;
-}
 
 function pinHtml(selected: boolean, kind: Spot["kind"]) {
   const size = selected ? 44 : 32;

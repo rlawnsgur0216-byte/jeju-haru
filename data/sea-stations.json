@@ -1,0 +1,220 @@
+{
+  "schema_version": 1,
+  "description": "동네별로 쓸 미세먼지 측정소와 조석 예보지점, 그리고 섬 배편 항로 찾는 말. 측정소·지점은 가까운 곳을 고른 임시값이며 실제 응답의 이름으로 맞춰 본다.",
+  "tide": {
+    "source_name": "국립해양조사원 조석예보(고·저조)",
+    "source_url": "https://www.data.go.kr/data/15156018/openapi.do",
+    "license": "공공누리 제1유형(출처표시)",
+    "last_verified": "2026-12-16",
+    "verified": false,
+    "verified_note": "성산포(DT_0022)는 바다타임 관측소 페이지로 확인. 나머지 코드는 첫 실제 응답의 예보지점명으로 확인 필요.",
+    "stations": [
+      {
+        "code": "DT_0004",
+        "name": "제주",
+        "lat": 33.527,
+        "lng": 126.543
+      },
+      {
+        "code": "DT_0010",
+        "name": "서귀포",
+        "lat": 33.24,
+        "lng": 126.561
+      },
+      {
+        "code": "DT_0022",
+        "name": "성산포",
+        "lat": 33.474,
+        "lng": 126.927
+      },
+      {
+        "code": "DT_0023",
+        "name": "모슬포",
+        "lat": 33.214,
+        "lng": 126.251
+      }
+    ]
+  },
+  "air": {
+    "source_name": "한국환경공단 에어코리아 대기오염정보(시도별 실시간 측정정보)",
+    "source_url": "https://www.data.go.kr/data/15073861/openapi.do",
+    "license": "공공누리 제3유형(출처표시·변경금지)",
+    "last_verified": "2026-12-16",
+    "verified": false,
+    "verified_note": "측정소 이름은 승인 후 첫 응답(sidoName=제주)의 stationName으로 확인 필요. 없으면 같은 시의 다른 측정소, 그것도 없으면 제주 전체 중 첫 측정소를 쓴다.",
+    "grade": {
+      "source_name": "에어코리아 예보등급(일평균 농도, ㎍/㎥)",
+      "source_url": "https://www.airkorea.or.kr",
+      "pm10": [
+        30,
+        80,
+        150
+      ],
+      "pm25": [
+        15,
+        35,
+        75
+      ],
+      "labels": [
+        "좋음",
+        "보통",
+        "나쁨",
+        "매우나쁨"
+      ]
+    },
+    "prefer": {
+      "nohyeong": [
+        "노형로",
+        "연동",
+        "이도동"
+      ],
+      "yeon": [
+        "연동",
+        "노형로",
+        "이도동"
+      ],
+      "ido2": [
+        "이도동",
+        "연동"
+      ],
+      "ara": [
+        "이도동",
+        "연동"
+      ],
+      "samyang": [
+        "이도동",
+        "조천읍"
+      ],
+      "aewol": [
+        "애월읍",
+        "노형로",
+        "한림읍"
+      ],
+      "hallim": [
+        "한림읍",
+        "애월읍"
+      ],
+      "hangyeong": [
+        "한림읍",
+        "대정읍"
+      ],
+      "jocheon": [
+        "조천읍",
+        "이도동"
+      ],
+      "gujwa": [
+        "구좌읍",
+        "성산읍",
+        "조천읍"
+      ],
+      "udo": [
+        "성산읍",
+        "구좌읍"
+      ],
+      "jeongbang": [
+        "동홍동"
+      ],
+      "donghong": [
+        "동홍동"
+      ],
+      "jungmun": [
+        "중문동",
+        "동홍동",
+        "대정읍"
+      ],
+      "daejeong": [
+        "대정읍",
+        "한림읍"
+      ],
+      "andeok": [
+        "대정읍",
+        "중문동"
+      ],
+      "namwon": [
+        "남원읍",
+        "동홍동"
+      ],
+      "pyoseon": [
+        "표선면",
+        "성산읍",
+        "남원읍"
+      ],
+      "seongsan": [
+        "성산읍",
+        "표선면"
+      ]
+    }
+  },
+  "ferry": {
+    "source_name": "한국해양교통안전공단 여객선 운항상태 정보",
+    "source_url": "https://www.data.go.kr/data/15142304/openapi.do",
+    "license": "이용허락범위 제한 없음",
+    "last_verified": "2026-12-16",
+    "verified": false,
+    "verified_note": "항로 이름은 승인 후 첫 응답의 운항항로명(nvg_seawy_nm)으로 확인 필요.",
+    "islands": [
+      {
+        "id": "udo",
+        "name": "우도",
+        "match": [
+          "우도"
+        ]
+      },
+      {
+        "id": "gapado",
+        "name": "가파도",
+        "match": [
+          "가파"
+        ]
+      },
+      {
+        "id": "marado",
+        "name": "마라도",
+        "match": [
+          "마라"
+        ]
+      },
+      {
+        "id": "biyangdo",
+        "name": "비양도",
+        "match": [
+          "비양"
+        ]
+      },
+      {
+        "id": "chuja",
+        "name": "추자도",
+        "match": [
+          "추자"
+        ]
+      }
+    ]
+  },
+  "sun": {
+    "source_name": "한국천문연구원 출몰시각 정보(위치별)",
+    "source_url": "https://www.data.go.kr/data/15012688/openapi.do",
+    "license": "이용허락범위 제한 없음",
+    "last_verified": "2026-12-16",
+    "verified": true
+  },
+  "warning": {
+    "source_name": "기상청 기상특보 조회서비스(특보현황)",
+    "source_url": "https://www.data.go.kr/data/15000415/openapi.do",
+    "license": "공공누리 제1유형(출처표시)",
+    "last_verified": "2026-12-16",
+    "verified": true
+  },
+  "mountain": {
+    "kinds": [
+      "강풍",
+      "대설",
+      "호우",
+      "태풍"
+    ],
+    "hallasan_name": "한라산국립공원 탐방 안내",
+    "hallasan_url": "https://www.jeju.go.kr/hallasan/index.htm",
+    "last_verified": "2026-12-16",
+    "verified": true,
+    "note": "강풍·대설·호우·태풍 특보 때 한라산 탐방로와 1100도로·5·16도로가 통제된 사례(2026년 1·2월 보도)가 있어 안내만 한다. 산간도로 통제 공식 페이지 주소는 확인하지 못해 링크하지 않음."
+  }
+}

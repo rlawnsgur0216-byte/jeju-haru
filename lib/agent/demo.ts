@@ -2,6 +2,7 @@
 import { addDays, dayOfWeek, formatMonthDay, kst, WEEKDAYS, type Ymd } from "../date";
 import { PLACES } from "../locations";
 import { wasteForDate } from "../waste";
+import { windFeel } from "../wind";
 import { runTool, type ToolContext, type ToolOutcome } from "./tools";
 import type { AgentEvent, ChatTurn } from "./types";
 
@@ -16,6 +17,11 @@ const RE = {
   tomorrow: /내일/,
   weekend: /주말|토요일|일요일/,
   week: /이번 ?주|일주일|7일/,
+  warning: /(특보|주의보|경보|태풍)/,
+  ferry: /(여객선|배편|배 ?(떠|뜨|있|운항|타|다녀|들어)|가파도|마라도|비양도|추자도|우도 ?(가|들어|배|들어가)|결항|운항)/,
+  air: /(미세먼지|황사|초미세|공기 ?(질|어때|좋|나빠))/,
+  sun: /(일출|일몰|해 ?(가 )?(뜨|지|돋)|노을|해돋이|해넘이)/,
+  tide: /(물때|만조|간조|밀물|썰물|조석|바닷물|물이 ?(빠|들어))/,
 };
 
 const ITEMS: [RegExp, string][] = [
@@ -93,6 +99,53 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       finish(`'${place.name}'${josa(place.name, "은", "는").slice(place.name.length)} 아직 이 앱에 자료가 없어서 모르겠어요. 가까운 동네(예: ${PLACES.slice(0, 4).map((p) => p.name).join(", ")})를 고르시거나, 기상청 날씨누리에서 직접 확인해 주세요.`);
       return;
     }
+  }
+
+  const seaTopic = RE.warning.test(text) ? "warning" : RE.ferry.test(text) ? "ferry" : RE.air.test(text) ? "air" : RE.sun.test(text) ? "sun" : RE.tide.test(text) ? "tide" : null;
+  if (seaTopic) {
+    const out = parse(await tool("get_sea_sky", placeArg));
+    if (out.error) {
+      finish("지금은 바다·하늘 자료를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.");
+      return;
+    }
+    const date = targetDate(text, today);
+    const dayLabel = date === today ? "오늘" : `${formatMonthDay(date)}(${WEEKDAYS[dayOfWeek(date)]})`;
+    const demoNote = (p: { status: string }) => (p.status === "demo" ? " 다만 지금 이 자료는 공공데이터 연결 전 데모라 실제와 달라요." : p.status === "stale" ? " 연결이 잠시 안 돼서 마지막으로 받은 자료예요." : "");
+    const failed = (p: { status: string }) => p.status === "error";
+    let body = "";
+    if (seaTopic === "warning") {
+      const w = out.warnings;
+      if (failed(w)) body = "지금은 특보 자료를 받지 못해 모르겠어요. 기상청 날씨누리에서 확인해 주세요.";
+      else if (!w.items.length) body = `지금 제주에 발효 중인 기상특보는 없어요.${w.preliminary?.length ? ` 예비특보: ${w.preliminary.join(" / ")}.` : ""}${demoNote(w)}`;
+      else body = `지금 제주에는 ${w.items.map((x: { name: string; areas: string[] }) => `${x.name}(${x.areas.join(", ")})`).join(", ")}가 발효 중이에요. 바깥 일정은 짧게 잡고, 한라산·산간도로는 출발 전 공식 통제 안내를 확인하세요.${demoNote(w)}`;
+    } else if (seaTopic === "ferry") {
+      const f = out.ferry;
+      if (failed(f)) body = "지금은 배편 자료를 받지 못해 모르겠어요. 터미널(선사)에 직접 확인해 주세요.";
+      else {
+        const label: Record<string, string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "오늘 자료 없음" };
+        const want = (f.islands as { name: string; summary: string; reason: string | null }[]).filter((i) => text.includes(i.name.replace(/도$/, "")));
+        const list = want.length ? want : f.islands;
+        body = `${date === today ? "오늘" : "오늘 기준으로"} ${list.map((i: { name: string; summary: string; reason: string | null }) => `${i.name} 배는 ${label[i.summary]}${i.reason ? `(${i.reason})` : ""}`).join(", ")}이에요.${date !== today ? " 다른 날 배편은 아직 알 수 없어요." : ""} 출발 전 터미널에 한 번 더 확인하세요.${demoNote(f)}`;
+      }
+    } else if (seaTopic === "air") {
+      const a = out.air;
+      if (failed(a) || !a.worst) body = "지금은 미세먼지 자료를 받지 못해 모르겠어요. 에어코리아에서 확인해 주세요.";
+      else body = `${a.station} 측정소 기준 미세먼지는 ${a.pm10?.grade ?? "정보 없음"}${a.pm10?.value != null ? `(${a.pm10.value}㎍/㎥)` : ""}, 초미세먼지는 ${a.pm25?.grade ?? "정보 없음"}${a.pm25?.value != null ? `(${a.pm25.value}㎍/㎥)` : ""}이에요.${a.worst === "나쁨" || a.worst === "매우나쁨" ? " 오래 걷는 일정은 줄이고 마스크를 챙기세요." : ""}${demoNote(a)}`;
+    } else if (seaTopic === "sun") {
+      const d = (out.sun.days ?? []).find((x: { date: string }) => x.date === date);
+      if (failed(out.sun) || !d) body = `${dayLabel} 해 뜨고 지는 시각은 자료가 없어 모르겠어요.`;
+      else body = `${out.place} 대표 지점 기준 ${dayLabel} 일출은 ${d.sunrise}, 일몰은 ${d.sunset}이에요.${demoNote(out.sun)}`;
+    } else {
+      const d = (out.tide.days ?? []).find((x: { date: string }) => x.date === date);
+      if (failed(out.tide) || !d?.events.length) body = `${dayLabel} 물때 자료가 없어 모르겠어요.`;
+      else {
+        const hi = d.events.filter((e: { type: string }) => e.type === "high").map((e: { time: string }) => e.time).join(", ");
+        const lo = d.events.filter((e: { type: string }) => e.type === "low").map((e: { time: string }) => e.time).join(", ");
+        body = `${out.tide.station} 기준 ${dayLabel} 만조(물이 가장 많이 들어올 때)는 ${hi}, 간조(가장 많이 빠질 때)는 ${lo}예요. 갯바위나 바다 산책은 밀물 시각을 피하세요.${demoNote(out.tide)}`;
+      }
+    }
+    finish(body);
+    return;
   }
 
   if (RE.clean.test(text)) {
@@ -177,7 +230,9 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     else if (wind >= 14) judge = `바람이 초속 ${Math.round(wind)}m까지 강할 가능성이 있어요. 해안도로와 오름은 피하고, 기상청 특보를 꼭 확인하세요.`;
     else if (wind >= 10) judge = `바람이 초속 ${Math.round(wind)}m까지 불 수 있어요. ${when ? `${when}에 나가신다면 ` : ""}평소보다 조심하고 해안도로보다는 안쪽 길이 나아요.`;
     else judge = `바람은 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
-    finish(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""} 지금 보시는 날씨는 데모 자료라 실제와 달라요.`);
+    const feel = windFeel(wind);
+    if (feel) judge += ` 이 정도면 ${feel.feel}.`;
+    finish(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
     return;
   }
 

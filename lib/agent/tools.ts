@@ -6,6 +6,9 @@ import { marketsOn, daysLabel, marketData } from "../markets";
 import { PLACES, placeById, type Place } from "../locations";
 import { getWeather } from "../weather/service";
 import { COND_LABEL } from "../weather/types";
+import { windFeel } from "../wind";
+import { getSea } from "../sea/service";
+import type { Part } from "../sea/types";
 
 export interface ToolOutcome {
   /** "확인한 정보" 박스에 보일 한 줄 */
@@ -29,6 +32,7 @@ export const ToolInputs = {
   get_waste_rules: z.object({ date: ymd.optional(), region: z.enum(["jeju-si", "seogwipo-si"]).optional() }),
   get_markets: z.object({ start_date: ymd.optional(), end_date: ymd.optional(), market: z.string().max(20).optional() }),
   find_cleanhouse: z.object({ place: z.string().max(20).optional() }),
+  get_sea_sky: z.object({ place: z.string().max(20).optional() }),
 } as const;
 
 export type ToolName = keyof typeof ToolInputs;
@@ -81,7 +85,19 @@ export const TOOL_DEFS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "get_sea_sky",
+    description:
+      "제주의 바다·하늘 자료를 돌려준다: 지금 발효 중인 기상특보(강풍·풍랑·호우·대설·태풍·황사 등, 기상청), 가까운 측정소 미세먼지·초미세먼지 등급(에어코리아), 오늘 섬 배편 운항 상태(우도·가파도·마라도·비양도·추자도, 해양교통안전공단), 7일 일출·일몰(천문연구원), 7일 만조·간조(국립해양조사원). 자료마다 status(live/demo/stale/error)와 출처가 있다. demo면 실제가 아니라고 밝힐 것.",
+    input_schema: {
+      type: "object" as const,
+      properties: { place: { type: "string", description: "동네 이름. 비우면 사용자가 고른 동네" } },
+      additionalProperties: false,
+    },
+  },
 ];
+
+const partMeta = <T,>(p: Part<T>) => ({ status: p.status, fetched_at: p.fetchedAt, verified: p.verified, source: p.source.name, notice: p.notice });
 
 function findPlace(name: string | undefined, ctx: ToolContext): Place | null {
   if (!name) return ctx.defaultPlace;
@@ -127,7 +143,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             place: place.name,
             issued: w.issued,
             stale: w.stale ?? false,
-            now: { temp: w.now.temp, cond: COND_LABEL[w.now.cond], wind_ms: w.now.wind },
+            now: { temp: w.now.temp, cond: COND_LABEL[w.now.cond], wind_ms: w.now.wind, wind_feel: windFeel(w.now.wind)?.feel },
             hourly: w.hourly.map((h) => ({ at: h.at, cond: COND_LABEL[h.cond], temp: h.temp, wind_ms: h.wind })),
             daily: w.daily.slice(0, days).map((d) => ({
               date: d.date,
@@ -136,6 +152,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
               tmax: d.tmax,
               tmin: d.tmin,
               wind_max_ms: d.windMax,
+              wind_feel: windFeel(d.windMax)?.feel,
+              wind_warning_basis: windFeel(d.windMax)?.impact ?? undefined,
               pop: d.pop,
               source: d.source,
             })),
@@ -216,6 +234,35 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           exceptions: w.rule?.exceptions,
         }),
       };
+    }
+
+    case "get_sea_sky": {
+      const input = parsed.data as z.infer<typeof ToolInputs.get_sea_sky>;
+      const place = findPlace(input.place, ctx);
+      if (!place) return unknownPlace(input.place!);
+      try {
+        const sea = await getSea(place, { now: ctx.now });
+        const parts = [sea.warnings, sea.air, sea.ferry, sea.sun, sea.tide];
+        const demo = parts.some((p) => p.status === "demo");
+        const warn = sea.warnings.data?.items ?? [];
+        return {
+          ok: true,
+          summary: `바다·하늘 · ${place.name} · 특보 ${warn.length ? warn.map((w) => w.name).join("·") : "없음"}${demo ? " · 일부 데모" : ""}`,
+          source: demo ? "공공데이터(일부 데모 · 실제 아님)" : "기상청·에어코리아·해양교통안전공단·천문연구원·국립해양조사원",
+          content: JSON.stringify({
+            place: place.name,
+            note: demo ? "status가 demo인 자료는 활용신청 승인 전 데모라 실제가 아님. 답에 반드시 데모라고 밝힐 것." : undefined,
+            warnings: { ...partMeta(sea.warnings), items: warn, preliminary: sea.warnings.data?.preliminary, effective_at: sea.warnings.data?.effectiveAt },
+            air: { ...partMeta(sea.air), ...sea.air.data },
+            ferry: { ...partMeta(sea.ferry), date: sea.ferry.data?.date, islands: sea.ferry.data?.islands.map((i) => ({ name: i.name, summary: i.summary, reason: i.reason, sailings: i.sailings.slice(0, 12) })), advice: "출발 전 터미널(선사)에 한 번 더 확인" },
+            sun: { ...partMeta(sea.sun), days: sea.sun.data },
+            tide: { ...partMeta(sea.tide), station: sea.tide.data?.station, days: sea.tide.data?.days },
+            basis: sea.basisNote,
+          }),
+        };
+      } catch {
+        return { ok: false, summary: "바다·하늘 자료를 받지 못함", source: "공공데이터포털", content: JSON.stringify({ error: "SEA_UNAVAILABLE" }) };
+      }
     }
   }
 }

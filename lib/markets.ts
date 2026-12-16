@@ -77,3 +77,21 @@ export function upcomingDates(m: Market, from: Ymd, count = 4): Ymd[] {
 export function marketById(id: string, file: MarketFile = marketData) {
   return file.markets.find((m) => m.id === id) ?? null;
 }
+
+/** 카카오 장소 검색 결과 중 이 시장이 맞는 것을 고른다. 이름에 "시장"이 있고(주차장·센터 등 부속 시설 제외) 주소에 시장의 동·읍·리가 들어 있어야 한다.
+ *  맞는 게 없으면 null(지도를 띄우지 않고 "위치 확인 필요"를 보여 준다). */
+export interface PlaceCandidate {
+  place_name: string;
+  address_name: string;
+  category_name?: string;
+}
+export function matchMarketPlace<T extends PlaceCandidate>(m: Market, candidates: T[]): T | null {
+  const areaTokens = m.area.split(/\s+/).filter(Boolean);
+  const town = areaTokens[areaTokens.length - 1];
+  const city = areaTokens[0];
+  return (
+    candidates.find(
+      (c) => /시장|오일장/.test(c.place_name) && !/주차장|충전소|센터|정류장/.test(c.place_name) && c.address_name.includes(town) && c.address_name.includes(city),
+    ) ?? null
+  );
+}

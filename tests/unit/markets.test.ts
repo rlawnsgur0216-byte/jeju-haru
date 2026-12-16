@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { marketsOn, monthMarkets, opensOn, marketById, daysLabel, upcomingDates } from "@/lib/markets";
+import { marketsOn, monthMarkets, opensOn, marketById, daysLabel, upcomingDates, matchMarketPlace } from "@/lib/markets";
 
 const ids = (date: string) => marketsOn(date).map((o) => o.market.id).sort();
 
@@ -42,5 +42,24 @@ describe("장날 끝자리 계산", () => {
   });
   it("다가오는 장날은 월을 넘는다", () => {
     expect(upcomingDates(marketById("jeju-minsok")!, "2026-12-28", 3)).toEqual(["2027-01-02", "2027-01-07", "2027-01-12"]);
+  });
+});
+
+describe("장터 위치: 카카오 검색 결과 확인", () => {
+  it("이름에 시장이 있고 주소의 시·동이 맞으면 고른다", () => {
+    const mk = marketById("jeju-minsok")!;
+    const pick = matchMarketPlace(mk, [
+      { place_name: "도두봉", address_name: "제주특별자치도 제주시 도두일동 1" },
+      { place_name: "제주시민속오일시장 공영주차장", address_name: "제주특별자치도 제주시 도두일동 1212" },
+      { place_name: "제주민속오일시장", address_name: "제주특별자치도 제주시 도두일동 1212" },
+    ]);
+    expect(pick?.place_name).toBe("제주민속오일시장");
+  });
+  it("다른 동네의 같은 이름이면 고르지 않는다", () => {
+    const mk = marketById("jeju-minsok")!;
+    expect(matchMarketPlace(mk, [{ place_name: "민속오일시장", address_name: "서귀포시 동홍동 1" }])).toBeNull();
+    expect(matchMarketPlace(mk, [])).toBeNull();
+    // 성산오일시장을 찾으면 카카오가 고성오일시장(고성리)을 주는데, 성산리가 아니므로 고르지 않는다
+    expect(matchMarketPlace(marketById("seongsan")!, [{ place_name: "고성오일시장", address_name: "제주특별자치도 서귀포시 성산읍 고성리 1180-34" }])).toBeNull();
   });
 });

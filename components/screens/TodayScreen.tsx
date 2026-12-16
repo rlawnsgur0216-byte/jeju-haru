@@ -11,12 +11,14 @@ import { WeatherIcon } from "../WeatherIcon";
 import { PlacePicker } from "../PlacePicker";
 import { AskBar } from "../AskBar";
 import { usePlace } from "../PlaceProvider";
-import { useNow, useWeather } from "../hooks";
+import { useNow, useSea, useWeather } from "../hooks";
+import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
 
 export function TodayScreen() {
   const now = useNow();
   const { place, ready } = usePlace();
   const weather = useWeather(place.id, ready);
+  const sea = useSea(place.id, ready);
 
   return (
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
@@ -28,15 +30,17 @@ export function TodayScreen() {
         <PlacePicker />
       </header>
 
-      <Hero state={weather} />
+      <WarningBanner sea={sea} />
+      <Hero state={weather} sea={sea} />
       {now ? <WasteCard now={now} /> : <Skeleton className="h-[124px] rounded-r20" />}
       {now ? <MarketCard now={now} /> : <Skeleton className="h-[112px] rounded-r20" />}
       <AskBar />
+      <SeaCard sea={sea} onRetry={sea.retry} />
     </main>
   );
 }
 
-function Hero({ state }: { state: ReturnType<typeof useWeather> }) {
+function Hero({ state, sea }: { state: ReturnType<typeof useWeather>; sea: ReturnType<typeof useSea> }) {
   if (state.status === "loading") {
     return (
       <div className="flex h-[272px] items-center justify-center rounded-r28 bg-deep p-5" aria-busy="true">
@@ -55,7 +59,7 @@ function Hero({ state }: { state: ReturnType<typeof useWeather> }) {
   return (
     <>
       {state.status === "stale" && <Notice tone="warn">{state.error} (받은 시각 {receivedAt(w)})</Notice>}
-      <HeroCard w={w} />
+      <HeroCard w={w} sea={sea} />
     </>
   );
 }
@@ -65,12 +69,12 @@ function receivedAt(w: WeatherPayload) {
   return `${formatMonthDay(k.ymd)} ${formatClock(k.hour, k.minute)}`;
 }
 
-function HeroCard({ w }: { w: WeatherPayload }) {
-  const line = oneLiner(w);
+function HeroCard({ w, sea }: { w: WeatherPayload; sea: ReturnType<typeof useSea> }) {
+  const line = oneLiner(w, (sea.data?.warnings.data?.items ?? []).map((x) => x.name));
   const updated = kst(new Date(w.fetchedAt));
   const temp = w.now.temp;
   return (
-    <section aria-labelledby="hero-title" className="rounded-r28 bg-deep px-5 pt-4 pb-4 text-on-deep" title={w.mode === "demo" ? "데모 데이터 · 실제 날씨 아님" : `${w.source.name} · ${w.issued.short ?? ""} 발표`}>
+    <section aria-labelledby="hero-title" className="rounded-r28 bg-deep px-5 pt-3.5 pb-3 text-on-deep" title={w.mode === "demo" ? "데모 데이터 · 실제 날씨 아님" : `${w.source.name} · ${w.issued.short ?? ""} 발표`}>
       <h2 id="hero-title" className="sr-only">
         {w.place.name} 날씨
       </h2>
@@ -84,7 +88,7 @@ function HeroCard({ w }: { w: WeatherPayload }) {
             {temp ?? "–"}°
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1 pt-6 text-right">
+        <div className="flex flex-col items-end gap-1 pt-1 text-right">
           <p className="flex items-center gap-2 text-heading">
             {COND_LABEL[w.now.cond]}
             <WeatherIcon cond={w.now.cond} size={28} decorative />
@@ -92,10 +96,11 @@ function HeroCard({ w }: { w: WeatherPayload }) {
           <p className="font-num text-caption text-on-deep-muted">
             최고 {w.today.tmax ?? "–"}° · 최저 {w.today.tmin ?? "–"}°
           </p>
+          <SkyFacts sea={sea} />
         </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-1 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-label text-on-deep-muted">
           <Sparkles size={14} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘의 한 줄
         </p>
@@ -105,12 +110,13 @@ function HeroCard({ w }: { w: WeatherPayload }) {
           </span>
         )}
       </div>
-      <p className="mt-1.5 text-body font-medium text-on-deep">{line.text}</p>
+      <p className="mt-1 text-body font-medium text-on-deep">{line.text}</p>
+      <WindFeelLine wind={w.now.wind} />
 
-      <div className="mt-3 border-t border-on-deep/15 pt-2.5">
+      <div className="mt-2.5 border-t border-on-deep/15 pt-2">
         <ol className="grid grid-cols-5 text-center" aria-label="시간대별 예보">
           {w.hourly.map((s) => (
-            <li key={s.at} className="flex flex-col items-center gap-1">
+            <li key={s.at} className="flex flex-col items-center gap-0.5">
               <span className="text-label text-on-deep-muted">{s.label}</span>
               <WeatherIcon cond={s.cond} size={22} className="text-on-deep" />
               <span className="font-num text-num-s">{s.temp ?? "–"}°</span>

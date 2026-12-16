@@ -4,6 +4,7 @@ import { ChevronLeft, ExternalLink, Store } from "lucide-react";
 import { marketById, marketData, daysLabel } from "@/lib/markets";
 import { Card, IconTile, VerifyChip } from "@/components/ui";
 import { UpcomingDates } from "./UpcomingDates";
+import { MarketLocation } from "./MarketLocation";
 
 export function generateStaticParams() {
   return marketData.markets.map((m) => ({ id: m.id }));
@@ -42,6 +43,8 @@ export default async function MarketDetail({ params }: { params: Promise<{ id: s
         </div>
         <UpcomingDates id={m.id} />
       </Card>
+
+      <MarketLocation market={m} />
 
       <Card className="mt-3 p-4">
         <h2 className="text-heading">정보 출처</h2>

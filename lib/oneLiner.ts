@@ -3,10 +3,12 @@ import { WIND_STRONG, WIND_WARN, type WeatherPayload } from "./weather/types";
 
 const WET = new Set(["rain", "sleet", "snow", "shower"]);
 
-export function oneLiner(w: WeatherPayload): { text: string; windAlert: "warn" | "strong" | null } {
+/** warnings: 지금 제주에 발효 중인 특보 이름(예: "강풍주의보"). 있으면 맨 앞에 쓴다. */
+export function oneLiner(w: WeatherPayload, warnings: string[] = []): { text: string; windAlert: "warn" | "strong" | null } {
   const slots = w.hourly.filter((s) => s.wind !== null);
   const maxWind = Math.max(w.daily[0]?.windMax ?? 0, ...slots.map((s) => s.wind ?? 0));
   const parts: string[] = [];
+  if (warnings.length) parts.push(`${[...new Set(warnings)].join("·")}가 발효 중이에요.`);
 
   const wetSlot = w.hourly.find((s) => WET.has(s.cond));
   if (wetSlot) {

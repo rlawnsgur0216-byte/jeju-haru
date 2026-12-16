@@ -6,6 +6,7 @@ mkdirSync(SHOTS, { recursive: true });
 
 const ROUTES = [
   ["today", "/"],
+  ["today-warn", "/?simulate=warn"],
   ["week", "/week"],
   ["market", "/market"],
   ["market-detail", "/market/jeju-minsok"],
@@ -148,5 +149,65 @@ test.describe("390px 첫 화면", () => {
     await expect(page.getByText(/낼 수 (있는|없는) (날|시간)/)).toBeVisible(); // 서버는 실제 시각 기준
     await expect(page.getByText(/제주 배출 규칙/).first()).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/390-ask-answer.png`, fullPage: true });
+  });
+});
+
+test.describe("바다·하늘 정보", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("특보가 있을 때만 오늘 화면 맨 위에 띠가 보이고, 한 줄에도 반영", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/");
+    await settle(page);
+    await expect(page.getByText(/발효 중$/)).toHaveCount(0);
+
+    await page.goto("/?simulate=warn");
+    await settle(page);
+    const banner = page.getByRole("status").filter({ hasText: "발효 중" });
+    await expect(banner).toBeVisible();
+    await expect(banner).toContainText("데모 특보");
+    await expect(banner.getByRole("link", { name: /한라산/ })).toHaveAttribute("href", /jeju\.go\.kr\/hallasan/);
+    const bannerBox = await banner.boundingBox();
+    const heroBox = await page.locator("#hero-title").locator("..").boundingBox();
+    expect(bannerBox!.y, "특보 띠가 날씨 카드 위").toBeLessThan(heroBox!.y);
+    await expect(page.getByText(/주의보가 발효 중이에요/)).toBeVisible();
+  });
+
+  test("날씨 카드에 바람 체감·미세먼지·일출·일몰, 오늘 바다 카드에 배편·물때", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/?simulate=warn");
+    await settle(page);
+    await expect(page.getByText(/^바람 \d+m\/s$/)).toBeVisible();
+    await expect(page.getByText(/미세먼지 (좋음|보통|나쁨|매우나쁨)/)).toBeVisible();
+    await expect(page.getByLabel("일출")).toBeVisible();
+    const ferry = page.getByRole("button", { name: /섬 배편/ });
+    await expect(ferry).toHaveAttribute("aria-expanded", "false");
+    await ferry.click();
+    await expect(ferry).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/통제 사유/)).toBeVisible();
+    await expect(page.getByText(/터미널\(선사\)에 한 번 더 확인/)).toBeVisible();
+    await expect(page.getByText(/^만조 /)).toBeVisible();
+    await page.screenshot({ path: `${SHOTS}/390-today-sea-open.png`, fullPage: true });
+  });
+
+  test("주간: 배출·장터 줄은 없고 날짜별 일출·일몰·물때", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/week");
+    await settle(page);
+    await expect(page.getByLabel("배출 글자 설명")).toHaveCount(0);
+    await expect(page.getByText(/내는 날$/)).toHaveCount(0);
+    await expect(page.getByText(/^일출 \d\d:\d\d · 일몰/)).toBeVisible();
+    await expect(page.getByText(/^만조 /)).toBeVisible();
+    await page.getByRole("button", { name: /12월 18일/ }).click();
+    await expect(page.getByRole("heading", { name: /금요일/ })).toBeVisible();
+    await expect(page.getByText(/^일출 \d\d:\d\d · 일몰/)).toBeVisible();
+  });
+
+  test("장터 상세: 시장 위치 카드(지도 또는 확인 필요)", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/market/jeju-minsok");
+    await settle(page);
+    await expect(page.getByRole("heading", { name: "시장 위치" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /카카오맵/ })).toBeVisible();
   });
 });
