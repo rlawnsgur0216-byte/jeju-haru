@@ -122,6 +122,10 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     }
     if (!overnight) body += ` 배출 시간은 오후 3시부터 다음 날 오전 4시까지예요.`;
     if (!out.verified) body += " 요일 규칙은 공식 안내로 아직 확인하지 못한 정보라, 클린하우스 안내판도 함께 봐 주세요.";
+    else {
+      const uv = ((out.unverified_items ?? []) as { item: string }[]).map((u) => u.item).filter((n) => (item ? n === item : out.allowed.includes(n)));
+      if (uv.length) body += ` ${uv.join(", ")} 요일은 도청 요일표에 따로 없어 플라스틱류와 같은 날로 안내한 거라, 공식으로 확인하지 못한 정보예요. 클린하우스 안내판도 함께 봐 주세요.`;
+    }
     finish(body);
     return;
   }

@@ -167,6 +167,9 @@ function WasteCard({ now }: { now: Date }) {
               ))}
             </ul>
           </div>
+          {w.unverifiedChips.some((c) => w.homeAllowedChips.includes(c) || w.notAllowedChips.includes(c)) && (
+            <p className="mt-2 text-caption text-ink-secondary">{w.unverifiedChips.join("·")} 요일은 확인 필요(도청 요일표에 따로 없음)</p>
+          )}
         </>
       )}
     </Card>

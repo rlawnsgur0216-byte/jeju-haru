@@ -39,6 +39,8 @@ async function auditTargets(page: Page) {
       const r = el.getBoundingClientRect();
       const st = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || st.visibility === "hidden" || el.closest("[aria-hidden=true]") || el.classList.contains("sr-only")) continue;
+      // 카카오 지도 SDK가 그리는 로고·저작권 링크는 이용조건상 그대로 둬야 해서 제외(우리가 만든 핀 버튼은 검사)
+      if (el.closest("[data-kakao-map]") && !el.hasAttribute("data-pin")) continue;
       const name = (el.getAttribute("aria-label") || el.textContent || (el as HTMLInputElement).labels?.[0]?.textContent || el.getAttribute("placeholder") || "").trim();
       const tag = `${el.tagName.toLowerCase()}「${name.slice(0, 20)}」`;
       if (!name) out.push(`이름 없음: ${el.outerHTML.slice(0, 80)}`);

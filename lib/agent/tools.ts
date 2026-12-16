@@ -1,7 +1,7 @@
 // Agent 도구: 실제 데이터(날씨 서비스, data/*.json)를 그대로 쓴다. 서버 전용.
 import { z } from "zod";
 import { addDays, diffDays, formatMonthDay, kst, range, WEEKDAYS, dayOfWeek, type Ymd } from "../date";
-import { wasteForDate, disposalNow, type Region } from "../waste";
+import { wasteForDate, disposalNow, wasteData, type Region } from "../waste";
 import { marketsOn, daysLabel, marketData } from "../markets";
 import { PLACES, placeById, type Place } from "../locations";
 import { getWeather } from "../weather/service";
@@ -157,7 +157,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       return {
         ok: true,
         summary: `배출 규칙 · ${formatMonthDay(date)}(${WEEKDAYS[dayOfWeek(date)]}) ${w.allowedChips.filter((c) => !["일반·음식물", "캔·병", "스티로폼"].includes(c)).join("·") || "매일 품목만"} 가능`,
-        source: `제주 배출 규칙 · ${w.rule.verified ? "확인됨" : "확인 필요"}`,
+        source: `제주 배출 규칙 · ${!w.rule.verified ? "확인 필요" : w.rule.unverified_items?.length ? "확인됨(일부 품목 확인 필요)" : "확인됨"}`,
         content: JSON.stringify({
           date,
           weekday: WEEKDAYS[dayOfWeek(date)],
@@ -168,6 +168,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           exceptions: w.rule.exceptions,
           pending_change: w.rule.pending_change,
           verified: w.rule.verified,
+          unverified_items: (w.rule.unverified_items ?? []).map((u) => ({ item: wasteData.items.find((i) => i.id === u.id)?.label ?? u.id, note: u.note })),
           source_name: w.rule.source_name,
           last_verified: w.rule.last_verified,
         }),

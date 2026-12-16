@@ -21,6 +21,8 @@ const RuleSchema = z.object({
   exceptions: z.string(),
   pending_change: z.string().optional(),
   region_note: z.string().optional(),
+  /** 규칙 전체는 확인됐지만 공식 자료로 요일을 확인하지 못한 품목 */
+  unverified_items: z.array(z.object({ id: z.string(), note: z.string() })).optional(),
   source_url: z.string().nullable(),
   source_name: z.string(),
   last_verified: z.string(),
@@ -57,6 +59,8 @@ export interface WasteDay {
   /** 오늘 화면용(home:false 품목 제외), 요일별 품목이 앞에 온다 */
   homeAllowedChips: string[];
   notAllowedChips: string[];
+  /** 요일을 공식 확인하지 못한 품목의 칩 이름(규칙 verified와 별개) */
+  unverifiedChips: string[];
   /** 주간 보드용 글자 타일(플·종·비·불) — 요일별로 달라지는 품목만 */
   badges: string[];
   rule: WasteRule | null;
@@ -67,7 +71,7 @@ const uniq = (arr: string[]) => [...new Set(arr)];
 export function wasteForDate(date: Ymd, region: Region = "jeju-si", file: WasteFile = wasteData): WasteDay {
   const rule = ruleFor(date, region, file);
   if (!rule) {
-    return { date, allowed: [], notAllowed: [], allowedChips: [], homeAllowedChips: [], notAllowedChips: [], badges: [], rule: null };
+    return { date, allowed: [], notAllowed: [], allowedChips: [], homeAllowedChips: [], notAllowedChips: [], unverifiedChips: [], badges: [], rule: null };
   }
   const dow = dayOfWeek(date);
   const allowed: WasteItem[] = [];
@@ -88,6 +92,7 @@ export function wasteForDate(date: Ymd, region: Region = "jeju-si", file: WasteF
       ...allowed.filter((i) => i.home !== false && rule.schedule[i.id] === "daily").map((i) => i.chip).reverse(),
     ]),
     notAllowedChips: uniq(notAllowed.map((i) => i.chip)),
+    unverifiedChips: uniq((rule.unverified_items ?? []).map((u) => file.items.find((i) => i.id === u.id)?.chip).filter((c): c is string => !!c)),
     badges: uniq(allowed.filter((i) => i.badge && rule.schedule[i.id] !== "daily").map((i) => i.badge!)),
     rule,
   };

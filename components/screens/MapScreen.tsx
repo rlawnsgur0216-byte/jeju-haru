@@ -172,8 +172,10 @@ export function MapScreen() {
     for (const s of spots ?? []) {
       const el = document.createElement("button");
       el.type = "button";
+      el.dataset.pin = "";
       el.setAttribute("aria-label", `${s.name}, ${s.distance}미터`);
-      el.style.cssText = "background:none;border:0;padding:0;cursor:pointer";
+      // 보이는 핀은 32px이어도 누르는 영역은 44px 이상(바깥 여백으로 넓힘, 가운데 기준이라 위치는 그대로)
+      el.style.cssText = `background:none;border:0;padding:${s.id === selected ? 0 : 6}px;cursor:pointer`;
       el.innerHTML = pinHtml(s.id === selected, s.kind);
       el.onclick = () => setSelected(s.id);
       const o = new kakao.maps.CustomOverlay({ position: new kakao.maps.LatLng(s.lat, s.lng), content: el, zIndex: s.id === selected ? 3 : 2 });
@@ -188,7 +190,7 @@ export function MapScreen() {
   return (
     <main id="main" className="relative h-dvh overflow-hidden">
       {/* 지도 영역 */}
-      <div ref={mapEl} className="absolute inset-0 bg-sea-soft" aria-label="클린하우스 지도" role="region">
+      <div ref={mapEl} data-kakao-map className="absolute inset-0 bg-sea-soft" aria-label="클린하우스 지도" role="region">
         {!KAKAO_KEY && (
           <div className="flex h-full items-start justify-center px-8 pt-40 text-center">
             <div>
