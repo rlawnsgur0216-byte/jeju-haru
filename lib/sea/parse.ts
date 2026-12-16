@@ -56,11 +56,24 @@ export function parseWarningText(t6: string): Warning[] {
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === "경보" ? -1 : 1));
 }
 
+/** 예비특보(t7): "(2) 풍랑 예비특보" 머리줄 아래 "o 12월 17일 새벽(00시~06시) : 지역들" 줄. 제주 지역만 남기고 종류를 앞에 붙인다. */
 export function parsePreliminary(t7: string): string[] {
-  return String(t7 ?? "")
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*o\s*/, "").trim())
-    .filter((l) => l.includes("제주") && !/^없음$/.test(l));
+  const out: string[] = [];
+  let kind = "";
+  for (const raw of String(t7 ?? "").split(/\r?\n/)) {
+    const head = raw.match(/^\s*\(\d+\)\s*(.+?예비특보)/);
+    if (head) {
+      kind = head[1].trim();
+      continue;
+    }
+    const line = raw.replace(/^\s*o\s*/, "").trim();
+    const m = line.match(/^(.+?)\s*:\s*(.+)$/);
+    if (!m) continue;
+    const areas = m[2].match(/제주[^,()]*(?:\([^)]*\))?/g);
+    if (!areas) continue;
+    out.push(`${kind ? `${kind} · ` : ""}${m[1].trim()} : ${areas.map((x) => x.trim()).join(", ")}`);
+  }
+  return out;
 }
 
 /** 특보현황 목록(최근 7일) 중 가장 최근 발표 하나로 지금 발효 중인 제주 특보를 만든다 */

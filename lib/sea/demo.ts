@@ -33,7 +33,9 @@ export function demoTideDay(date: Ymd): TideDay {
     if (t < dayStart) continue;
     if (t >= dayStart + 1440) break;
     const high = k % 2 === 0;
-    events.push({ time: clock(t - dayStart), type: high ? "high" : "low", level: high ? 230 : 40 });
+    // 사리·조금(약 14.8일 주기)을 흉내 내 물높이 차가 날마다 달라지게(가짜 값)
+    const amp = 95 + 45 * Math.cos((2 * Math.PI * (t - base)) / (14.77 * 1440));
+    events.push({ time: clock(t - dayStart), type: high ? "high" : "low", level: Math.round(high ? 135 + amp : 135 - amp) });
   }
   return { date, events };
 }
@@ -47,7 +49,7 @@ export function demoWarnings(withSample = false): WarningData {
           { name: "강풍주의보", kind: "강풍", level: "주의보", areas: ["제주도(제주도북부, 제주도동부)"] },
           { name: "풍랑주의보", kind: "풍랑", level: "주의보", areas: ["제주도앞바다"] },
         ],
-        preliminary: [],
+        preliminary: ["풍랑 예비특보 · 12월 17일 새벽(00시~06시) : 제주도앞바다(제주도서부앞바다)"],
       }
     : { issuedAt: null, effectiveAt: null, items: [], preliminary: [] };
 }

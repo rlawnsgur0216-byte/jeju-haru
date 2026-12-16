@@ -207,7 +207,7 @@ describe("실제 응답 모양", () => {
     const d = parseWarnings(itemsOf(json));
     expect(d.items.map((w) => w.name)).toEqual(["풍랑주의보"]);
     expect(d.items[0].areas).toEqual(["제주도앞바다(제주도동부앞바다)", "제주도남동쪽안쪽먼바다"]);
-    expect(d.preliminary).toEqual(["12월 17일 새벽(00시~06시) : 제주도앞바다(제주도서부앞바다)"]);
+    expect(d.preliminary).toEqual(["풍랑 예비특보 · 12월 17일 새벽(00시~06시) : 제주도앞바다(제주도서부앞바다)"]);
     expect(d.issuedAt).toBe("2026-12-16 20:00");
   });
 

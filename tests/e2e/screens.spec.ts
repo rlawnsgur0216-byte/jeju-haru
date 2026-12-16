@@ -215,6 +215,21 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText(/^만조 /)).toHaveCount(0);
   });
 
+  test("주간: 아래에 나들이·물때 카드, 예비특보는 있을 때만", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/week");
+    await settle(page);
+    await expect(page.getByRole("heading", { name: "이번 주 나들이" })).toBeVisible();
+    await expect(page.getByText("가장 좋은 날")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "이번 주 물때" })).toBeVisible();
+    await expect(page.getByText(/물높이 차 \d+cm/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "다가오는 특보" })).toHaveCount(0);
+    await page.goto("/week?simulate=warn");
+    await settle(page);
+    await expect(page.getByRole("heading", { name: "다가오는 특보" })).toBeVisible();
+    await expect(page.getByText("풍랑 예비특보")).toBeVisible();
+  });
+
   test("장터 상세: 시장 위치 카드(지도 또는 확인 필요)", async ({ page }) => {
     await fixClock(page);
     await page.goto("/market/jeju-minsok");

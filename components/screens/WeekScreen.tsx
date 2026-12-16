@@ -1,19 +1,24 @@
 "use client";
 import { useState } from "react";
-// 7일 날씨: 날씨와 바람 보드.
-// 배출 요일·오일장·일출·물때 상세는 오늘 화면·장터 달력과 겹쳐서 여기서는 보여 주지 않는다(docs/DECISIONS.md).
-import { CloudSun, Wind } from "lucide-react";
+// 7일 날씨: 날씨와 바람 보드, 그 아래 이번 주 나들이 좋은 날·다가오는 특보(예비특보)·물때 흐름.
+// 배출 요일·오일장·날짜별 상세는 오늘 화면·장터 달력과 겹쳐서 여기서는 보여 주지 않는다(docs/DECISIONS.md).
+import type { ReactNode } from "react";
+import { AlertTriangle, CloudSun, Mountain, Waves, Wind } from "lucide-react";
+import { pickOuting } from "@/lib/outing";
+import { tideTrend } from "@/lib/sea/trend";
+import type { SeaPayload } from "@/lib/sea/types";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
 import { Card, DemoChip, ErrorState, Notice, PageHeader, PrevNext, Skeleton, Spinner } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { usePlace } from "../PlaceProvider";
-import { useNow, useWeather } from "../hooks";
+import { useNow, useSea, useWeather } from "../hooks";
 
 export function WeekScreen() {
   const now = useNow();
   const { place, ready } = usePlace();
   const weather = useWeather(place.id, ready);
+  const sea = useSea(place.id, ready);
   const [offset, setOffset] = useState(0); // 주 단위 이동 (0 = 오늘부터 7일)
 
   if (!now) {
@@ -78,6 +83,16 @@ export function WeekScreen() {
       )}
       {weather.data && <p className="mt-2 text-caption text-ink-secondary">{weather.data.windNote}</p>}
 
+      <OutingCard
+        loading={weather.status === "loading"}
+        failed={weather.status === "error"}
+        demo={weather.data?.mode === "demo"}
+        days={days.map((d) => weatherByDate.get(d)).filter((d): d is DaySummary => !!d)}
+        today={today}
+      />
+      <PrelimCard sea={sea.data} />
+      {offset === 0 && <TideTrendCard sea={sea.data} loading={sea.status === "loading"} />}
+
     </main>
   );
 }
@@ -118,3 +133,132 @@ function windTone(w: number | null | undefined) {
   return "text-ink-primary";
 }
 
+
+const dayName = (d: string) => `${formatMonthDay(d)}(${WEEKDAYS[dayOfWeek(d)]})`;
+
+/** 날짜(왼쪽 고정 폭) | 짧은 설명 */
+function DayLine({ date, detail, risk }: { date: string; detail: string; risk?: boolean }) {
+  return (
+    <p className="flex items-baseline gap-3">
+      <span className={`w-[96px] shrink-0 text-body font-semibold ${risk ? "text-risk" : ""}`}>{dayName(date)}</span>
+      <span className="font-num text-caption text-ink-secondary">{detail}</span>
+    </p>
+  );
+}
+
+function SectionTitle({ id, icon: I, children, right }: { id: string; icon: typeof Mountain; children: string; right?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between">
+      <h2 id={id} className="flex items-center gap-2 text-heading">
+        <I size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> {children}
+      </h2>
+      {right}
+    </div>
+  );
+}
+
+/** 이번 주 나들이 좋은 날: 하늘·강수확률·바람으로 비교 */
+function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; failed: boolean; demo: boolean; days: DaySummary[]; today: string }) {
+  if (failed) return null;
+  if (loading) return <Skeleton className="mt-5 h-[132px] rounded-r20" />;
+  const { best, avoid, rated } = pickOuting(days, today);
+  const noWind = [best, ...avoid].some((d) => d?.noWind);
+  return (
+    <Card className="mt-5 px-5 py-4" aria-labelledby="outing-title">
+      <SectionTitle id="outing-title" icon={Mountain} right={demo ? <DemoChip /> : undefined}>
+        이번 주 나들이
+      </SectionTitle>
+      {rated === 0 ? (
+        <p className="mt-2 text-body text-ink-secondary">이 기간은 예보가 없어요.</p>
+      ) : (
+        <>
+          <div className="mt-3">
+            <p className="text-label text-ink-secondary">가장 좋은 날</p>
+            {best ? (
+              <DayLine date={best.date} detail={best.reasons.join(" · ")} />
+            ) : (
+              <p className="mt-0.5 text-body">맑고 바람 약한 날이 없어요. 실내 일정을 생각해 보세요.</p>
+            )}
+          </div>
+          {avoid.length > 0 && (
+            <div className="mt-3">
+              <p className="text-label text-ink-secondary">피하면 좋은 날</p>
+              <ul className="mt-0.5 space-y-1">
+                {avoid.map((a) => (
+                  <li key={a.date}>
+                    <DayLine date={a.date} detail={a.reasons.join(" · ")} risk />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="mt-3 text-caption text-ink-secondary">
+            기상청 예보로 계산한 참고예요{noWind ? ". 6일째부터는 바람 예보가 없어 하늘·비만 봐요" : ""}.
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** 다가오는 특보: 기상청 예비특보 중 제주 지역. 없으면 숨김 */
+function PrelimCard({ sea }: { sea: SeaPayload | null }) {
+  const w = sea?.warnings;
+  const lines = w?.data?.preliminary ?? [];
+  if (!w || lines.length === 0) return null;
+  return (
+    <Card className="mt-3 px-5 py-4" aria-labelledby="prelim-title">
+      <SectionTitle id="prelim-title" icon={AlertTriangle} right={w.status === "demo" ? <DemoChip label="데모 특보" /> : undefined}>
+        다가오는 특보
+      </SectionTitle>
+      <ul className="mt-2 space-y-1.5">
+        {lines.map((l) => {
+          const cut = l.indexOf(" · ");
+          const kind = cut > 0 ? l.slice(0, cut) : "";
+          const rest = cut > 0 ? l.slice(cut + 3) : l;
+          return (
+            <li key={l} className="text-body">
+              {kind && <span className="font-semibold text-risk">{kind} </span>}
+              <span>{rest}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-caption text-ink-secondary">
+        기상청 예비특보{w.data?.issuedAt ? ` · ${w.data.issuedAt} 발표` : ""}. 실제 특보는 바뀌거나 발표되지 않을 수 있어요.
+      </p>
+    </Card>
+  );
+}
+
+/** 이번 주 물때 흐름: 물높이 차(만조-간조)가 가장 큰 날·작은 날 */
+function TideTrendCard({ sea, loading }: { sea: SeaPayload | null; loading: boolean }) {
+  if (loading) return <Skeleton className="mt-3 h-[120px] rounded-r20" />;
+  const tide = sea?.tide;
+  const t = tide?.data ? tideTrend(tide.data.days) : null;
+  if (!tide || !t) return null;
+  return (
+    <Card className="mt-3 px-5 py-4" aria-labelledby="tide-title">
+      <SectionTitle id="tide-title" icon={Waves} right={tide.status === "demo" ? <DemoChip /> : undefined}>
+        이번 주 물때
+      </SectionTitle>
+      <dl className="mt-3 space-y-2">
+        <div>
+          <dt className="text-label text-ink-secondary">물이 가장 많이 빠지는 날</dt>
+          <dd>
+            <DayLine date={t.most.date} detail={`간조 ${t.most.lows.join("·")} · 물높이 차 ${t.most.range}cm`} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-label text-ink-secondary">물이 가장 적게 빠지는 날</dt>
+          <dd>
+            <DayLine date={t.least.date} detail={`간조 ${t.least.lows.join("·")} · 물높이 차 ${t.least.range}cm`} />
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-caption text-ink-secondary">
+        {tide.data?.station} 기준 예측이에요. 갯바위·바다에 들어갈 땐 물이 다시 차는 시간과 특보를 꼭 확인하세요.
+      </p>
+    </Card>
+  );
+}
