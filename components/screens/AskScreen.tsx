@@ -4,7 +4,7 @@ import { AlertCircle, Check, History, RotateCw, Sparkles, WifiOff, X } from "luc
 import { AskBar, PENDING_QUESTION_KEY } from "@/components/AskBar";
 import { usePlace } from "@/components/PlaceProvider";
 import { useOnline } from "@/components/hooks";
-import { CircleButton, DemoChip, PageHeader } from "@/components/ui";
+import { CircleButton, DemoChip, PageHeader, SpinRing } from "@/components/ui";
 import { formatClock, kst } from "@/lib/date";
 import type { AgentEvent, AgentMode, ChatTurn } from "@/lib/agent/types";
 import { LIMITS } from "@/lib/agent/types";
@@ -286,7 +286,7 @@ function AgentMessage({ m, onRetry }: { m: Extract<Msg, { role: "assistant" }>; 
 
       {thinking && (
         <p className="flex items-center gap-2 rounded-r20 rounded-tl-r6 border border-line bg-bg-raised px-4 py-3 text-body text-ink-secondary">
-          <span className="skeleton h-2 w-2 rounded-full" aria-hidden />
+          <SpinRing size={16} />
           확인하는 중…
         </p>
       )}

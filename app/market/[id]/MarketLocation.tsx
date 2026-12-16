@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Info, MapPin, Navigation } from "lucide-react";
 import { matchMarketPlace, type Market } from "@/lib/markets";
 import { KAKAO_KEY, loadKakao } from "@/components/kakao/loadKakao";
-import { Card, VerifyChip } from "@/components/ui";
+import { Card, LoadingBlock, VerifyChip } from "@/components/ui";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Found {
@@ -65,8 +65,7 @@ export function MarketLocation({ market }: { market: Market }) {
 
       {state.kind === "loading" && (
         <div className="px-4 pt-3 pb-4" aria-busy="true">
-          <div className="skeleton h-44 rounded-r16" />
-          <div className="skeleton mt-3 h-5 w-2/3 rounded-r8" />
+          <LoadingBlock label="시장 위치 불러오는 중…" className="h-44 rounded-r16" />
         </div>
       )}
 

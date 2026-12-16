@@ -6,7 +6,7 @@ import conf from "@/data/sea-stations.json";
 import { formatClock, formatMonthDay, kst } from "@/lib/date";
 import { windFeel } from "@/lib/wind";
 import type { AirGrade, FerryIsland, Part, SeaPayload, TideDay } from "@/lib/sea/types";
-import { Card, Chip, DemoChip, type Tone } from "./ui";
+import { Card, Chip, DemoChip, LoadingBlock, SpinRing, type Tone } from "./ui";
 
 type SeaState = { status: "loading" | "ok" | "stale" | "error"; data: SeaPayload | null; error: string | null };
 
@@ -70,7 +70,12 @@ export function WindFeelLine({ wind }: { wind: number | null }) {
 
 /** 날씨 카드 오른쪽(큰 기온 옆): 미세먼지, 일출·일몰 */
 export function SkyFacts({ sea }: { sea: SeaState }) {
-  if (sea.status === "loading") return <span className="skeleton h-9 w-28 rounded-r8 opacity-40" aria-hidden />;
+  if (sea.status === "loading")
+    return (
+      <span role="status" className="inline-flex items-center gap-1.5 text-label text-on-deep-muted">
+        <SpinRing size={14} tone="deep" /> 미세먼지·일출 불러오는 중
+      </span>
+    );
   const air = sea.data?.air;
   const sun = sea.data?.sun?.data?.[0];
   return (
@@ -123,7 +128,7 @@ export function tideText(day: TideDay | undefined) {
 
 export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }) {
   const [open, setOpen] = useState(false);
-  if (sea.status === "loading") return <div className="skeleton h-[148px] rounded-r20" aria-busy="true" aria-label="바다 정보 불러오는 중" />;
+  if (sea.status === "loading") return <LoadingBlock label="오늘 바다 정보 불러오는 중…" className="h-[148px] rounded-r20" />;
   if (sea.status === "error" || !sea.data) {
     return (
       <Card className="px-4 py-4" aria-labelledby="sea-title">

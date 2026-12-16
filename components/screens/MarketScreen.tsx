@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Store } from "lucide-react";
 import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS } from "@/lib/date";
 import { marketData, marketsOn, daysLabel, monthMarkets } from "@/lib/markets";
-import { Card, Chip, EmptyState, IconTile, Notice, PageHeader, PrevNext, RowLink, Skeleton } from "../ui";
+import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
 import { useNow } from "../hooks";
 
 export function MarketScreen() {
@@ -19,7 +19,7 @@ export function MarketScreen() {
     return (
       <main id="main" className="px-5 pb-28">
         <PageHeader eyebrow=" " title="장터" />
-        <Skeleton className="h-[420px] rounded-r20" />
+        <LoadingBlock label="장터 달력 불러오는 중…" className="h-[420px] rounded-r20" />
       </main>
     );
   }

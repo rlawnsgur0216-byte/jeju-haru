@@ -9,7 +9,7 @@ import { tideTrend } from "@/lib/sea/trend";
 import type { SeaPayload } from "@/lib/sea/types";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
-import { Card, DemoChip, ErrorState, Notice, PageHeader, PrevNext, Skeleton, Spinner } from "../ui";
+import { Card, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, Spinner } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
@@ -25,7 +25,7 @@ export function WeekScreen() {
     return (
       <main id="main" className="px-5 pb-28">
         <PageHeader eyebrow=" " title="이번 주" />
-        <Skeleton className="h-[200px] rounded-r20" />
+        <LoadingBlock label="이번 주 날씨 불러오는 중…" className="h-[200px] rounded-r20" />
       </main>
     );
   }
@@ -160,7 +160,7 @@ function SectionTitle({ id, icon: I, children, right }: { id: string; icon: type
 /** 이번 주 나들이 좋은 날: 하늘·강수확률·바람으로 비교 */
 function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; failed: boolean; demo: boolean; days: DaySummary[]; today: string }) {
   if (failed) return null;
-  if (loading) return <Skeleton className="mt-5 h-[132px] rounded-r20" />;
+  if (loading) return <LoadingBlock label="나들이 좋은 날 계산 중…" className="mt-5 h-[132px] rounded-r20" />;
   const { best, avoid, rated } = pickOuting(days, today);
   const noWind = [best, ...avoid].some((d) => d?.noWind);
   return (
@@ -233,7 +233,7 @@ function PrelimCard({ sea }: { sea: SeaPayload | null }) {
 
 /** 이번 주 물때 흐름: 물높이 차(만조-간조)가 가장 큰 날·작은 날 */
 function TideTrendCard({ sea, loading }: { sea: SeaPayload | null; loading: boolean }) {
-  if (loading) return <Skeleton className="mt-3 h-[120px] rounded-r20" />;
+  if (loading) return <LoadingBlock label="이번 주 물때 불러오는 중…" className="mt-3 h-[120px] rounded-r20" />;
   const tide = sea?.tide;
   const t = tide?.data ? tideTrend(tide.data.days) : null;
   if (!tide || !t) return null;

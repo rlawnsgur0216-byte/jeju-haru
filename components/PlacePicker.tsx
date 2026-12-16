@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MapPin, ChevronDown, LocateFixed, X, Check } from "lucide-react";
+import { SpinRing } from "./ui";
 import { PLACES, nearestPlace } from "@/lib/locations";
 import { usePlace } from "./PlaceProvider";
+
+const LOCATING = "위치를 확인하는 중…";
 
 export function PlacePicker() {
   const { place, setPlaceId } = usePlace();
@@ -29,7 +32,7 @@ export function PlacePicker() {
       setGeoMsg("이 브라우저는 위치를 지원하지 않아요. 목록에서 골라 주세요.");
       return;
     }
-    setGeoMsg("위치를 확인하는 중…");
+    setGeoMsg(LOCATING);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         // 좌표는 가장 가까운 동을 고르는 데만 쓰고 저장·전송하지 않는다.
@@ -77,7 +80,10 @@ export function PlacePicker() {
               <button type="button" onClick={useMyLocation} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-r16 bg-sea text-body font-medium text-on-brand">
                 <LocateFixed size={18} strokeWidth={1.75} aria-hidden /> 내 위치로 찾기
               </button>
-              <p className="mt-2 text-caption text-ink-secondary">{geoMsg ?? "위치는 가까운 동을 고르는 데만 쓰고 저장하지 않아요."}</p>
+              <p role={geoMsg === LOCATING ? "status" : undefined} className="mt-2 flex items-center gap-1.5 text-caption text-ink-secondary">
+                {geoMsg === LOCATING && <SpinRing size={14} />}
+                {geoMsg ?? "위치는 가까운 동을 고르는 데만 쓰고 저장하지 않아요."}
+              </p>
             </div>
             <ul className="overflow-y-auto px-3 pb-6" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 24px)" }}>
               {PLACES.map((p) => (

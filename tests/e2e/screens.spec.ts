@@ -230,6 +230,20 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("풍랑 예비특보")).toBeVisible();
   });
 
+  test("API가 느리면 돌아가는 아이콘과 '불러오는 중' 글자", async ({ page }) => {
+    await fixClock(page);
+    await page.route("**/api/**", async (r) => {
+      await new Promise((x) => setTimeout(x, 3000));
+      await r.continue();
+    });
+    await page.goto("/");
+    await expect(page.getByRole("status").filter({ hasText: "날씨 불러오는 중" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "오늘 바다 정보 불러오는 중" })).toBeVisible();
+    await expect(page.locator(".animate-spin").first()).toBeVisible();
+    await page.goto("/week");
+    await expect(page.getByRole("status").filter({ hasText: "이번 주 물때 불러오는 중" })).toBeVisible();
+  });
+
   test("장터 상세: 시장 위치 카드(지도 또는 확인 필요)", async ({ page }) => {
     await fixClock(page);
     await page.goto("/market/jeju-minsok");

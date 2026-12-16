@@ -4,11 +4,11 @@
 // 파일·localStorage·서버 어디에도 저장하거나 캐시하지 않는다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronUp, Info, LocateFixed, MapPin, Navigation, Trash2, Recycle } from "lucide-react";
+import { ChevronDown, ChevronUp, Info, MapPin, Navigation, Trash2, Recycle } from "lucide-react";
 import { kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
-import { Chip, IconTile, Notice } from "../ui";
+import { Chip, IconTile, LoadingBlock, Notice, SpinRing } from "../ui";
 import { PlacePicker } from "../PlacePicker";
 import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
 
@@ -178,6 +178,13 @@ export function MapScreen() {
           </div>
         )}
       </div>
+      {KAKAO_KEY && loading && (
+        <div className="pointer-events-none absolute inset-x-0 top-[30%] z-10 flex justify-center">
+          <span role="status" className="inline-flex items-center gap-2 rounded-full bg-bg-raised px-4 py-2 text-caption text-ink-secondary shadow-sm">
+            <SpinRing size={16} /> 지도 불러오는 중…
+          </span>
+        </div>
+      )}
 
       {/* 위쪽 검색 알약 */}
       <div className="absolute inset-x-0 top-0 z-10 px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
@@ -193,7 +200,7 @@ export function MapScreen() {
             aria-label="내 위치로 찾기"
             className="flex h-11 w-11 items-center justify-center rounded-full bg-sea-soft text-sea"
           >
-            {geo === "asking" ? <LocateFixed size={20} strokeWidth={1.75} className="animate-pulse" aria-hidden /> : <Navigation size={20} strokeWidth={1.75} aria-hidden />}
+            {geo === "asking" ? <SpinRing size={20} /> : <Navigation size={20} strokeWidth={1.75} aria-hidden />}
           </button>
         </div>
         {geo === "denied" && (
@@ -244,8 +251,9 @@ export function MapScreen() {
         ) : error ? (
           <p role="alert" className="py-6 text-center text-body text-risk">{error}</p>
         ) : loading || !spots ? (
-          <div className="space-y-2 py-3" aria-busy="true">
-            {[0, 1, 2].map((i) => <div key={i} className="skeleton h-14 rounded-r16" />)}
+  <div className="space-y-2 py-3" aria-busy="true">
+            <LoadingBlock label="가까운 클린하우스 찾는 중…" className="h-14 rounded-r16" />
+            {[0, 1].map((i) => <div key={i} className="skeleton h-14 rounded-r16" />)}
           </div>
         ) : spots.length === 0 ? (
           <div className="py-5 text-center">

@@ -6,7 +6,7 @@ import { wasteForDate, disposalNow } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
-import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, RowLink, Skeleton, Spinner, VerifyChip } from "../ui";
+import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RowLink, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
@@ -31,8 +31,8 @@ export function TodayScreen() {
 
       <WarningBanner sea={sea} />
       <Hero state={weather} sea={sea} />
-      {now ? <WasteCard now={now} /> : <Skeleton className="h-[124px] rounded-r20" />}
-      {now ? <MarketCard now={now} /> : <Skeleton className="h-[112px] rounded-r20" />}
+      {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
+      {now ? <MarketCard now={now} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
       <SeaCard sea={sea} onRetry={sea.retry} />
     </main>
   );

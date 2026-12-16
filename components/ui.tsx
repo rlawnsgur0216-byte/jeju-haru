@@ -104,6 +104,24 @@ export function Spinner({ label, tone = "light" }: { label: string; tone?: "ligh
   );
 }
 
+const SPIN_SIZE = { 14: "h-3.5 w-3.5 border-2", 16: "h-4 w-4 border-2", 20: "h-5 w-5 border-2", 28: "h-7 w-7 border-[3px]" } as const;
+
+/** 작은 돌아가는 고리. 글자와 함께 써서 무엇을 불러오는지 알린다. */
+export function SpinRing({ size = 20, tone = "light" }: { size?: keyof typeof SPIN_SIZE; tone?: "light" | "deep" }) {
+  const ring = tone === "deep" ? "border-on-deep/25 border-t-on-deep" : "border-line border-t-sea";
+  return <span className={`inline-block shrink-0 animate-spin rounded-full ${SPIN_SIZE[size]} ${ring}`} aria-hidden />;
+}
+
+/** 카드 자리를 차지하는 로딩 칸: 돌아가는 고리 + "~ 불러오는 중…" */
+export function LoadingBlock({ label, className = "" }: { label: string; className?: string }) {
+  return (
+    <div role="status" className={`flex items-center justify-center gap-2 rounded-r12 bg-bg-sunken px-4 ${className}`}>
+      <SpinRing size={20} />
+      <span className="text-caption text-ink-secondary">{label}</span>
+    </div>
+  );
+}
+
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`skeleton rounded-r12 ${className}`} aria-hidden />;
 }
