@@ -163,7 +163,8 @@ export async function getSea(place: Place, opts: { now?: Date; simulate?: string
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const key = process.env.DATA_GO_KR_SERVICE_KEY;
   const sample = opts.simulate === "warn";
-  const common = { key, now, forceDemo: sample };
+  // simulate: warn=특보·통제 예시 데모, demo=특보 없는 데모(화면 검사용). 둘 다 개발 환경에서만 route가 넘긴다.
+  const common = { key, now, forceDemo: sample || opts.simulate === "demo" };
   const tideSt = nearestTideStation(place);
   const prefer = airPrefer(place.id);
 

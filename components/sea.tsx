@@ -138,6 +138,9 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
   const { ferry, tide } = sea.data;
   const islands = ferry.data?.islands ?? [];
   const t = tideText(tide.data?.days[0]);
+  // 풍랑·태풍 특보가 있으면 배편 자료가 없어도 통제 가능성을 먼저 알린다
+  const seaWarn = (sea.data.warnings.data?.items ?? []).find((w) => w.kind === "풍랑" || w.kind === "태풍");
+  const noFerry = seaWarn ? `${seaWarn.name} 중이라 통제될 수 있어요 · 운항 정보 연결 안 됨` : "운항 정보를 지금 받을 수 없어요";
   const ferryLine = islands.map((i) => `${i.name} ${FERRY_LABEL[i.summary]}${i.summary !== "ok" && i.reason ? `(${i.reason})` : ""}`).join(" · ");
   return (
     <Card className="px-2 pt-4 pb-2" aria-labelledby="sea-title">
@@ -161,12 +164,18 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-body font-medium">섬 배편 <PartNote p={ferry} /></span>
-          <span className="block truncate text-caption text-ink-secondary">{ferry.data ? ferryLine || "오늘 자료가 없어요" : ferry.notice}</span>
+          <span className="block truncate text-caption text-ink-secondary">{ferry.data ? ferryLine || "오늘 자료가 없어요" : noFerry}</span>
         </span>
         <ChevronDown size={20} strokeWidth={1.75} className={`shrink-0 text-ink-secondary transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
         <div id="ferry-detail" className="mx-2 mb-2 rounded-r16 bg-bg-base px-3 py-2.5">
+          {islands.length === 0 && (
+            <p className="text-caption text-ink-secondary">
+              {ferry.data ? "오늘 우도·가파도·마라도·비양도 배편 자료가 없어요." : "여객선 운항 정보 서버에 지금 연결되지 않아요. 잠시 뒤 다시 열어 보세요."}
+              {seaWarn ? ` ${seaWarn.name}가 발효 중이라 배가 통제될 수 있어요.` : ""}
+            </p>
+          )}
           <ul className="space-y-1.5">
             {islands.map((i) => (
               <li key={i.id} className="text-caption">

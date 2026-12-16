@@ -21,9 +21,15 @@ const VIEWPORTS = [
   ["1440", { width: 1440, height: 900 }],
 ] as const;
 
-// 2026-12-16(수) 오전 10:24 KST로 고정: 배출·장터가 늘 같은 결과가 되도록
+// 2026-12-16(수) 오전 10:24 KST로 고정: 배출·장터가 늘 같은 결과가 되도록.
+// 바다·하늘 자료(/api/sea)는 실제 특보 유무에 따라 화면이 바뀌므로 늘 데모로 고정한다(?simulate=warn이면 그대로).
 async function fixClock(page: Page) {
   await page.clock.setFixedTime(new Date("2026-12-16T10:24:00+09:00"));
+  await page.route("**/api/sea?**", (route) => {
+    const u = new URL(route.request().url());
+    if (!u.searchParams.has("simulate")) u.searchParams.set("simulate", "demo");
+    return route.continue({ url: u.toString() });
+  });
 }
 
 async function settle(page: Page) {

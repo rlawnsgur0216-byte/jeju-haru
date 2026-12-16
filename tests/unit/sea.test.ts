@@ -180,3 +180,87 @@ describe("서비스: 키 없음·실패", () => {
     expect(b.warnings.data!.items[0].name).toBe("강풍주의보");
   });
 });
+
+// 2026-12-16 활용신청 승인 뒤 받은 실제 응답 모양(값은 줄임)
+describe("실제 응답 모양", () => {
+  it("특보현황: 제주 풍랑주의보만 뽑고 강원 대설은 뺀다, 예비특보도 제주만", () => {
+    const json = {
+      response: {
+        header: { resultCode: "00", resultMsg: "NORMAL_SERVICE" },
+        body: {
+          dataType: "JSON",
+          items: {
+            item: [
+              {
+                tmFc: 202612162000,
+                tmSeq: 172,
+                tmEf: "202612162200",
+                t6: "o 풍랑주의보 : 남해동부바깥먼바다, 제주도앞바다(제주도동부앞바다), 제주도남동쪽안쪽먼바다\r\no 대설주의보 : 강원도(고성산지, 양양산지)",
+                t7: "(1) 대설 예비특보\r\no 12월 16일 밤(18시~24시) : 강원도(태백)\r\n(2) 풍랑 예비특보\r\no 12월 17일 새벽(00시~06시) : 제주도앞바다(제주도서부앞바다)",
+                other: "o 없음\r\n\r\n",
+              },
+            ],
+          },
+        },
+      },
+    };
+    const d = parseWarnings(itemsOf(json));
+    expect(d.items.map((w) => w.name)).toEqual(["풍랑주의보"]);
+    expect(d.items[0].areas).toEqual(["제주도앞바다(제주도동부앞바다)", "제주도남동쪽안쪽먼바다"]);
+    expect(d.preliminary).toEqual(["12월 17일 새벽(00시~06시) : 제주도앞바다(제주도서부앞바다)"]);
+    expect(d.issuedAt).toBe("2026-12-16 20:00");
+  });
+
+  it("에어코리아: items가 바로 배열, 측정소 값이 '-'면 다음 측정소", () => {
+    const json = {
+      response: {
+        body: {
+          totalCount: 3,
+          items: [
+            { stationName: "고산리", dataTime: "2026-12-16 21:00", pm10Value: "-", pm25Value: "6", pm10Flag: "통신장애" },
+            { stationName: "한림읍", dataTime: "2026-12-16 21:00", pm10Value: "14", pm25Value: "4" },
+            { stationName: "노형로", dataTime: "2026-12-16 21:00", pm10Value: "4", pm25Value: "-" },
+          ],
+          pageNo: 1,
+          numOfRows: 100,
+        },
+        header: { resultMsg: "NORMAL_CODE", resultCode: "00" },
+      },
+    };
+    const a = parseAir(itemsOf(json), ["고산리", "한림읍"], { pm10: [30, 80, 150], pm25: [15, 35, 75] })!;
+    expect(a.station).toBe("한림읍");
+    expect(a.worst).toBe("좋음");
+  });
+
+  it("출몰시각: HHMM 뒤 공백", () => {
+    const xml =
+      "<response><header><resultCode>00</resultCode></header><body><items><item><location>제주</location><sunrise>0731  </sunrise><sunset>1728  </sunset></item></items></body></response>";
+    expect(parseSunXml(xml)).toEqual({ sunrise: "07:31", sunset: "17:28" });
+  });
+
+  it("조석예보: response 없이 header·body가 맨 위", () => {
+    const json = {
+      header: { resultCode: "00", resultMsg: "NORMAL_SERVICE" },
+      body: {
+        items: {
+          item: [
+            { obsvtrNm: "제주", predcDt: "2026-12-16 15:34", predcTdlvVl: 217, extrSe: "3" },
+            { obsvtrNm: "제주", predcDt: "2026-12-16 02:45", predcTdlvVl: 181, extrSe: "1" },
+            { obsvtrNm: "제주", predcDt: "2026-12-16 09:09", predcTdlvVl: 95, extrSe: "2" },
+          ],
+        },
+      },
+    };
+    const t = parseTide(itemsOf(json), "2026-12-16");
+    expect(t.events.map((e) => `${e.time} ${e.type}`)).toEqual(["02:45 high", "09:09 low", "15:34 high"]);
+  });
+
+  it("여객선 서버 연결실패(05)는 승인 전이 아닌 일반 오류", () => {
+    try {
+      itemsOf({ OpenAPI_ServiceResponse: { cmmMsgHeader: { errMsg: "SERVICETIMEOUT_ERROR", returnReasonCode: "05" } } });
+      expect.unreachable();
+    } catch (e) {
+      expect((e as ApiError).notApproved).toBe(false);
+    }
+  });
+});
