@@ -94,7 +94,7 @@ export function MarketScreen() {
                           </span>
                           <span className="mt-1 flex h-[5px] gap-[3px]" aria-hidden>
                             {Array.from({ length: Math.min(n, 3) }).map((_, i) => (
-                              <span key={i} className="h-[5px] w-[5px] rounded-full bg-citrus" />
+                              <span key={i} className="h-[5px] w-[5px] rounded-full bg-exit" />
                             ))}
                           </span>
                         </button>
@@ -106,7 +106,7 @@ export function MarketScreen() {
             </tbody>
           </table>
           <p className="mt-2 flex items-center gap-1.5 px-2 text-label text-ink-secondary">
-            <span className="h-[5px] w-[5px] rounded-full bg-citrus" aria-hidden /> 점 개수 = 그날 열리는 장 수
+            <span className="h-[5px] w-[5px] rounded-full bg-exit" aria-hidden /> 점 개수 = 그날 열리는 장 수
           </p>
         </Card>
 

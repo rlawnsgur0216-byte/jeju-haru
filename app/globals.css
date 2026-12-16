@@ -24,6 +24,8 @@
   --on-brand: #ffffff;
   --on-deep: #f4f1ea;
   --on-deep-muted: #9db4bb;
+  /* 장터 달력 점: 비상구 표지 초록(흰 바탕 대비 3.2:1) */
+  --mark-exit: #00a651;
   color-scheme: light;
 }
 
@@ -50,9 +52,12 @@
   --color-on-brand: var(--on-brand);
   --color-on-deep: var(--on-deep);
   --color-on-deep-muted: var(--on-deep-muted);
+  --color-exit: var(--mark-exit);
 
   --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", system-ui, sans-serif;
   --font-num: var(--font-inter), "Pretendard Variable", system-ui, sans-serif;
+  /* 옛한글(ᄒᆞ) 조합을 지원하는 시스템 글꼴 우선 */
+  --font-hangul-old: "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", "Pretendard Variable", sans-serif;
 }
 
 @theme {
@@ -137,6 +142,22 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
 }
+/* 스플래시: 0.7초 보인 뒤 0.3초 동안 사라짐 (JS 없이 동작) */
+@keyframes splash-out {
+  0%, 70% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+.splash {
+  animation: splash-out 1s ease-out forwards;
+}
+@keyframes splash-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.splash-title {
+  animation: splash-in 0.35s ease-out both;
+}
+
 .skeleton {
   background: var(--bg-sunken);
   animation: pulse-soft 1.4s ease-in-out infinite;

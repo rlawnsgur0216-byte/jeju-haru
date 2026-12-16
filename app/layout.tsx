@@ -7,10 +7,10 @@ import { AppFrame } from "@/components/AppFrame";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "제주 하루", template: "%s · 제주 하루" },
+  title: { default: "제주 ᄒᆞ루", template: "%s · 제주 ᄒᆞ루" },
   description: "제주에 머무는 사람을 위한 오늘의 날씨·바람, 쓰레기 배출, 오일장 안내",
-  applicationName: "제주 하루",
-  appleWebApp: { capable: true, title: "제주 하루", statusBarStyle: "default" },
+  applicationName: "제주 ᄒᆞ루",
+  appleWebApp: { capable: true, title: "제주 ᄒᆞ루", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

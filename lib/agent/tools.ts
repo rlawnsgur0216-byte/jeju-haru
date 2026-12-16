@@ -93,7 +93,7 @@ function unknownPlace(name: string): ToolOutcome {
   return {
     ok: false,
     summary: `'${name}' 동네 자료 없음`,
-    source: "제주 하루 동네 목록",
+    source: "제주 ᄒᆞ루 동네 목록",
     content: JSON.stringify({ error: "UNKNOWN_PLACE", message: `'${name}'은(는) 이 앱의 동네 목록에 없어요.`, available: PLACES.map((p) => p.name) }),
   };
 }

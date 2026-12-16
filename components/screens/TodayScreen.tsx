@@ -6,7 +6,7 @@ import { wasteForDate, disposalNow } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
-import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, RowLink, Skeleton, VerifyChip } from "../ui";
+import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, RowLink, Skeleton, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { PlacePicker } from "../PlacePicker";
 import { AskBar } from "../AskBar";
@@ -39,8 +39,8 @@ export function TodayScreen() {
 function Hero({ state }: { state: ReturnType<typeof useWeather> }) {
   if (state.status === "loading") {
     return (
-      <div className="rounded-r28 bg-deep p-5" aria-busy="true" aria-label="날씨 불러오는 중">
-        <div className="h-[232px] animate-pulse rounded-r16 bg-on-deep/10" />
+      <div className="flex h-[272px] items-center justify-center rounded-r28 bg-deep p-5" aria-busy="true">
+        <Spinner tone="deep" label="날씨 불러오는 중…" />
       </div>
     );
   }

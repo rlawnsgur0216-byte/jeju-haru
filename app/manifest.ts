@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "제주 하루",
-    short_name: "제주 하루",
+    name: "제주 ᄒᆞ루",
+    short_name: "제주 ᄒᆞ루",
     description: "오늘의 제주 — 날씨·바람, 쓰레기 배출, 오일장",
     start_url: "/",
     scope: "/",

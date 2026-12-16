@@ -5,7 +5,7 @@ import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, 
 import { wasteForDate, type Region } from "@/lib/waste";
 import { marketsOn, daysLabel } from "@/lib/markets";
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
-import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, PageHeader, PrevNext, Skeleton } from "../ui";
+import { Card, Chip, DemoChip, ErrorState, IconTile, Notice, PageHeader, PrevNext, Skeleton, Spinner } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useWeather } from "../hooks";
@@ -55,6 +55,7 @@ export function WeekScreen() {
         }
       />
 
+      {weather.status === "loading" && <div className="mb-3"><Spinner label="날씨 불러오는 중…" /></div>}
       {weather.status === "stale" && <div className="mb-3"><Notice>{weather.error}</Notice></div>}
       {weather.data?.mode === "demo" && (
         <p className="mb-2 flex items-center gap-2 text-caption text-ink-secondary">

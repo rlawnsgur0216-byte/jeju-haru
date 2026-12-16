@@ -92,6 +92,18 @@ export function PageHeader({ eyebrow, title, right }: { eyebrow: ReactNode; titl
   );
 }
 
+/** 돌아가는 동그라미 + 안내 글. tone="deep"은 어두운 카드 위에서 써요. */
+export function Spinner({ label, tone = "light" }: { label: string; tone?: "light" | "deep" }) {
+  const ring = tone === "deep" ? "border-on-deep/25 border-t-on-deep" : "border-line border-t-sea";
+  const text = tone === "deep" ? "text-on-deep-muted" : "text-ink-secondary";
+  return (
+    <div role="status" className="flex flex-col items-center justify-center gap-3">
+      <span className={`h-9 w-9 animate-spin rounded-full border-[3px] ${ring}`} aria-hidden />
+      <span className={`text-caption ${text}`}>{label}</span>
+    </div>
+  );
+}
+
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`skeleton rounded-r12 ${className}`} aria-hidden />;
 }

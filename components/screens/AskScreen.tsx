@@ -156,7 +156,7 @@ export function AskScreen() {
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-1.5">
-            제주 하루 Agent {mode === "demo" && <DemoChip />}
+            제주 ᄒᆞ루 Agent {mode === "demo" && <DemoChip />}
           </span>
         }
         title="물어보기"
