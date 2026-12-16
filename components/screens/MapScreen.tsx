@@ -4,7 +4,7 @@
 // 파일·localStorage·서버 어디에도 저장하거나 캐시하지 않는다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Info, LocateFixed, MapPin, Navigation, Trash2, Recycle } from "lucide-react";
+import { ChevronDown, ChevronUp, Info, LocateFixed, MapPin, Navigation, Trash2, Recycle } from "lucide-react";
 import { kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
@@ -71,6 +71,17 @@ export function MapScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // 아래 시트 접기: 접으면 손잡이와 제목만 남기고 아래로 내려 지도를 넓게 본다.
+  const [collapsed, setCollapsed] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [bodyH, setBodyH] = useState(0);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBodyH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const today = kst().ymd;
   const waste = wasteForDate(disposalNow().date);
@@ -217,14 +228,34 @@ export function MapScreen() {
       {/* 아래 시트 */}
       <section
         aria-labelledby="sheet-title"
-        className="absolute inset-x-0 bottom-0 z-10 rounded-t-r28 bg-bg-raised px-4 pt-2 shadow-float"
-        style={{ paddingBottom: "calc(84px + env(safe-area-inset-bottom) + 12px)" }}
+        className="absolute inset-x-0 bottom-0 z-10 rounded-t-r28 bg-bg-raised px-4 shadow-float transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={{
+          paddingBottom: "calc(84px + env(safe-area-inset-bottom) + 12px)",
+          transform: collapsed ? `translateY(${bodyH}px)` : undefined,
+        }}
       >
-        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line" aria-hidden />
-        <div className="flex items-center justify-between px-1">
-          <h2 id="sheet-title" className="text-heading">가까운 클린하우스</h2>
-          {spots && <Chip tone="sea">{spots.length}곳</Chip>}
+        {/* 손잡이: 터치로 접고 펴기(키보드·화면 읽기는 오른쪽 화살표 버튼) */}
+        <div onClick={() => setCollapsed((v) => !v)} aria-hidden className="flex h-11 w-full cursor-pointer items-center justify-center">
+          <span className="h-1 w-10 rounded-full bg-line" />
         </div>
+        <div className="-mt-1 flex items-center justify-between gap-2 px-1">
+          <h2 id="sheet-title" className="text-heading">가까운 클린하우스</h2>
+          <span className="flex items-center gap-1">
+            {spots && <Chip tone="sea">{spots.length}곳</Chip>}
+            <button
+              type="button"
+              onClick={() => setCollapsed((v) => !v)}
+              aria-expanded={!collapsed}
+              aria-controls="sheet-body"
+              aria-label={collapsed ? "클린하우스 목록 펼치기" : "클린하우스 목록 접기"}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-secondary"
+            >
+              {collapsed ? <ChevronUp size={20} strokeWidth={1.75} aria-hidden /> : <ChevronDown size={20} strokeWidth={1.75} aria-hidden />}
+            </button>
+          </span>
+        </div>
+
+        <div id="sheet-body" ref={bodyRef} inert={collapsed} aria-hidden={collapsed || undefined}>
 
         {!KAKAO_KEY ? (
           <div className="py-4 text-center">
@@ -290,6 +321,7 @@ export function MapScreen() {
         <p className="mt-2 flex items-center justify-center gap-1 text-label text-ink-secondary">
           <Info size={14} strokeWidth={1.75} aria-hidden /> 위치는 카카오 지도 검색 결과이며 저장하지 않아요
         </p>
+        </div>
         <span className="sr-only">기준 날짜 {today}</span>
       </section>
     </main>
