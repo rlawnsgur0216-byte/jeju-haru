@@ -83,7 +83,6 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
           <p className="flex items-center gap-2 text-label text-on-deep-muted">
             지금 · {formatClock(updated.hour, updated.minute)}
             {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
-            <RefreshButton tone="deep" label="날씨" busy={refreshing} onClick={onRefresh} className="-my-3 -ml-2" />
           </p>
           <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
             {temp ?? "–"}°
@@ -105,11 +104,14 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
         <p className="flex items-center gap-1.5 text-label text-on-deep-muted">
           <Sparkles size={14} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘의 한 줄
         </p>
-        {line.windAlert === "warn" && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-citrus px-2.5 py-1 text-label text-on-brand">
-            <Wind size={14} strokeWidth={1.75} aria-hidden /> 강풍 주의
-          </span>
-        )}
+        <span className="-my-3 flex items-center gap-1">
+          {line.windAlert === "warn" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-citrus px-2.5 py-1 text-label text-on-brand">
+              <Wind size={14} strokeWidth={1.75} aria-hidden /> 강풍 주의
+            </span>
+          )}
+          <RefreshButton tone="deep" label="날씨" busy={refreshing} onClick={onRefresh} className="-mr-2" />
+        </span>
       </div>
       <p className="mt-1 text-body font-medium text-on-deep">{line.text}</p>
       <WindFeelLine wind={w.now.wind} />
