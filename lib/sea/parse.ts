@@ -24,7 +24,8 @@ export function itemsOf(json: any): any[] {
   }
   const root = json?.response ?? json;
   const code = String(root?.header?.resultCode ?? "");
-  if (code && code !== "00" && code !== "0") {
+  // 성공 코드: 기상청 등은 "00", 해양교통안전공단 여객선 API는 "200"(2026-12-17 실제 응답으로 확인)
+  if (code && !["00", "0", "000", "200"].includes(code)) {
     if (code === "03") return []; // NODATA
     throw new ApiError(`result ${code} ${root?.header?.resultMsg ?? ""}`.trim(), code === "30" || code === "20", code);
   }

@@ -19,6 +19,8 @@ describe("공공데이터 응답 꺼내기", () => {
       expect((e as ApiError).notApproved).toBe(true);
     }
     expect(() => itemsOf({ response: { header: { resultCode: "22", resultMsg: "LIMITED" } } })).toThrow(ApiError);
+    // 여객선 API는 성공 코드가 "200"
+    expect(itemsOf({ header: { resultCode: "200", resultMsg: "OK" }, body: { items: { item: [{ a: 1 }] } } })).toEqual([{ a: 1 }]);
   });
   it("시각 모양 맞추기", () => {
     expect(normTime("202612161030")).toBe("2026-12-16 10:30");
