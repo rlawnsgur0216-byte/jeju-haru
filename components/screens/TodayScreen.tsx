@@ -12,6 +12,7 @@ import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
 import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
+import { OutingToday } from "../OutingToday";
 
 export function TodayScreen() {
   const now = useNow();
@@ -34,6 +35,7 @@ export function TodayScreen() {
       {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
       {now ? <MarketCard now={now} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
       <SeaCard sea={sea} onRetry={sea.retry} />
+      <OutingToday place={place} weather={weather} sea={sea} now={now} />
     </main>
   );
 }

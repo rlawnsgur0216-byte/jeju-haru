@@ -4,7 +4,7 @@ import { useState } from "react";
 // 배출 요일·오일장·날짜별 상세는 오늘 화면·장터 달력과 겹쳐서 여기서는 보여 주지 않는다(docs/DECISIONS.md).
 import type { ReactNode } from "react";
 import { AlertTriangle, CloudSun, Mountain, Waves, Wind } from "lucide-react";
-import { pickOuting } from "@/lib/outing";
+import { indoorTip, pickOuting } from "@/lib/outing";
 import { tideTrend } from "@/lib/sea/trend";
 import type { SeaPayload } from "@/lib/sea/types";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
@@ -137,12 +137,15 @@ function windTone(w: number | null | undefined) {
 const dayName = (d: string) => `${formatMonthDay(d)}(${WEEKDAYS[dayOfWeek(d)]})`;
 
 /** 날짜(왼쪽 고정 폭) | 짧은 설명 */
-function DayLine({ date, detail, risk }: { date: string; detail: string; risk?: boolean }) {
+function DayLine({ date, detail, tip }: { date: string; detail: string; tip?: string }) {
   return (
-    <p className="flex items-baseline gap-3">
-      <span className={`w-[96px] shrink-0 text-body font-semibold ${risk ? "text-risk" : ""}`}>{dayName(date)}</span>
-      <span className="font-num text-caption text-ink-secondary">{detail}</span>
-    </p>
+    <div className="flex items-baseline gap-3">
+      <span className="w-[96px] shrink-0 text-body font-semibold">{dayName(date)}</span>
+      <span className="min-w-0">
+        <span className="block font-num text-caption text-ink-secondary">{detail}</span>
+        {tip && <span className="block text-caption text-sea">→ {tip}</span>}
+      </span>
+    </div>
   );
 }
 
@@ -161,8 +164,8 @@ function SectionTitle({ id, icon: I, children, right }: { id: string; icon: type
 function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; failed: boolean; demo: boolean; days: DaySummary[]; today: string }) {
   if (failed) return null;
   if (loading) return <LoadingBlock label="나들이 좋은 날 계산 중…" className="mt-5 h-[132px] rounded-r20" />;
-  const { best, avoid, rated } = pickOuting(days, today);
-  const noWind = [best, ...avoid].some((d) => d?.noWind);
+  const { best, indoor, rated } = pickOuting(days, today);
+  const noWind = [best, ...indoor].some((d) => d?.noWind);
   return (
     <Card className="mt-5 px-5 py-4" aria-labelledby="outing-title">
       <SectionTitle id="outing-title" icon={Mountain} right={demo ? <DemoChip /> : undefined}>
@@ -177,16 +180,16 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
             {best ? (
               <DayLine date={best.date} detail={best.reasons.join(" · ")} />
             ) : (
-              <p className="mt-0.5 text-body">맑고 바람 약한 날이 없어요. 실내 일정을 생각해 보세요.</p>
+              <p className="mt-0.5 text-body">이번 주는 비나 바람이 있는 날이 많아요. 아래 날처럼 실내 일정을 추천해요.</p>
             )}
           </div>
-          {avoid.length > 0 && (
+          {indoor.length > 0 && (
             <div className="mt-3">
-              <p className="text-label text-ink-secondary">피하면 좋은 날</p>
-              <ul className="mt-0.5 space-y-1">
-                {avoid.map((a) => (
+              <p className="text-label text-ink-secondary">실내 추천 날</p>
+              <ul className="mt-0.5 space-y-1.5">
+                {indoor.map((a) => (
                   <li key={a.date}>
-                    <DayLine date={a.date} detail={a.reasons.join(" · ")} risk />
+                    <DayLine date={a.date} detail={a.reasons.join(" · ")} tip={indoorTip(a.indoorWhy)} />
                   </li>
                 ))}
               </ul>

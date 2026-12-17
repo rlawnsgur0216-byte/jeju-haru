@@ -1,0 +1,222 @@
+"use client";
+// 오늘 가기 좋은 곳: 오늘 날씨·바람·특보로 야외/실내를 추천하고, 고른 동네 근처 장소를 카카오에서 그때그때 찾아 보여 준다.
+// 카카오 응답(장소 이름·주소·좌표·ID)은 이 화면의 메모리에만 두고 저장·캐시하지 않는다. 내 위치(GPS)는 쓰지 않고 고른 동네 기준.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useEffect, useMemo, useState } from "react";
+import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Trees } from "lucide-react";
+import { kst } from "@/lib/date";
+import { planToday, type PlanMode } from "@/lib/outing";
+import type { Place } from "@/lib/locations";
+import type { WeatherPayload } from "@/lib/weather/types";
+import type { SeaPayload } from "@/lib/sea/types";
+import { Card, Chip, DemoChip, LoadingBlock, SpinRing } from "./ui";
+import { KAKAO_KEY, loadKakao } from "./kakao/loadKakao";
+
+interface Group {
+  key: string;
+  label: string;
+  icon: typeof Mountain;
+  /** 카카오 카테고리 코드(AT4 관광명소, CE7 카페, CT1 문화시설). 없으면 query로 키워드 검색 */
+  code?: string;
+  query?: string;
+  radius: number;
+  /** category_name으로 거르기. 거른 결과가 없으면 거르기 전 목록을 쓴다(keepAll이 아니면 빈 목록) */
+  filter?: RegExp;
+  keepAll?: boolean;
+}
+
+const GROUPS: Record<PlanMode, Group[]> = {
+  outdoor: [
+    { key: "oreum", label: "오름", icon: Mountain, query: "오름", radius: 15000, filter: /오름/ },
+    { key: "sight", label: "관광명소", icon: Trees, code: "AT4", radius: 10000 },
+  ],
+  indoor: [
+    { key: "cafe", label: "카페", icon: Coffee, code: "CE7", radius: 3000 },
+    { key: "museum", label: "박물관·전시", icon: Landmark, code: "CT1", radius: 15000, filter: /박물관|미술관|전시|기념관|과학관|갤러리|아쿠아리움/, keepAll: true },
+  ],
+};
+
+interface Spot {
+  id: string;
+  name: string;
+  kind: string;
+  distance: number | null;
+  url: string;
+}
+
+type Search = { kind: "idle" } | { kind: "loading" } | { kind: "error" } | { kind: "ok"; spots: Spot[] };
+
+function km(m: number | null) {
+  if (m == null) return "";
+  return m < 1000 ? `${m}m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)}km`;
+}
+
+function useNearby(place: Place, group: Group): Search & { retry: () => void } {
+  const [state, setState] = useState<Search>({ kind: "idle" });
+  const [nonce, setNonce] = useState(0);
+  useEffect(() => {
+    if (!KAKAO_KEY) return;
+    let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 검색 시작 표시
+    setState({ kind: "loading" });
+    loadKakao()
+      .then((kakao) => {
+        const places = new kakao.maps.services.Places();
+        const opts = { location: new kakao.maps.LatLng(place.lat, place.lng), radius: group.radius, sort: kakao.maps.services.SortBy.DISTANCE };
+        const done = (data: any[], status: string) => {
+          if (!alive) return;
+          if (status === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
+          const all: any[] = status === kakao.maps.services.Status.OK ? data : [];
+          const hit = group.filter ? all.filter((d) => group.filter!.test(d.category_name ?? "")) : all;
+          const list = hit.length || !group.keepAll ? hit : all;
+          setState({
+            kind: "ok",
+            spots: list.slice(0, 5).map((d) => ({
+              id: String(d.id),
+              name: d.place_name,
+              kind: String(d.category_name ?? "").split(" > ").at(-1) ?? "",
+              distance: d.distance ? Number(d.distance) : null,
+              url: d.place_url || `https://map.kakao.com/link/search/${encodeURIComponent(d.place_name)}`,
+            })),
+          });
+        };
+        if (group.code) places.categorySearch(group.code, done, opts);
+        else places.keywordSearch(group.query, done, opts);
+      })
+      .catch(() => alive && setState({ kind: "error" }));
+    return () => {
+      alive = false;
+    };
+  }, [place.id, place.lat, place.lng, group, nonce]);
+  return { ...state, retry: () => setNonce((n) => n + 1) };
+}
+
+export function OutingToday({
+  place,
+  weather,
+  sea,
+  now,
+}: {
+  place: Place;
+  weather: { status: string; data: WeatherPayload | null };
+  sea: { data: SeaPayload | null };
+  now: Date | null;
+}) {
+  const [picked, setPicked] = useState<PlanMode | null>(null);
+  const [groupIdx, setGroupIdx] = useState(0);
+
+  const plan = useMemo(() => {
+    const w = weather.data;
+    if (!w || !now) return null;
+    const today = kst(now).ymd;
+    const d = w.daily.find((x) => x.date === today) ?? w.daily[0];
+    const winds = w.hourly.map((h) => h.wind).filter((x): x is number => x != null);
+    const windMax = winds.length ? Math.max(...winds) : (d?.windMax ?? null);
+    const warnings = sea.data?.warnings?.data?.items ?? [];
+    return planToday({ cond: d?.cond ?? w.now.cond, nowCond: w.now.cond, pop: d?.pop ?? null, windMax, warnings });
+  }, [weather.data, sea.data, now]);
+
+  const mode: PlanMode = picked ?? plan?.mode ?? "outdoor";
+  const groups = GROUPS[mode];
+  const group = groups[Math.min(groupIdx, groups.length - 1)];
+  const search = useNearby(place, group);
+
+  if (weather.status === "loading") return <LoadingBlock label="오늘 가기 좋은 곳 고르는 중…" className="h-[148px] rounded-r20" />;
+
+  const pickMode = (m: PlanMode) => {
+    setPicked(m);
+    setGroupIdx(0);
+  };
+
+  return (
+    <Card className="px-4 py-4" aria-labelledby="outing-today-title">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="outing-today-title" className="flex items-center gap-2 text-heading">
+          <MapPin size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 가기 좋은 곳
+        </h2>
+        {plan && <Chip tone={plan.mode === "outdoor" ? "ok" : "sea"}>{plan.title}</Chip>}
+      </div>
+
+      {plan ? (
+        <div className="mt-2">
+          <p className="text-body">{plan.tip}</p>
+          <p className="mt-0.5 font-num text-caption text-ink-secondary">
+            {plan.reason} · 기상청
+            {weather.data?.mode === "demo" && <span className="ml-1 align-middle"><DemoChip /></span>}
+          </p>
+          {plan.seaNote && <p className="mt-1 text-caption text-warn">{plan.seaNote}</p>}
+        </div>
+      ) : (
+        <p className="mt-2 text-caption text-ink-secondary">날씨를 받지 못해 오늘 추천은 정하지 못했어요. 가고 싶은 쪽을 골라 보세요.</p>
+      )}
+
+      <div className="mt-3 flex gap-2" role="group" aria-label="야외 또는 실내">
+        {(["outdoor", "indoor"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            onClick={() => pickMode(m)}
+            className={`h-11 flex-1 rounded-full text-body font-medium ${mode === m ? "bg-deep text-on-deep" : "border border-line bg-bg-raised text-ink-primary"}`}
+          >
+            {m === "outdoor" ? "야외" : "실내"}
+            {plan?.mode === m && <span className="ml-1 text-caption opacity-80">추천</span>}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-2" role="group" aria-label="장소 종류">
+        {groups.map((g, i) => {
+          const I = g.icon;
+          const on = g.key === group.key;
+          return (
+            <button
+              key={g.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setGroupIdx(i)}
+              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-caption font-medium ${on ? "bg-sea-soft text-sea" : "bg-bg-sunken text-ink-secondary"}`}
+            >
+              <I size={16} strokeWidth={1.75} aria-hidden /> {g.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2">
+        {!KAKAO_KEY ? (
+          <p className="py-2 text-caption text-ink-secondary">근처 장소 목록은 지도 준비가 끝나면 보여 드려요.</p>
+        ) : search.kind === "loading" || search.kind === "idle" ? (
+          <p role="status" className="flex items-center gap-2 py-3 text-caption text-ink-secondary">
+            <SpinRing size={16} /> {place.name} 근처 {group.label} 찾는 중…
+          </p>
+        ) : search.kind === "error" ? (
+          <div className="py-2">
+            <p role="alert" className="text-caption text-ink-secondary">장소를 불러오지 못했어요.</p>
+            <button type="button" onClick={search.retry} className="inline-flex min-h-11 items-center text-caption font-medium text-sea">
+              다시 시도
+            </button>
+          </div>
+        ) : search.spots.length === 0 ? (
+          <p className="py-2 text-caption text-ink-secondary">{place.name} 근처 {km(group.radius)} 안에서 {group.label}을(를) 찾지 못했어요.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {search.spots.map((s) => (
+              <li key={s.id}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-body font-medium">{s.name}</span>
+                    <span className="block truncate text-caption text-ink-secondary">{s.kind}</span>
+                  </span>
+                  <span className="shrink-0 font-num text-caption text-ink-secondary">{km(s.distance)}</span>
+                  <ExternalLink size={16} strokeWidth={1.75} className="shrink-0 text-ink-tertiary" aria-hidden />
+                  <span className="sr-only">카카오맵에서 열기(새 창)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). 날씨 판단은 앱 기준 참고예요.</p>
+    </Card>
+  );
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickOuting, rateDay } from "@/lib/outing";
+import { indoorTip, pickOuting, planToday, rateDay } from "@/lib/outing";
 import { tideTrend } from "@/lib/sea/trend";
 import { parsePreliminary } from "@/lib/sea/parse";
 import type { DaySummary } from "@/lib/weather/types";
@@ -7,7 +7,7 @@ import type { DaySummary } from "@/lib/weather/types";
 const day = (date: string, cond: DaySummary["cond"], pop: number | null, windMax: number | null, source: DaySummary["source"] = "short"): DaySummary => ({ date, cond, tmax: 12, tmin: 6, windMax, pop, source });
 
 describe("나들이 좋은 날", () => {
-  it("맑고 바람 약한 날이 가장 좋고, 비·강풍 날은 피할 날", () => {
+  it("맑고 바람 약한 날이 가장 좋고, 비·강풍 날은 실내 추천 날", () => {
     const r = pickOuting(
       [
         day("2026-12-16", "rain", 60, 9),
@@ -19,7 +19,7 @@ describe("나들이 좋은 날", () => {
       "2026-12-16",
     );
     expect(r.best?.date).toBe("2026-12-18");
-    expect(r.avoid.map((a) => a.date)).toEqual(["2026-12-16", "2026-12-19"]);
+    expect(r.indoor.map((a) => a.date)).toEqual(["2026-12-16", "2026-12-19"]);
     expect(r.best?.reasons).toEqual(["맑음", "강수 10%", "바람 6m/s"]);
   });
   it("지난 날짜와 자료 없는 날은 빼고, 모두 나쁘면 best 없음", () => {
@@ -27,8 +27,11 @@ describe("나들이 좋은 날", () => {
     expect(r.best).toBeNull();
     expect(r.rated).toBe(1);
   });
-  it("강풍주의보 기준 바람은 맑아도 피할 날", () => {
-    expect(rateDay(day("2026-12-18", "clear", 0, 15))!.avoid).toBe(true);
+  it("강풍주의보 기준 바람은 맑아도 실내 추천(까닭: 바람)", () => {
+    const r = rateDay(day("2026-12-18", "clear", 0, 15))!;
+    expect(r.indoor).toBe(true);
+    expect(r.indoorWhy).toBe("wind");
+    expect(rateDay(day("2026-12-18", "rain", 80, 15))!.indoorWhy).toBe("wet");
   });
 });
 
@@ -69,6 +72,38 @@ describe("나들이: 실제 예보 모양(2026-12-16 노형동)", () => {
       "2026-12-16",
     );
     expect(r.best?.date).toBe("2026-12-18");
-    expect(r.avoid.map((a) => a.date)).toEqual(["2026-12-16", "2026-12-17", "2026-12-19", "2026-12-20"]);
+    expect(r.indoor.map((a) => a.date)).toEqual(["2026-12-16", "2026-12-17", "2026-12-19", "2026-12-20"]);
+  });
+});
+
+describe("오늘 가기 좋은 곳", () => {
+  const W = (name: string, kind: string) => ({ name, kind });
+  it("맑고 바람 약하면 야외 추천", () => {
+    const p = planToday({ cond: "clear", pop: 10, windMax: 4.6, warnings: [] });
+    expect(p.mode).toBe("outdoor");
+    expect(p.reason).toBe("맑음 · 강수 10% · 바람 5m/s");
+    expect(p.seaNote).toBeNull();
+  });
+  it("바람 7m/s 이상이면 야외지만 낮은 오름·숲길", () => {
+    expect(planToday({ cond: "clear", pop: 0, windMax: 8, warnings: [] }).tip).toContain("낮은 오름");
+  });
+  it("비 소식이면 피하라는 대신 실내 추천", () => {
+    const p = planToday({ cond: "cloudy", nowCond: "rain", pop: 60, windMax: 6, warnings: [] });
+    expect(p.mode).toBe("indoor");
+    expect(p.tip).toContain("실내");
+    expect(p.reason.startsWith("비")).toBe(true);
+  });
+  it("바람 10m/s 이상이면 실내 추천", () => {
+    expect(planToday({ cond: "clear", pop: 0, windMax: 11, warnings: [] }).mode).toBe("indoor");
+  });
+  it("호우·강풍 특보는 실내, 풍랑특보는 섬 배편만 주의", () => {
+    expect(planToday({ cond: "clear", pop: 0, windMax: 5, warnings: [W("강풍주의보", "강풍")] }).reason).toBe("강풍주의보 발효 중");
+    const sea = planToday({ cond: "clear", pop: 0, windMax: 5, warnings: [W("풍랑주의보", "풍랑")] });
+    expect(sea.mode).toBe("outdoor");
+    expect(sea.seaNote).toContain("섬 배편");
+  });
+  it("실내 추천 날 제안: 비와 바람이 다르다", () => {
+    expect(indoorTip("wet")).toContain("실내 일정");
+    expect(indoorTip("wind")).toContain("오름·해안 대신");
   });
 });
