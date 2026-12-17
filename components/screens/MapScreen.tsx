@@ -11,6 +11,7 @@ import { usePlace } from "../PlaceProvider";
 import { Chip, IconTile, LoadingBlock, Notice, RefreshButton, SpinRing } from "../ui";
 import { PlacePicker } from "../PlacePicker";
 import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
+import { dedupeSpotsByPlace, shortAddr } from "@/lib/spots";
 
 const RADIUS = 500;
 // 500m 안에 카카오 지도 등록 클린하우스가 없으면 차례로 넓혀 찾는다(카카오 데이터가 빈 동네 대비)
@@ -24,7 +25,10 @@ interface Spot {
   lng: number;
   distance: number; // m
   kind: "cleanhouse" | "center";
+  /** 이름이 같은 곳(노형동재활용도움센터가 여러 곳)을 구분하는 짧은 주소. 카카오 응답을 그때그때 보여 주기만 하고 저장하지 않는다 */
+  addr: string;
 }
+
 
 type GeoState = "idle" | "asking" | "granted" | "denied";
 
@@ -111,7 +115,7 @@ export function MapScreen() {
               (data: any[], status: string) => {
                 if (status !== kakao.maps.services.Status.OK) return resolve([]);
                 resolve(
-                  data.map((d) => ({ id: d.id, name: d.place_name, lat: Number(d.y), lng: Number(d.x), distance: Number(d.distance), kind })),
+                  data.map((d) => ({ id: d.id, name: d.place_name, lat: Number(d.y), lng: Number(d.x), distance: Number(d.distance), kind, addr: shortAddr(d.road_address_name, d.address_name) })),
                 );
               },
               { location: pos, radius: r, sort: kakao.maps.services.SortBy.DISTANCE },
@@ -119,7 +123,7 @@ export function MapScreen() {
           );
         const findAt = async (r: number): Promise<Spot[]> => {
           const [a, b] = await Promise.all([search("클린하우스", "cleanhouse", r), search("재활용도움센터", "center", r)]);
-          return [...a, ...b].filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i).sort((x, y) => x.distance - y.distance);
+          return dedupeSpotsByPlace([...a, ...b].sort((x, y) => x.distance - y.distance));
         };
         return (async () => {
           let merged: Spot[] = [];
@@ -298,6 +302,7 @@ export function MapScreen() {
                     <IconTile icon={s.kind === "center" ? Recycle : Trash2} size={40} tone={on ? "deep" : "sunken"} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body font-medium">{s.name}</span>
+                      {s.addr && <span className="block truncate text-caption text-ink-primary">{s.addr}</span>}
                       <span className="block truncate text-caption text-ink-secondary">
                         도보 {walk(s.distance)}분 · {s.kind === "center" ? "요일과 상관없이 배출 가능(운영 시간 확인)" : todayLine}
                       </span>

@@ -23,11 +23,24 @@ interface Group {
   /** category_name으로 거르기. 거른 결과가 없으면 거르기 전 목록을 쓴다(keepAll이 아니면 빈 목록) */
   filter?: RegExp;
   keepAll?: boolean;
+  /** 키워드 검색을 이 카테고리 안으로 좁힌다. "오름"만 치면 도심에서는 오름약국·오름치과가 먼저 나와 진짜 오름이 밀려난다 */
+  within?: string;
+  /** 결과가 없으면 대신 찾을 카테고리(AT4 관광명소)와 안내 문구 */
+  fallback?: { code: string; radius: number; note: string };
 }
 
 const GROUPS: Record<PlanMode, Group[]> = {
   outdoor: [
-    { key: "oreum", label: "오름", icon: Mountain, query: "오름", radius: 15000, filter: /오름/ },
+    {
+      key: "oreum",
+      label: "오름",
+      icon: Mountain,
+      query: "오름",
+      within: "AT4",
+      radius: 15000,
+      filter: /오름/,
+      fallback: { code: "AT4", radius: 10000, note: "근처에서 오름을 찾지 못해 관광명소(산책로·공원 포함)를 대신 보여 드려요." },
+    },
     { key: "sight", label: "관광명소", icon: Trees, code: "AT4", radius: 10000 },
   ],
   indoor: [
@@ -44,7 +57,10 @@ interface Spot {
   url: string;
 }
 
-type Search = { kind: "idle" } | { kind: "loading" } | { kind: "error" } | { kind: "ok"; spots: Spot[] };
+type Search = { kind: "idle" } | { kind: "loading" } | { kind: "error" } | { kind: "ok"; spots: Spot[]; note?: string };
+
+/** 문 닫은 곳("남짓은오름 (폐쇄)")은 빼고 보여 준다 */
+const CLOSED = /\(폐쇄\)|폐업/;
 
 function km(m: number | null) {
   if (m == null) return "";
@@ -79,15 +95,12 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
     loadKakao()
       .then((kakao) => {
         const places = new kakao.maps.services.Places();
-        const opts = { location: new kakao.maps.LatLng(place.lat, place.lng), radius: group.radius, sort: kakao.maps.services.SortBy.DISTANCE };
-        const done = (data: any[], status: string) => {
-          if (!alive) return;
-          if (status === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
-          const all: any[] = status === kakao.maps.services.Status.OK ? data : [];
-          const hit = group.filter ? all.filter((d) => group.filter!.test(d.category_name ?? "")) : all;
-          const list = dedupeSpots(hit.length || !group.keepAll ? hit : all);
+        const location = new kakao.maps.LatLng(place.lat, place.lng);
+        const opts = { location, radius: group.radius, sort: kakao.maps.services.SortBy.DISTANCE, ...(group.within ? { category_group_code: group.within } : {}) };
+        const show = (list: any[], note?: string) =>
           setState({
             kind: "ok",
+            note,
             spots: list.slice(0, 5).map((d) => ({
               id: String(d.id),
               name: d.place_name,
@@ -96,6 +109,25 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
               url: d.place_url || `https://map.kakao.com/link/search/${encodeURIComponent(d.place_name)}`,
             })),
           });
+        const done = (data: any[], status: string) => {
+          if (!alive) return;
+          if (status === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
+          const all: any[] = (status === kakao.maps.services.Status.OK ? data : []).filter((d) => !CLOSED.test(d.place_name ?? ""));
+          const hit = group.filter ? all.filter((d) => group.filter!.test(d.category_name ?? "")) : all;
+          const list = dedupeSpots(hit.length || !group.keepAll ? hit : all);
+          if (list.length || !group.fallback) return show(list);
+          // 오름이 없으면 관광명소로 대신 찾는다
+          const fb = group.fallback;
+          places.categorySearch(
+            fb.code,
+            (d2: any[], s2: string) => {
+              if (!alive) return;
+              if (s2 === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
+              const l2 = dedupeSpots((s2 === kakao.maps.services.Status.OK ? d2 : []).filter((d) => !CLOSED.test(d.place_name ?? "")));
+              show(l2, l2.length ? fb.note : undefined);
+            },
+            { location, radius: fb.radius, sort: kakao.maps.services.SortBy.DISTANCE },
+          );
         };
         if (group.code) places.categorySearch(group.code, done, opts);
         else places.keywordSearch(group.query, done, opts);
@@ -217,6 +249,8 @@ export function OutingToday({
         ) : search.spots.length === 0 ? (
           <p className="py-2 text-caption text-ink-secondary">{place.name} 근처 {km(group.radius)} 안에서 {group.label}을(를) 찾지 못했어요.</p>
         ) : (
+          <>
+          {search.note && <p className="pt-1 text-caption text-ink-secondary">{search.note}</p>}
           <ul className="divide-y divide-line">
             {search.spots.map((s) => (
               <li key={s.id}>
@@ -232,6 +266,7 @@ export function OutingToday({
               </li>
             ))}
           </ul>
+          </>
         )}
       </div>
       <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). 날씨 판단은 앱 기준 참고예요.</p>

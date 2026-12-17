@@ -150,6 +150,8 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
   // 풍랑·태풍 특보가 있으면 배편 자료가 없어도 통제 가능성을 먼저 알린다
   const seaWarn = (sea.data.warnings.data?.items ?? []).find((w) => w.kind === "풍랑" || w.kind === "태풍");
   const noFerry = seaWarn ? `${seaWarn.name} 중이라 통제될 수 있어요 · 운항 정보 연결 안 됨` : "운항 정보를 지금 받을 수 없어요";
+  // 배편 자료를 못 받았을 때는 펼치지 않아도 터미널 문의처가 바로 보이게 한다
+  const showContacts = islands.length === 0;
   const ferryLine = islands.map((i) => `${i.name} ${FERRY_LABEL[i.summary]}${i.summary !== "ok" && i.reason ? `(${i.reason})` : ""}`).join(" · ");
   return (
     <Card className="px-2 pt-4 pb-2" aria-labelledby="sea-title">
@@ -180,6 +182,22 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
         </span>
         <ChevronDown size={20} strokeWidth={1.75} className={`shrink-0 text-ink-secondary transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
+      {showContacts && !open && (
+        <div className="mx-2 mb-1 flex flex-wrap gap-x-3 px-1">
+          {[...new Set(Object.values(TERMINAL))].map((t) => (
+            <a
+              key={t}
+              href={`https://map.kakao.com/link/search/${encodeURIComponent(t)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 text-caption font-medium text-sea"
+            >
+              {t.replace(" 여객선터미널", "").replace(" 종합여객터미널", "").replace(" 연안여객터미널", "")} 문의 <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+              <span className="sr-only">({t} 전화·위치, 카카오맵 새 창)</span>
+            </a>
+          ))}
+        </div>
+      )}
       {open && (
         <div id="ferry-detail" className="mx-2 mb-2 rounded-r16 bg-bg-base px-3 py-2.5">
           {ferry.status === "error" && (
