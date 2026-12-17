@@ -5,6 +5,7 @@ import { TabBar } from "./TabBar";
 import { PlaceProvider } from "./PlaceProvider";
 import { useOnline } from "./hooks";
 import { Splash } from "./Splash";
+import { useTrackMoves } from "./BackLink";
 
 function OfflineBar() {
   const online = useOnline();
@@ -40,6 +41,7 @@ function DesktopIntro() {
 }
 
 export function AppFrame({ children }: { children: ReactNode }) {
+  useTrackMoves();
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
