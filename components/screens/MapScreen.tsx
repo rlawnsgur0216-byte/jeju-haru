@@ -10,6 +10,7 @@ import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
 import { Chip, IconTile, LoadingBlock, Notice, RefreshButton, SpinRing } from "../ui";
 import { PlacePicker } from "../PlacePicker";
+import { useNow } from "../hooks";
 import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
 import { dedupeSpotsByPlace, shortAddr } from "@/lib/spots";
 
@@ -67,10 +68,12 @@ export function MapScreen() {
     return () => ro.disconnect();
   }, []);
 
-  const today = kst().ymd;
-  const waste = wasteForDate(disposalNow().date);
-  const okVarying = waste.allowed.filter((i) => waste.rule?.schedule[i.id] !== "daily").map((i) => i.chip);
-  const todayLine = okVarying.length ? `오늘 ${[...new Set(okVarying)].join("·")} 가능` : "오늘은 매일 품목만";
+  // 날짜는 화면이 열린 뒤 휴대폰 시각으로만 계산한다(서버가 만든 HTML의 날짜와 어긋나 화면이 다시 그려지는 것 방지).
+  const now = useNow();
+  const today = now ? kst(now).ymd : null;
+  const waste = now ? wasteForDate(disposalNow(now).date) : null;
+  const okVarying = waste ? waste.allowed.filter((i) => waste.rule?.schedule[i.id] !== "daily").map((i) => i.chip) : [];
+  const todayLine = !waste ? "" : okVarying.length ? `오늘 ${[...new Set(okVarying)].join("·")} 가능` : "오늘은 매일 품목만";
 
   // 기준 위치: 위치 동의 전에는 고른 동네 대표 지점
   useEffect(() => {
@@ -333,7 +336,7 @@ export function MapScreen() {
           <Info size={14} strokeWidth={1.75} aria-hidden /> 위치는 카카오 지도 검색 결과이며 저장하지 않아요
         </p>
         </div>
-        <span className="sr-only">기준 날짜 {today}</span>
+        {today && <span className="sr-only">기준 날짜 {today}</span>}
       </section>
     </main>
   );
