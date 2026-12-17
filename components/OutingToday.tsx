@@ -9,7 +9,7 @@ import { planToday, type PlanMode } from "@/lib/outing";
 import type { Place } from "@/lib/locations";
 import type { WeatherPayload } from "@/lib/weather/types";
 import type { SeaPayload } from "@/lib/sea/types";
-import { Card, Chip, DemoChip, LoadingBlock, SpinRing } from "./ui";
+import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing } from "./ui";
 import { KAKAO_KEY, loadKakao } from "./kakao/loadKakao";
 
 interface Group {
@@ -134,7 +134,10 @@ export function OutingToday({
         <h2 id="outing-today-title" className="flex items-center gap-2 text-heading">
           <MapPin size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 가기 좋은 곳
         </h2>
-        {plan && <Chip tone={plan.mode === "outdoor" ? "ok" : "sea"}>{plan.title}</Chip>}
+        <span className="flex items-center gap-1">
+          {plan && <Chip tone={plan.mode === "outdoor" ? "ok" : "sea"}>{plan.title}</Chip>}
+          {KAKAO_KEY && <RefreshButton label="가기 좋은 곳 목록" busy={search.kind === "loading"} onClick={search.retry} className="-my-2" />}
+        </span>
       </div>
 
       {plan ? (

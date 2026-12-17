@@ -9,7 +9,7 @@ import { tideTrend } from "@/lib/sea/trend";
 import type { SeaPayload } from "@/lib/sea/types";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
-import { Card, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, Spinner } from "../ui";
+import { Card, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, RefreshButton, Spinner } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
@@ -40,6 +40,15 @@ export function WeekScreen() {
         eyebrow={formatRange(days[0], days[6])}
         title={offset === 0 ? "이번 주" : offset === 1 ? "다음 주" : "지난 주"}
         right={
+          <span className="flex items-center gap-1">
+          <RefreshButton
+            label="이번 주 날씨"
+            busy={weather.refreshing || sea.refreshing}
+            onClick={() => {
+              weather.retry();
+              sea.retry();
+            }}
+          />
           <PrevNext
             prevLabel="이전 7일"
             nextLabel="다음 7일"
@@ -48,6 +57,7 @@ export function WeekScreen() {
             prevDisabled={offset <= -1}
             nextDisabled={offset >= 1}
           />
+          </span>
         }
       />
 

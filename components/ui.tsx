@@ -92,6 +92,23 @@ export function PageHeader({ eyebrow, title, right }: { eyebrow: ReactNode; titl
   );
 }
 
+/** 되감기(새로고침) 버튼: 서버·지도에서 받는 자료를 다시 불러온다. 불러오는 동안 아이콘이 돈다. 터치 44px. */
+export function RefreshButton({ onClick, busy = false, label, tone = "light", className = "" }: { onClick: () => void; busy?: boolean; label: string; tone?: "light" | "deep"; className?: string }) {
+  const color = tone === "deep" ? "text-on-deep-muted hover:bg-on-deep/10 hover:text-on-deep" : "text-ink-secondary hover:bg-bg-base hover:text-sea";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      aria-label={busy ? `${label} 새로 불러오는 중` : `${label} 새로고침`}
+      title={busy ? "불러오는 중…" : "새로고침"}
+      className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-wait ${color} ${className}`}
+    >
+      <RotateCw size={18} strokeWidth={1.75} className={busy ? "animate-spin" : ""} aria-hidden />
+    </button>
+  );
+}
+
 /** 돌아가는 동그라미 + 안내 글. tone="deep"은 어두운 카드 위에서 써요. */
 export function Spinner({ label, tone = "light" }: { label: string; tone?: "light" | "deep" }) {
   const ring = tone === "deep" ? "border-on-deep/25 border-t-on-deep" : "border-line border-t-sea";

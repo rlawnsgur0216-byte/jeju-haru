@@ -6,9 +6,9 @@ import conf from "@/data/sea-stations.json";
 import { formatClock, formatMonthDay, kst } from "@/lib/date";
 import { windFeel } from "@/lib/wind";
 import type { AirGrade, FerryIsland, Part, SeaPayload, TideDay } from "@/lib/sea/types";
-import { Card, Chip, DemoChip, LoadingBlock, SpinRing, type Tone } from "./ui";
+import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing, type Tone } from "./ui";
 
-type SeaState = { status: "loading" | "ok" | "stale" | "error"; data: SeaPayload | null; error: string | null };
+type SeaState = { status: "loading" | "ok" | "stale" | "error"; data: SeaPayload | null; error: string | null; refreshing?: boolean };
 
 const when = (iso: string | null) => {
   if (!iso) return null;
@@ -153,7 +153,10 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
         <h2 id="sea-title" className="flex items-center gap-2 text-heading">
           <Waves size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 바다
         </h2>
-        {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
+        <span className="flex items-center gap-1">
+          {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
+          <RefreshButton label="오늘 바다" busy={sea.refreshing} onClick={onRetry} className="-my-2" />
+        </span>
       </div>
 
       {/* 섬 배편 */}
@@ -175,6 +178,14 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
       </button>
       {open && (
         <div id="ferry-detail" className="mx-2 mb-2 rounded-r16 bg-bg-base px-3 py-2.5">
+          {ferry.status === "error" && (
+            <div className="mb-1.5 flex items-center justify-between gap-2 rounded-r12 bg-risk-soft px-3 py-1">
+              <p className="text-caption text-risk">{ferry.notice ?? "운항 정보를 불러오지 못했어요."}</p>
+              <button type="button" onClick={onRetry} disabled={sea.refreshing} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-caption font-medium text-sea disabled:cursor-wait">
+                {sea.refreshing ? <SpinRing size={14} /> : null} 다시 불러오기
+              </button>
+            </div>
+          )}
           {islands.length === 0 && (
             <p className="text-caption text-ink-secondary">
               {ferry.data ? "오늘 우도·가파도·마라도·비양도 배편 자료가 없어요." : "여객선 운항 정보를 지금 받지 못했어요. 잠시 뒤 다시 열어 보세요."}

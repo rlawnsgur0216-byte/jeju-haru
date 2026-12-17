@@ -6,7 +6,7 @@ import { wasteForDate, disposalNow } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
-import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RowLink, Spinner, VerifyChip } from "../ui";
+import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RefreshButton, RowLink, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
@@ -59,7 +59,7 @@ function Hero({ state, sea }: { state: ReturnType<typeof useWeather>; sea: Retur
   return (
     <>
       {state.status === "stale" && <Notice tone="warn">{state.error} (받은 시각 {receivedAt(w)})</Notice>}
-      <HeroCard w={w} sea={sea} />
+      <HeroCard w={w} sea={sea} onRefresh={state.retry} refreshing={state.refreshing} />
     </>
   );
 }
@@ -69,7 +69,7 @@ function receivedAt(w: WeatherPayload) {
   return `${formatMonthDay(k.ymd)} ${formatClock(k.hour, k.minute)}`;
 }
 
-function HeroCard({ w, sea }: { w: WeatherPayload; sea: ReturnType<typeof useSea> }) {
+function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: ReturnType<typeof useSea>; onRefresh: () => void; refreshing: boolean }) {
   const line = oneLiner(w, (sea.data?.warnings.data?.items ?? []).map((x) => x.name));
   const updated = kst(new Date(w.fetchedAt));
   const temp = w.now.temp;
@@ -83,6 +83,7 @@ function HeroCard({ w, sea }: { w: WeatherPayload; sea: ReturnType<typeof useSea
           <p className="flex items-center gap-2 text-label text-on-deep-muted">
             지금 · {formatClock(updated.hour, updated.minute)}
             {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
+            <RefreshButton tone="deep" label="날씨" busy={refreshing} onClick={onRefresh} className="-my-3 -ml-2" />
           </p>
           <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
             {temp ?? "–"}°

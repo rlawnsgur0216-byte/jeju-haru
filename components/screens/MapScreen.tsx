@@ -8,7 +8,7 @@ import { ChevronDown, ChevronUp, Info, MapPin, Navigation, Trash2, Recycle } fro
 import { kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
-import { Chip, IconTile, LoadingBlock, Notice, SpinRing } from "../ui";
+import { Chip, IconTile, LoadingBlock, Notice, RefreshButton, SpinRing } from "../ui";
 import { PlacePicker } from "../PlacePicker";
 import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
 
@@ -47,6 +47,7 @@ export function MapScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [nonce, setNonce] = useState(0); // 새로고침 버튼으로 다시 찾기
   // 아래 시트 접기: 접으면 손잡이와 제목만 남기고 아래로 내려 지도를 넓게 본다.
   const [collapsed, setCollapsed] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -129,7 +130,7 @@ export function MapScreen() {
     return () => {
       alive = false;
     };
-  }, [center]);
+  }, [center, nonce]);
 
   // 핀 그리기
   useEffect(() => {
@@ -227,6 +228,7 @@ export function MapScreen() {
           <h2 id="sheet-title" className="text-heading">가까운 클린하우스</h2>
           <span className="flex items-center gap-1">
             {spots && <Chip tone="sea">{spots.length}곳</Chip>}
+            {KAKAO_KEY && <RefreshButton label="가까운 클린하우스" busy={loading} onClick={() => setNonce((n) => n + 1)} />}
             <button
               type="button"
               onClick={() => setCollapsed((v) => !v)}
