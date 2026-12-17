@@ -9,6 +9,13 @@ import { LIMITS, type AgentEvent, type ChatTurn } from "./types";
 /** 무료 등급에서 쓸 수 있는 안정판(Stable) Flash 모델. AI_MODEL로 바꿀 수 있다. */
 export const GEMINI_DEFAULT_MODEL = "gemini-3.8-flash";
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
+/** 기본 모델이 붐비거나(503) 느릴 때 쓰는 가벼운 모델. 2026-12-17 이 키의 모델 목록(models.list)에서 확인, 작은 질문 2초대 응답. AI_FALLBACK_MODEL로 바꿀 수 있다. */
+export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+/** 한 번 부를 때 기다리는 최대 시간. 넘으면 가벼운 모델로 바꾼다. */
+const CALL_TIMEOUT_MS = 20_000;
+/** 기본 모델이 실패하면 이 시간 동안은 바로 가벼운 모델을 쓴다(다음 질문이 또 20초 기다리지 않게). */
+const PRIMARY_COOLDOWN_MS = 5 * 60_000;
+let primaryDownUntil = 0;
 
 export class GeminiError extends Error {
   status: number;
@@ -56,8 +63,11 @@ export function geminiKey() {
   return process.env.AI_API_KEY || process.env.GEMINI_API_KEY || "";
 }
 
-async function call(model: string, contents: Content[], signal?: AbortSignal) {
-  const res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+async function call(model: string, contents: Content[], signal?: AbortSignal, retried = false): Promise<GeminiResponse> {
+  const timeout = AbortSignal.timeout(CALL_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
     body: JSON.stringify({
@@ -67,33 +77,63 @@ async function call(model: string, contents: Content[], signal?: AbortSignal) {
       toolConfig: { functionCallingConfig: { mode: "AUTO" } },
       generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: "LOW" } },
     }),
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
+  } catch (err) {
+    // 사용자가 멈춘 게 아니라 시간이 넘은 것이면 504로 알린다
+    if (timeout.aborted && !signal?.aborted) throw new GeminiError(504, "TIMEOUT");
+    throw err;
+  }
   const body = await res.json().catch(() => null);
+  // 503(모델이 잠시 붐빔)은 1.5초 뒤 한 번만 다시 시도한다.
+  if (res.status === 503 && !retried && !signal?.aborted) {
+    await new Promise((r) => setTimeout(r, 1500));
+    return call(model, contents, signal, true);
+  }
   if (!res.ok) {
     // 키나 응답 내용은 남기지 않고 상태·이유 코드만 쓴다.
     const reason = body?.error?.details?.find((d: { reason?: string }) => d.reason)?.reason ?? body?.error?.status ?? "";
     throw new GeminiError(res.status, String(reason));
   }
-  return body as {
-    candidates?: { content?: Content; finishReason?: string }[];
-    promptFeedback?: { blockReason?: string };
-  };
+  return body as GeminiResponse;
 }
 
+type GeminiResponse = {
+  candidates?: { content?: Content; finishReason?: string }[];
+  promptFeedback?: { blockReason?: string };
+};
+
 export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: AgentEvent) => void, signal?: AbortSignal) {
-  const model = process.env.AI_MODEL || GEMINI_DEFAULT_MODEL;
+  const primary = process.env.AI_MODEL || GEMINI_DEFAULT_MODEL;
+  const fallback = process.env.AI_FALLBACK_MODEL || GEMINI_FALLBACK_MODEL;
+  let model = Date.now() < primaryDownUntil ? fallback : primary;
   const k = kst(ctx.now);
   const situation = `[상황] 지금은 ${formatLong(k.ymd)} ${formatClock(k.hour, k.minute)}(KST, 날짜 ${k.ymd})이고, 사용자가 고른 동네는 ${ctx.defaultPlace.name}(${ctx.defaultPlace.city === "jeju-si" ? "제주시" : "서귀포시"})예요.`;
 
-  const contents: Content[] = turns.map((t, i) =>
+  const initial: Content[] = turns.map((t, i) =>
     i === turns.length - 1 && t.role === "user"
       ? { role: "user", parts: [{ text: situation }, { text: t.content }] }
       : { role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.content }] },
   );
 
+  let contents: Content[] = [...initial];
+  const shown = new Set<string>(); // 처음부터 다시 할 때 같은 "확인한 정보" 칩이 두 번 나오지 않게
+
   for (let round = 0; round < LIMITS.maxToolRounds; round++) {
-    const data = await call(model, contents, signal);
+    let data: GeminiResponse;
+    try {
+      data = await call(model, contents, signal);
+    } catch (err) {
+      const busy = err instanceof GeminiError && (err.status === 503 || err.status === 504 || err.status === 500);
+      if (!busy || model === fallback) throw err;
+      // 기본 모델이 붐빔 → 가벼운 모델로 이 질문을 처음부터 다시(모델마다 생각 서명이 달라 중간부터 이어 가지 않음)
+      primaryDownUntil = Date.now() + PRIMARY_COOLDOWN_MS;
+      console.warn("[agent] " + model + " " + err.status + " → " + fallback + "로 바꿈");
+      model = fallback;
+      contents = [...initial];
+      round = -1;
+      continue;
+    }
     if (data.promptFeedback?.blockReason) {
       emit({ type: "error", message: "이 질문에는 답할 수 없어요. 날씨·배출·장터·클린하우스에 대해 물어봐 주세요." });
       return;
@@ -117,8 +157,12 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
     const results = await Promise.all(
       calls.map(async ({ functionCall: fc }) => {
         const out = await runTool(fc!.name, fc!.args ?? {}, ctx);
-        emit({ type: "tool", name: fc!.name, summary: out.summary, source: out.source, ok: out.ok });
-        if (out.ui) emit(out.ui);
+        const seen = fc!.name + "|" + out.summary;
+        if (!shown.has(seen)) {
+          shown.add(seen);
+          emit({ type: "tool", name: fc!.name, summary: out.summary, source: out.source, ok: out.ok });
+          if (out.ui) emit(out.ui);
+        }
         let response: Record<string, unknown>;
         try {
           response = { result: JSON.parse(out.content) };

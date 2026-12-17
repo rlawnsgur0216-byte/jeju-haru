@@ -75,6 +75,8 @@ export async function POST(req: Request) {
               ? "AI 모델 이름을 찾지 못했어요. .env의 AI_MODEL을 비우거나 확인해 주세요."
               : gem?.status === 429 || err instanceof Anthropic.RateLimitError
               ? "AI 사용량이 잠시 많아요. 조금 뒤 다시 물어봐 주세요."
+              : gem?.status === 503 || gem?.status === 504
+              ? "AI 서버가 지금 붐벼 답이 늦어요(구글 쪽 일시 문제). 조금 뒤 다시 물어봐 주세요."
               : "답을 만드는 중에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.";
         emit({ type: "error", message: msg });
       }
