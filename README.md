@@ -14,13 +14,13 @@
 - **주간**: 7일 날씨·바람을 한 판에, 그 아래 이번 주 나들이 좋은 날·피할 날, 다가오는 특보(예비특보), 물이 가장 많이 빠지는 날
 - **장터**: 달력에 장 수를 점으로, 시장별 필터, 시장 상세(다가오는 장날, 시장 위치 지도·길찾기, 출처)
 - **지도**: 내 위치(동의 후) 또는 고른 동네 기준 반경 500m 클린하우스(카카오 지도, 저장 안 함)
-- **물어보기**: Claude Agent가 날씨·배출·장터·클린하우스 ·바다·하늘(특보·미세먼지·배편·해·물때) 도구로 직접 확인하고 답함. 확인한 정보와 출처 칩을 함께 보여 줌
+- **물어보기**: AI Agent(Gemini, 키가 없으면 데모)가 날씨·배출·장터·클린하우스 ·바다·하늘(특보·미세먼지·배편·해·물때) 도구로 직접 확인하고 답함. 확인한 정보와 출처 칩을 함께 보여 줌
 
 ## Agent는 이렇게 동작해요
 1. 질문이 서버(`/api/agent`)로 간다. AI 키는 서버에만 있다.
-2. Claude가 필요한 도구를 고른다: `get_weather`, `get_waste_rules`, `get_markets`, `find_cleanhouse`.
+2. AI가 필요한 도구를 고른다: `get_weather`, `get_waste_rules`, `get_markets`, `find_cleanhouse`.
 3. 도구는 `data/*.json`과 기상청 자료로 답을 만들고, 화면에는 "확인한 정보"로 한 줄씩 보인다.
-4. Claude는 그 결과만 근거로 답한다. 모르면 모른다고 하고, 정보가 모자라면 한 번에 하나씩 되묻는다.
+4. AI는 그 결과만 근거로 답한다. 모르면 모른다고 하고, 정보가 모자라면 한 번에 하나씩 되묻는다.
 5. 키가 없으면 데모 모드: 같은 도구를 부르고 정해진 문장으로 답하며 화면에 "데모"가 보인다.
 
 시스템 프롬프트: [agent/system-prompt.md](agent/system-prompt.md) · 시나리오 테스트: [docs/AGENT_TESTS.md](docs/AGENT_TESTS.md)
@@ -44,6 +44,6 @@
 - 처음 한 번 `npx playwright install chromium`
 
 ## 기술
-Next.js(App Router) · TypeScript · Tailwind CSS · Anthropic SDK(Claude) · 기상청 API · 카카오 지도 · PWA · Vercel
+Next.js(App Router) · TypeScript · Tailwind CSS · Gemini API(REST, 새 패키지 없음) · 기상청 API · 카카오 지도 · PWA · Vercel
 
 이어서 할 일: [docs/HANDOFF.md](docs/HANDOFF.md) · 결정 기록: [docs/DECISIONS.md](docs/DECISIONS.md) · 배포: [docs/DEPLOY.md](docs/DEPLOY.md)

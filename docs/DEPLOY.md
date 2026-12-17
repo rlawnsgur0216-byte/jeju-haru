@@ -11,9 +11,9 @@
 2. **Add New → Project** → `jeju-haru` 저장소 **Import**
 3. Framework는 Next.js로 자동 선택된다. 다른 설정은 그대로 둔다.
 4. **Environment Variables**에 아래 이름과 값을 넣는다(값은 각 사이트에서 받은 키, 채팅에 붙여 넣지 않기)
-   - `AI_PROVIDER` = `anthropic`
+   - `AI_PROVIDER` = `gemini` (비워도 gemini)
    - `AI_API_KEY`
-   - `AI_MODEL` (비우면 claude-opus-5-5)
+   - `AI_MODEL` (비우면 gemini-3.8-flash)
    - `DATA_GO_KR_SERVICE_KEY`
    - `NEXT_PUBLIC_KAKAO_JS_KEY`
    키가 없는 항목은 비워 두면 그 기능만 데모로 동작한다.

@@ -21,8 +21,11 @@
 3. **제품 설정 → 카카오맵**이 ON인지 확인
 4. 같은 화면의 JavaScript 키를 `.env`의 `NEXT_PUBLIC_KAKAO_JS_KEY=`에 넣기 (브라우저에 보이는 키라 도메인 제한으로 보호)
 
-## 4. AI 키 (Anthropic)
-`.env`에 `AI_PROVIDER=anthropic`, `AI_API_KEY=`(수업에서 받은 키). `AI_MODEL`은 Claude가 공식 문서로 확인해 알려 드려요.
+## 4. AI 키 (Gemini)
+1. https://aistudio.google.com 에 Google 계정으로 로그인 → **Get API key** → **Create API key**
+2. `.env`의 `AI_API_KEY=` 뒤에 붙여 넣기(따옴표 없이). `AI_PROVIDER`·`AI_MODEL`은 비워 두면 gemini, gemini-3.8-flash.
+3. 개발 서버를 껐다 켜면 물어보기의 "데모" 표시가 사라져요.
+- 무료 등급은 입력 내용이 Google 서비스 개선에 쓰일 수 있어요(화면에 안내). 키는 채팅·코드·커밋에 쓰지 않아요.
 
 ## 5. Vercel
 1. vercel.com 가입(GitHub로 로그인) → Add New → Project → `jeju-haru` Import

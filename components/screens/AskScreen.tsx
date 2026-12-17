@@ -27,6 +27,7 @@ export function AskScreen() {
   const online = useOnline();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [mode, setMode] = useState<AgentMode | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const idRef = useRef(0);
@@ -37,7 +38,10 @@ export function AskScreen() {
   useEffect(() => {
     fetch("/api/agent")
       .then((r) => r.json())
-      .then((d: { mode: AgentMode }) => setMode(d.mode))
+      .then((d: { mode: AgentMode; provider?: string | null }) => {
+        setMode(d.mode);
+        setProvider(d.provider ?? null);
+      })
       .catch(() => {});
     return () => abortRef.current?.abort();
   }, []);
@@ -238,7 +242,10 @@ export function AskScreen() {
           ))}
         </div>
         <AskBar placeholder="무엇이든 물어보세요" onSubmit={(q) => void send(q)} disabled={busy || !online} />
-        <p className="mt-1.5 text-center text-label text-ink-secondary">AI 답변은 참고용이에요. 중요한 일은 공식 안내를 확인하세요.</p>
+        <p className="mt-1.5 text-center text-label text-ink-secondary">
+          AI 답변은 참고용이에요. 중요한 일은 공식 안내를 확인하세요.
+          {mode === "live" && provider === "gemini" && " Gemini 무료 버전이라 입력한 글이 Google 서비스 개선에 쓰일 수 있으니 개인정보는 넣지 마세요."}
+        </p>
       </div>
     </main>
   );

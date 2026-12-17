@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DEFAULT_PLACE_ID, placeById } from "@/lib/locations";
 import { runDemo } from "@/lib/agent/demo";
 import { runLive } from "@/lib/agent/live";
+import { GeminiError, geminiKey, runGemini } from "@/lib/agent/gemini";
 import { LIMITS, type AgentEvent } from "@/lib/agent/types";
 
 export const dynamic = "force-dynamic";
@@ -33,11 +34,14 @@ function limited(ip: string) {
   return recent.length > LIMITS.perMinute;
 }
 
-const isLive = () => process.env.AI_PROVIDER === "anthropic" && !!process.env.AI_API_KEY;
+/** AI 공급자: 비워 두면 gemini. 키(AI_API_KEY)만 넣으면 Gemini 실제 모드가 된다. */
+const provider = () => ((process.env.AI_PROVIDER || "gemini").trim().toLowerCase() === "anthropic" ? "anthropic" : "gemini");
+const isLive = () => (provider() === "anthropic" ? !!process.env.AI_API_KEY : !!geminiKey());
 
 /** 화면이 처음부터 "데모" 표시를 할 수 있도록 모드만 알려 준다(키 값은 보내지 않음). */
 export function GET() {
-  return Response.json({ mode: isLive() ? "live" : "demo" }, { headers: { "Cache-Control": "no-store" } });
+  const live = isLive();
+  return Response.json({ mode: live ? "live" : "demo", provider: live ? provider() : null }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {
@@ -56,16 +60,20 @@ export async function POST(req: Request) {
       const emit = (e: AgentEvent) => controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
       emit({ type: "meta", mode: live ? "live" : "demo" });
       try {
-        if (live) await runLive(parsed.data.messages, ctx, emit, req.signal);
+        if (live && provider() === "gemini") await runGemini(parsed.data.messages, ctx, emit, req.signal);
+        else if (live) await runLive(parsed.data.messages, ctx, emit, req.signal);
         else await runDemo(parsed.data.messages, ctx, emit);
       } catch (err) {
         // 키·내용은 로그에 남기지 않고 종류만 남긴다.
-        const kind = err instanceof Anthropic.APIError ? `API ${err.status}` : err instanceof Error ? err.name : "unknown";
+        const kind = err instanceof Anthropic.APIError || err instanceof GeminiError ? `API ${err.status}${err instanceof GeminiError && err.reason ? ` ${err.reason}` : ""}` : err instanceof Error ? err.name : "unknown";
         console.error("[agent] 실패:", kind);
+        const gem = err instanceof GeminiError ? err : null;
         const msg =
-          err instanceof Anthropic.AuthenticationError
+          (gem && (gem.status === 401 || gem.status === 403 || /API_KEY/.test(gem.reason))) || err instanceof Anthropic.AuthenticationError
             ? "AI 키가 올바르지 않아요. .env의 AI_API_KEY를 확인해 주세요."
-            : err instanceof Anthropic.RateLimitError
+            : gem?.status === 404
+              ? "AI 모델 이름을 찾지 못했어요. .env의 AI_MODEL을 비우거나 확인해 주세요."
+              : gem?.status === 429 || err instanceof Anthropic.RateLimitError
               ? "AI 사용량이 잠시 많아요. 조금 뒤 다시 물어봐 주세요."
               : "답을 만드는 중에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.";
         emit({ type: "error", message: msg });

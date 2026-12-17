@@ -17,7 +17,7 @@
 - 지도 하단 목록: 손잡이·화살표 버튼으로 접고 펼 수 있음(eff890f). 배포 사이트 390px에서 접기·펼치기 확인, e2e는 학교 컴퓨터에서 못 돌림.
 - 배포: https://jeju-haru.vercel.app — main에 push하면 자동 배포. QR 코드: docs/qr/jeju-haru-qr-card.png (휴대폰으로 열리는 것 확인).
 - 날씨: 기상청 실제 연결(배포 사이트 포함). 지도: 카카오 실제 연결(기존 카카오 앱 "가든샐러드"의 JS 키, 무료 쿼터). "클린하우스" 이름 장소는 카카오에 거의 없어 목록은 주로 재활용도움센터.
-- Agent(물어보기): 데모 모드. AI 키는 만들었지만(교육용 계정, Console 개인 조직) 크레딧이 없어 잔액 부족 → 집 컴퓨터 .env에 주석으로 보관, Vercel에는 안 넣음. Gemini 무료 API로 바꾸는 안은 검토만(DECISIONS 참고).
+- Agent(물어보기): **2026-12-17 Gemini로 전환(lib/agent/gemini.ts)** — AI_API_KEY에 Gemini 키만 넣으면 실제 모드(.env와 Vercel 둘 다). 키를 넣기 전까진 데모. (이전 기록) 데모 모드. AI 키는 만들었지만(교육용 계정, Console 개인 조직) 크레딧이 없어 잔액 부족 → 집 컴퓨터 .env에 주석으로 보관, Vercel에는 안 넣음. Gemini 무료 API로 바꾸는 안은 검토만(DECISIONS 참고).
 - 화면 정리(2026-12-16 밤): 오늘 화면 질문창 삭제, 주간은 7일 보드 + 이번 주 나들이·다가오는 특보(있을 때만)·이번 주 물때 카드, 바람 설명 "~는 수준이에요".
 - 로딩 표시: API·지도·위치를 기다리는 모든 자리에 돌아가는 아이콘 + "~ 불러오는 중…".
 - 검사: 단위 테스트 134개, 화면 검사 36개(Playwright) 통과(2026-12-16 밤). 화면 검사는 /api/sea를 데모로 고정해서 돎. 키·토큰 커밋 전 자동 검사(.githooks/pre-commit).
@@ -38,7 +38,7 @@ Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 �
 5. `.env.example`을 `.env`로 복사. 키는 깃에 없으니 필요하면 다시 넣는다(없어도 데모로 동작, 디자인 작업에는 없어도 됨):
    - `DATA_GO_KR_SERVICE_KEY`: data.go.kr 로그인 → 기상청_단기예보 조회서비스 → 서비스 정보의 일반 인증키
    - `NEXT_PUBLIC_KAKAO_JS_KEY`: developers.kakao.com → 앱 "가든샐러드" → 앱 → 플랫폼 키 → JavaScript 키
-   - `AI_API_KEY`: 비워 둠(크레딧 없음)
+   - `AI_API_KEY`: Google AI Studio의 Gemini API 키(넣으면 물어보기 실제 모드, 비우면 데모)
 6. `npm run check` → `npm run dev` → http://localhost:3000
 
 ## 다음에 할 일 (순서대로)
