@@ -17,6 +17,7 @@ import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, 
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, RefreshButton, Spinner } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
+import { EventsCard } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
 
@@ -112,6 +113,7 @@ export function WeekScreen() {
         days={days.map((d) => weatherByDate.get(d)).filter((d): d is DayView => !!d)}
         today={today}
       />
+      {offset === 0 && <EventsCard today={today} enabled={ready} />}
       <PrelimCard sea={sea.data} />
       {offset === 0 && <TideTrendCard sea={sea.data} loading={sea.status === "loading"} />}
 

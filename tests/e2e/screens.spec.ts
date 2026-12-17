@@ -228,6 +228,9 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("가장 좋은 날")).toBeVisible();
     await expect(page.getByRole("heading", { name: "이번 주 물때" })).toBeVisible();
     await expect(page.getByText(/물높이 차 \d+cm/).first()).toBeVisible();
+    // 제주 행사(키가 없는 시험 환경은 데모): 데모 표시와 날짜 배지
+    await expect(page.getByRole("heading", { name: "다가오는 제주 행사" })).toBeVisible();
+    await expect(page.getByText(/데모 행사 1/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "다가오는 특보" })).toHaveCount(0);
     await page.goto("/week?simulate=warn");
     await settle(page);

@@ -1,4 +1,5 @@
 "use client";
+import type { EventsPayload } from "@/lib/events/types";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { WeatherPayload } from "@/lib/weather/types";
 import type { SeaPayload } from "@/lib/sea/types";
@@ -117,4 +118,9 @@ export function useSea(placeId: string, enabled = true) {
     (d) => [d.warnings, d.air, d.ferry, d.sun, d.tide].some((p) => p.status === "live"),
     enabled,
   );
+}
+
+/** 제주 행사(한국관광공사): 서버(/api/events). 동네와 상관없이 제주 전체 */
+export function useEvents(enabled = true) {
+  return useServerData<EventsPayload>("/api/events?all=1", "jh.events", "행사 정보", (d) => d.mode === "live", enabled);
 }

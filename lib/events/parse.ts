@@ -1,0 +1,62 @@
+// 한국관광공사 행사정보조회 응답 → 화면용 행사 목록.
+// 포털 문서에 응답 항목 이름이 따로 없어(2026-12-17 확인) 흔히 쓰이는 이름(eventstartdate 등)과 낙타표기(eventStartDate) 둘 다 받는다.
+import { ApiError } from "../sea/parse";
+import type { Ymd } from "../date";
+import type { JejuEvent } from "./types";
+
+const ymdOf = (v: unknown): Ymd | null => {
+  const d = String(v ?? "").replace(/\D/g, "");
+  return d.length >= 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
+};
+const text = (v: unknown) => {
+  const s = String(v ?? "").replace(/<[^>]*>/g, "").trim();
+  return s ? s : null;
+};
+
+export function eventItems(json: any): any[] {
+  const gw = json?.OpenAPI_ServiceResponse?.cmmMsgHeader;
+  if (gw) {
+    const code = String(gw.returnReasonCode ?? "");
+    throw new ApiError(`gateway ${code} ${gw.errMsg ?? ""}`.trim(), ["20", "30", "31"].includes(code), code);
+  }
+  const root = json?.response ?? json;
+  const code = String(root?.header?.resultCode ?? "");
+  if (code && !["0000", "00", "0", "200"].includes(code)) {
+    if (code === "03") return [];
+    throw new ApiError(`result ${code} ${root?.header?.resultMsg ?? ""}`.trim(), ["20", "30"].includes(code), code);
+  }
+  const items = root?.body?.items;
+  const item = items?.item ?? (Array.isArray(items) ? items : null);
+  if (!item) return [];
+  return Array.isArray(item) ? item : [item];
+}
+
+export function parseEvents(raw: any[], from: Ymd, to: Ymd, linkBase: string): JejuEvent[] {
+  const out: JejuEvent[] = [];
+  const seen = new Set<string>();
+  for (const r of raw) {
+    const title = text(r.title);
+    const start = ymdOf(r.eventstartdate ?? r.eventStartDate);
+    const end = ymdOf(r.eventenddate ?? r.eventEndDate) ?? start;
+    if (!title || !start || !end) continue;
+    // 오늘~to 사이에 하루라도 열리는 행사만
+    if (end < from || start > to) continue;
+    const id = String(r.contentid ?? r.contentId ?? `${title}-${start}`);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const addr = [text(r.addr1), text(r.addr2)].filter(Boolean).join(" ") || null;
+    out.push({ id, title, start, end, addr, tel: text(r.tel), link: linkBase + encodeURIComponent(title) });
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
+}
+
+/** 행사 날짜 배지: 진행 중 / 오늘까지 / 오늘 시작 / D-3 */
+export function eventBadge(e: Pick<JejuEvent, "start" | "end">, today: Ymd): { label: string; tone: "ok" | "sea" | "neutral" } {
+  if (e.start <= today && today <= e.end) {
+    if (e.end === today) return { label: "오늘까지", tone: "ok" };
+    if (e.start === today) return { label: "오늘 시작", tone: "ok" };
+    return { label: "진행 중", tone: "ok" };
+  }
+  const days = Math.round((Date.parse(e.start) - Date.parse(today)) / 86400000);
+  return { label: `D-${days}`, tone: days <= 3 ? "sea" : "neutral" };
+}

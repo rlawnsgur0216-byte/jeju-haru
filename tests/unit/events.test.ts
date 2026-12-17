@@ -1,0 +1,69 @@
+import { describe, it, expect, beforeAll } from "vitest";
+import { eventBadge, eventItems, parseEvents } from "@/lib/events/parse";
+import { getEvents } from "@/lib/events/service";
+
+const LINK = "https://korean.visitkorea.or.kr/search/search_list.do?keyword=";
+const ok = (item: unknown) => ({ response: { header: { resultCode: "0000", resultMsg: "OK" }, body: { items: { item }, totalCount: 1 } } });
+
+describe("행사 응답 정리", () => {
+  it("성공 응답에서 목록을 꺼낸다(한 건이면 객체로 와도)", () => {
+    expect(eventItems(ok({ title: "a" }))).toHaveLength(1);
+    expect(eventItems(ok([{ title: "a" }, { title: "b" }]))).toHaveLength(2);
+    expect(eventItems({ response: { header: { resultCode: "0000" }, body: { items: "" } } })).toEqual([]);
+  });
+  it("승인 전 키(코드 30)는 데모로 넘길 수 있게 표시", () => {
+    let err: any = null;
+    try {
+      eventItems({ OpenAPI_ServiceResponse: { cmmMsgHeader: { returnReasonCode: "30", errMsg: "SERVICE ERROR" } } });
+    } catch (e) {
+      err = e;
+    }
+    expect(err?.notApproved).toBe(true);
+  });
+  it("2주 안에 하루라도 열리는 행사만, 시작일 순, 같은 행사는 한 번", () => {
+    const raw = [
+      { contentid: "1", title: "긴 전시", eventstartdate: "20261101", eventenddate: "20270131", addr1: "제주시 ○○로 1" },
+      { contentid: "2", title: "지난 행사", eventstartdate: "20261201", eventenddate: "20261210" },
+      { contentid: "3", title: "먼 행사", eventstartdate: "20270301", eventenddate: "20270302" },
+      { contentId: "4", title: "낙타표기 행사", eventStartDate: "20261220", eventEndDate: "20261221" },
+      { contentid: "1", title: "긴 전시", eventstartdate: "20261101", eventenddate: "20270131" },
+    ];
+    const list = parseEvents(raw, "2026-12-17", "2026-12-30", LINK);
+    expect(list.map((e) => e.title)).toEqual(["긴 전시", "낙타표기 행사"]);
+    expect(list[0].addr).toBe("제주시 ○○로 1");
+    expect(list[0].link).toBe(LINK + encodeURIComponent("긴 전시"));
+  });
+  it("제목의 태그는 지운다", () => {
+    const [e] = parseEvents([{ contentid: "9", title: "<b>탐라</b> 축제", eventstartdate: "20261217" }], "2026-12-17", "2026-12-30", LINK);
+    expect(e.title).toBe("탐라 축제");
+    expect(e.end).toBe("2026-12-17");
+  });
+});
+
+describe("행사 날짜 배지", () => {
+  const t = "2026-12-17";
+  it("진행 중·오늘까지·오늘 시작", () => {
+    expect(eventBadge({ start: "2026-12-10", end: "2026-12-20" }, t).label).toBe("진행 중");
+    expect(eventBadge({ start: "2026-12-10", end: t }, t).label).toBe("오늘까지");
+    expect(eventBadge({ start: t, end: "2026-12-20" }, t).label).toBe("오늘 시작");
+  });
+  it("앞으로 열리면 D-N(월말·연말 넘어가도)", () => {
+    expect(eventBadge({ start: "2026-12-20", end: "2026-12-20" }, t).label).toBe("D-3");
+    expect(eventBadge({ start: "2027-01-02", end: "2027-01-03" }, "2026-12-31").label).toBe("D-2");
+  });
+});
+
+describe("키가 없으면 데모", () => {
+  beforeAll(() => {
+    delete process.env.DATA_GO_KR_SERVICE_KEY;
+  });
+  it("데모 행사는 이름에 실제가 아니라고 밝힌다", async () => {
+    const d = await getEvents(new Date("2026-12-17T09:00:00+09:00"));
+    expect(d.mode).toBe("demo");
+    expect(d.verified).toBe(false);
+    expect(d.from).toBe("2026-12-17");
+    expect(d.to).toBe("2026-12-30");
+    expect(d.events.length > 0).toBe(true);
+    expect(d.events.every((e) => e.title.includes("실제 행사 아님"))).toBe(true);
+  });
+});
