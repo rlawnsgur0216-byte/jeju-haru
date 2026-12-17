@@ -7,7 +7,8 @@ import Link from "next/link";
 import { AlertTriangle, Check, CloudSun, Mountain, Store, Waves, Wind, X } from "lucide-react";
 import { wasteForDate } from "@/lib/waste";
 import { marketsOn, sortByDistance, kmLabel } from "@/lib/markets";
-import { windFeel } from "@/lib/wind";
+import { describeWind } from "@/lib/wind";
+import { dayViews, type DayView } from "@/lib/weather/dayView";
 import type { Place } from "@/lib/locations";
 import { indoorTip, pickOuting } from "@/lib/outing";
 import { tideTrend } from "@/lib/sea/trend";
@@ -38,7 +39,8 @@ export function WeekScreen() {
   const today = kst(now).ymd;
   const start = addDays(today, offset * 7);
   const days = range(start, 7);
-  const weatherByDate = new Map<string, DaySummary>((weather.data?.daily ?? []).map((d) => [d.date, d]));
+  // 홈·물어보기와 같은 "하루 보기"(오늘 칸 = 지금 하늘 + 지금부터 자정까지)
+  const weatherByDate = new Map<string, DayView>((weather.data ? dayViews(weather.data, now) : []).map((d) => [d.date, d]));
   const selected = picked && days.includes(picked) ? picked : days.includes(today) ? today : days[0];
 
   return (
@@ -107,7 +109,7 @@ export function WeekScreen() {
         loading={weather.status === "loading"}
         failed={weather.status === "error"}
         demo={weather.data?.mode === "demo"}
-        days={days.map((d) => weatherByDate.get(d)).filter((d): d is DaySummary => !!d)}
+        days={days.map((d) => weatherByDate.get(d)).filter((d): d is DayView => !!d)}
         today={today}
       />
       <PrelimCard sea={sea.data} />
@@ -152,10 +154,11 @@ function DayColumn({ date, isToday, isSelected, onSelect, weather, loading }: { 
 }
 
 /** 누른 날짜의 날씨·배출·열리는 장 */
-function DayDetail({ date, weather, place, isToday }: { date: string; weather?: DaySummary; place: Place; isToday: boolean }) {
+function DayDetail({ date, weather, place, isToday }: { date: string; weather?: DayView; place: Place; isToday: boolean }) {
   const w = wasteForDate(date);
   const markets = sortByDistance(marketsOn(date), place);
-  const feel = windFeel(weather?.windMax);
+  const feel = describeWind(weather?.windMax);
+  const rest = weather?.basis === "rest";
   return (
     <Card className="mt-3 px-4 py-4" aria-labelledby="day-detail-title">
       <h2 id="day-detail-title" className="text-heading">
@@ -164,10 +167,11 @@ function DayDetail({ date, weather, place, isToday }: { date: string; weather?: 
       </h2>
       <p className="mt-1 text-caption text-ink-secondary">
         {weather && weather.source !== "none"
-          ? `${COND_LABEL[weather.cond]} · 최고 ${weather.tmax ?? "–"}° 최저 ${weather.tmin ?? "–"}°${weather.pop != null ? ` · 강수확률 ${weather.pop}%` : ""}${weather.windMax != null ? ` · 바람 최대 ${Math.round(weather.windMax)}m/s` : ""}`
+          ? `${rest ? "지금 " : ""}${COND_LABEL[weather.cond]} · 최고 ${weather.tmax ?? "–"}° 최저 ${weather.tmin ?? "–"}°${weather.wetFrom && weather.wetFrom !== "지금" ? ` · ${weather.wetFrom}부터 비` : ""}${weather.pop != null ? ` · ${rest ? "남은 시간 " : ""}강수확률 최대 ${weather.pop}%` : ""}${feel ? ` · 바람 최대 ${feel.text}` : ""}`
           : "이날은 날씨 예보가 아직 없어요."}
       </p>
       {feel && <p className="text-caption text-ink-secondary">바람: {feel.feel}</p>}
+      {rest && <p className="text-caption text-ink-secondary">오늘은 홈 화면과 같이 지금부터 자정까지 예보 기준이에요.</p>}
 
       <h3 className="mt-3 text-body font-medium">배출</h3>
       {w.rule ? (

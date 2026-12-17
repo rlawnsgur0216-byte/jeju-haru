@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, ChevronDown, ExternalLink, Ship, Sunrise, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { formatClock, formatMonthDay, kst } from "@/lib/date";
-import { windFeel } from "@/lib/wind";
+import { describeWind } from "@/lib/wind";
 import type { AirGrade, FerryIsland, Part, SeaPayload, TideDay } from "@/lib/sea/types";
 import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing, type Tone } from "./ui";
 
@@ -58,11 +58,11 @@ const AIR_DOT: Record<AirGrade, string> = { 좋음: "bg-ok", 보통: "bg-sea", �
 
 /** 날씨 카드 아래쪽: 지금 바람을 사람이 느끼는 말로 */
 export function WindFeelLine({ wind }: { wind: number | null }) {
-  const f = windFeel(wind);
+  const f = describeWind(wind);
   if (!f) return null;
   return (
     <p className="mt-1 text-caption text-on-deep">
-      <span className="font-num font-semibold">바람 {Math.round(wind!)}m/s</span> · {f.feel}
+      <span className="font-num font-semibold">바람 {f.text}</span> · {f.feel}
       {f.impact && <span className="mt-0.5 block font-medium text-citrus">{f.impact}</span>}
     </p>
   );

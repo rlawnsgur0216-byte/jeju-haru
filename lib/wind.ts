@@ -25,6 +25,15 @@ export interface WindFeel {
   impact: string | null;
 }
 
+/** 화면·답변용 바람 설명. 보여 주는 숫자(반올림한 m/s)로 문구를 골라, 같은 숫자면 어디서나 같은 문구가 나온다.
+ *  모든 화면과 물어보기는 이 함수만 쓴다. */
+export function describeWind(ms: number | null | undefined): (WindFeel & { ms: number; text: string }) | null {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return null;
+  const shown = Math.round(ms);
+  return { ...windFeel(shown)!, ms: shown, text: `${shown}m/s` };
+}
+
+/** 내부용: 숫자 그대로 문구를 고른다(화면에는 describeWind를 쓴다) */
 export function windFeel(ms: number | null | undefined): WindFeel | null {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return null;
   const lv = [...windScale.levels].reverse().find((l) => ms >= l.min) ?? windScale.levels[0];

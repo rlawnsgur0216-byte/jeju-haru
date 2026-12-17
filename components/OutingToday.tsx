@@ -4,8 +4,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useState } from "react";
 import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Trees } from "lucide-react";
-import { kst } from "@/lib/date";
-import { planToday, type PlanMode } from "@/lib/outing";
+import { planFromView, type PlanMode } from "@/lib/outing";
+import { todayView } from "@/lib/weather/dayView";
 import type { Place } from "@/lib/locations";
 import type { WeatherPayload } from "@/lib/weather/types";
 import type { SeaPayload } from "@/lib/sea/types";
@@ -125,14 +125,10 @@ export function OutingToday({
   const plan = useMemo(() => {
     const w = weather.data;
     if (!w || !now) return null;
-    const today = kst(now).ymd;
-    const d = w.daily.find((x) => x.date === today) ?? w.daily[0];
-    const winds = w.hourly.filter((h) => h.at.startsWith(today)).map((h) => h.wind).filter((x): x is number => x != null);
-    const warnings = sea.data?.warnings?.data?.items ?? [];
-    // 날씨 카드·한 줄 요약과 같은 "지금부터 오늘 자정까지" 기준
-    if (w.rest) return planToday({ cond: w.now.cond, nowCond: w.now.cond, pop: w.rest.pop, windMax: w.rest.windMax, wetFrom: w.rest.wetFrom, warnings });
-    const windMax = winds.length ? Math.max(...winds) : (d?.windMax ?? null);
-    return planToday({ cond: d?.cond ?? w.now.cond, nowCond: w.now.cond, pop: d?.pop ?? null, windMax, warnings });
+    // 홈·주간·물어보기 공통 "하루 보기"(오늘 = 지금 하늘 + 지금부터 자정까지)
+    const v = todayView(w, now);
+    if (!v) return null;
+    return planFromView(v, sea.data?.warnings?.data?.items ?? []);
   }, [weather.data, sea.data, now]);
 
   const mode: PlanMode = picked ?? plan?.mode ?? "outdoor";

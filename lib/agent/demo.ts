@@ -2,8 +2,8 @@
 import { addDays, dayOfWeek, formatMonthDay, kst, WEEKDAYS, type Ymd } from "../date";
 import { PLACES } from "../locations";
 import { wasteForDate } from "../waste";
-import { windFeel } from "../wind";
-import { planToday } from "../outing";
+import { describeWind } from "../wind";
+import { planFromView } from "../outing";
 import { runTool, type ToolContext, type ToolOutcome } from "./tools";
 import type { AgentEvent, ChatTurn } from "./types";
 
@@ -242,17 +242,11 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     if (wOut.error) answers.push("지금은 날씨 자료를 받지 못해 나들이를 판단하기 어려워요. 잠시 뒤 다시 물어봐 주세요.");
     else {
       const day = wOut.daily.find((d: { date: string }) => d.date === date) ?? wOut.daily[0];
-      const r = date === today ? wOut.rest_of_today : null;
-      const condId = (label: string) => (WET_LABELS.test(label) ? "rain" : "clear") as "rain" | "clear";
-      const c = condId(date === today ? wOut.now.cond : day.cond);
-      const plan = planToday({
-        cond: c,
-        nowCond: c,
-        pop: r ? r.pop_max : day.pop,
-        windMax: r ? r.wind_max_ms : day.wind_max_ms,
-        wetFrom: r ? r.rain_from : null,
-        warnings: (sOut?.warnings?.items ?? []) as { name: string; kind: string }[],
-      });
+      // 홈 "오늘 가기 좋은 곳"과 같은 함수·같은 값(하루 보기)으로 판단한다
+      const plan = planFromView(
+        { cond: day.cond_id, isToday: !!day.is_today, pop: day.pop ?? null, windMax: day.wind_max_ms ?? null, wetFrom: day.rain_from ?? null },
+        (sOut?.warnings?.items ?? []) as { name: string; kind: string }[],
+      );
       const asksIndoor = /실내|비 ?오는|비 ?올/.test(text);
       const dayLabel = date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`;
       let body = `${wOut.place} ${dayLabel}은 ${plan.title}이에요(${plan.reason}). ${plan.tip}`;
@@ -299,7 +293,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
         wind = Math.max(...winds);
         basis = "바람은";
       } else {
-        wind = date === today ? (out.rest_of_today?.wind_max_ms ?? Math.max(...out.hourly.map((h: { wind_ms: number | null }) => h.wind_ms ?? 0))) : day.wind_max_ms;
+        wind = day.wind_max_ms ?? null; // 오늘이면 지금부터 자정까지(홈과 같음)
         basis = rg ? `${rg[2]} 시간대 예보가 없어 ${dayLabel} 하루 최대 바람으로 보면` : `${dayLabel} ${date === today ? "남은 시간 " : ""}바람은`;
       }
       let judge: string;
@@ -307,15 +301,23 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       else if (wind >= 14) judge = `${basis} 초속 ${Math.round(wind)}m까지 강할 가능성이 있어요. 해안도로와 오름은 피하고, 기상청 특보를 꼭 확인하세요.`;
       else if (wind >= 10) judge = `${basis} 초속 ${Math.round(wind)}m까지 불 수 있어요. 평소보다 조심하고 해안도로보다는 안쪽 길이 나아요.`;
       else judge = `${basis} 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
-      const feel = windFeel(wind);
+      const feel = describeWind(wind);
       if (feel) judge += ` 몸으로 느끼기엔 ${feel.feel}.`;
       const wetSlot = slots.find((t) => WET_LABELS.test(t.cond));
       const slotPop = slots.length ? Math.max(...slots.map((t) => t.pop ?? 0)) : null;
-      const pop: number = slotPop ?? (date === today ? (out.rest_of_today?.pop_max ?? day.pop ?? 0) : (day.pop ?? 0));
-      const rain = wetSlot ? ` ${Number(wetSlot.at.slice(11, 13))}시 무렵 ${wetSlot.cond} 예보가 있어 우산을 챙기세요.` : pop >= 60 ? ` 강수확률이 ${pop}%라 우산을 챙기세요.` : "";
+      const pop: number = slotPop ?? day.pop ?? 0;
+      const rain = wetSlot
+        ? ` ${Number(wetSlot.at.slice(11, 13))}시 무렵 ${wetSlot.cond} 예보가 있어 우산을 챙기세요.`
+        : !rg && day.rain_from
+          ? ` ${day.rain_from === "지금" ? "지금" : day.rain_from + "부터"} 비 예보가 있어 우산을 챙기세요.`
+          : pop >= 60
+            ? ` 강수확률이 ${pop}%라 우산을 챙기세요.`
+            : "";
       const temps = slots.map((t) => t.temp).filter((x): x is number => x != null);
       const tRange = temps.length ? (Math.min(...temps) === Math.max(...temps) ? `${temps[0]}°` : `${Math.min(...temps)}~${Math.max(...temps)}°`) : "";
-      const head = rg && slots.length && temps.length ? `${out.place} ${dayLabel} ${rg[2]} 날씨는 ${slots[0].cond}, 기온 ${tRange} 예보예요.` : `${out.place} ${dayLabel}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요.`;
+      const head = rg && slots.length && temps.length ? `${out.place} ${dayLabel} ${rg[2]} 날씨는 ${slots[0].cond}, 기온 ${tRange} 예보예요.` : day.is_today
+          ? `${out.place} 오늘은 지금 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}°이고, 남은 시간 강수확률은 최대 ${day.pop ?? "?"}%예요.`
+          : `${out.place} ${dayLabel}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요.`;
       answers.push(`${head} ${judge}${rain}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
     }
   }

@@ -81,7 +81,9 @@ describe("오늘 가기 좋은 곳", () => {
   it("맑고 바람 약하면 야외 추천", () => {
     const p = planToday({ cond: "clear", pop: 10, windMax: 4.6, warnings: [] });
     expect(p.mode).toBe("outdoor");
-    expect(p.reason).toBe("지금 맑음 · 오늘 강수확률 최대 10% · 바람 최대 5m/s");
+    // 지금 하늘(nowCond)이 없으면 "지금"·"오늘"을 붙이지 않는다(내일 이후 판단에 쓰일 때)
+    expect(p.reason).toBe("맑음 · 강수확률 최대 10% · 바람 최대 5m/s");
+    expect(planToday({ cond: "clear", nowCond: "clear", pop: 10, windMax: 4.6, warnings: [] }).reason).toBe("지금 맑음 · 오늘 강수확률 최대 10% · 바람 최대 5m/s");
     expect(p.seaNote).toBeNull();
   });
   it("바람 7m/s 이상이면 야외지만 낮은 오름·숲길", () => {

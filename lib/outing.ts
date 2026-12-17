@@ -17,25 +17,27 @@ export interface OutingDay {
   noWind: boolean;
 }
 
-export function rateDay(d: DaySummary): OutingDay | null {
+export function rateDay(d: DaySummary & { wetFrom?: string | null; basis?: "rest" | "day" }): OutingDay | null {
   if (d.source === "none" || d.cond === "unknown") return null;
   const reasons: string[] = [];
   let score = 100;
   let indoor = false;
   let indoorWhy: OutingDay["indoorWhy"] = null;
-  const wet = WET.has(d.cond);
+  const wet = WET.has(d.cond) || !!d.wetFrom;
   const pop = d.pop;
+  // 오늘은 "지금 하늘 + 남은 시간" 기준(홈 화면과 같은 말)
+  const condLabel = d.basis === "rest" ? `지금 ${COND_LABEL[d.cond]}${d.wetFrom && d.wetFrom !== "지금" ? `, ${d.wetFrom}부터 비` : ""}` : COND_LABEL[d.cond];
   if (wet || (pop != null && pop >= 60)) {
     indoor = true;
     indoorWhy = "wet";
     score -= 60;
-    reasons.push(COND_LABEL[d.cond]);
+    reasons.push(condLabel);
     if (pop != null) reasons.push(`강수 ${pop}%`);
   } else {
     if (pop != null && pop >= 30) score -= Math.round((pop - 20) / 2); // 30% → -5, 50% → -15
     if (d.cond === "cloudy") score -= 10;
     else if (d.cond === "mostly-cloudy") score -= 5;
-    reasons.push(COND_LABEL[d.cond]);
+    reasons.push(condLabel);
     if (pop != null) reasons.push(`강수 ${pop}%`);
   }
   if (d.windMax == null) {
@@ -57,7 +59,7 @@ export function rateDay(d: DaySummary): OutingDay | null {
 }
 
 /** today 이후(오늘 포함) 날짜만 비교. 가장 좋은 날 하나와 실내 추천 날(최대 4개, 날짜순). */
-export function pickOuting(days: DaySummary[], today: string): { best: OutingDay | null; indoor: OutingDay[]; rated: number } {
+export function pickOuting(days: (DaySummary & { wetFrom?: string | null })[], today: string): { best: OutingDay | null; indoor: OutingDay[]; rated: number } {
   const rated = days.filter((d) => d.date >= today).map(rateDay).filter((x): x is OutingDay => x !== null);
   const ok = rated.filter((r) => !r.indoor).sort((a, b) => b.score - a.score || a.date.localeCompare(b.date));
   const indoor = rated.filter((r) => r.indoor).sort((a, b) => a.score - b.score || a.date.localeCompare(b.date)).slice(0, 4).sort((a, b) => a.date.localeCompare(b.date));
@@ -85,6 +87,11 @@ export interface TodayPlan {
   seaNote: string | null;
 }
 
+/** 하루 보기(dayView)로 오늘 추천을 만든다: 홈·물어보기가 같은 값으로 판단하게 */
+export function planFromView(v: { cond: Cond; isToday: boolean; pop: number | null; windMax: number | null; wetFrom: string | null }, warnings: { name: string; kind: string }[]): TodayPlan {
+  return planToday({ cond: v.cond, nowCond: v.isToday ? v.cond : undefined, pop: v.pop, windMax: v.windMax, wetFrom: v.wetFrom, warnings });
+}
+
 /** 육상 일정에 영향을 주는 특보(이게 있으면 실내 추천) */
 const LAND_WARN = /강풍|호우|대설|태풍|한파/;
 
@@ -97,9 +104,9 @@ export function planToday(input: { cond: Cond; nowCond?: Cond; pop: number | nul
   const wind = windMax == null ? null : Math.round(windMax);
   // 근거 글: 날씨 카드의 "지금"과 헷갈리지 않게 지금 하늘 + 남은 오늘의 최댓값으로 적는다
   const parts = [
-    `지금 ${COND_LABEL[nowCond ?? cond]}`,
+    nowCond ? `지금 ${COND_LABEL[nowCond]}` : COND_LABEL[cond],
     wetFrom && wetFrom !== "지금" ? `${wetFrom}부터 비 예보` : null,
-    pop != null ? `오늘 강수확률 최대 ${pop}%` : null,
+    pop != null ? `${nowCond ? "오늘 " : ""}강수확률 최대 ${pop}%` : null,
     wind != null ? `바람 최대 ${wind}m/s` : null,
   ]
     .filter(Boolean)
