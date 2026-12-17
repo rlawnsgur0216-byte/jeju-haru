@@ -74,6 +74,7 @@ export async function runLive(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       toolUses.map(async (tu) => {
         const out = await runTool(tu.name, tu.input, ctx);
         emit({ type: "tool", name: tu.name, summary: out.summary, source: out.source, ok: out.ok });
+        if (out.ui) emit(out.ui);
         return { type: "tool_result" as const, tool_use_id: tu.id, content: out.content, is_error: !out.ok || undefined };
       }),
     );

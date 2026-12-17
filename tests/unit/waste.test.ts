@@ -78,8 +78,8 @@ describe("규칙 파일이 바뀌면 결과가 바뀐다", () => {
 });
 
 describe("오늘 화면 요약 칩", () => {
-  it("요일별 품목이 먼저, 스티로폼은 빠진다", () => {
-    expect(wasteForDate("2026-12-16").homeAllowedChips).toEqual(["플라스틱", "페트병", "캔·병", "일반·음식물"]);
-    expect(wasteForDate("2026-12-15").homeAllowedChips).toEqual(["종이", "불연성", "캔·병", "일반·음식물"]);
+  it("요일별 품목이 먼저, 매일 품목(스티로폼 포함)은 뒤", () => {
+    expect(wasteForDate("2026-12-16").homeAllowedChips).toEqual(["플라스틱", "페트병", "스티로폼", "캔·병", "일반·음식물"]);
+    expect(wasteForDate("2026-12-15").homeAllowedChips).toEqual(["종이", "불연성", "스티로폼", "캔·병", "일반·음식물"]);
   });
 });

@@ -152,7 +152,6 @@ export function OutingToday({
   now: Date | null;
 }) {
   const [picked, setPicked] = useState<PlanMode | null>(null);
-  const [groupIdx, setGroupIdx] = useState(0);
 
   const plan = useMemo(() => {
     const w = weather.data;
@@ -164,15 +163,11 @@ export function OutingToday({
   }, [weather.data, sea.data, now]);
 
   const mode: PlanMode = picked ?? plan?.mode ?? "outdoor";
-  const groups = GROUPS[mode];
-  const group = groups[Math.min(groupIdx, groups.length - 1)];
-  const search = useNearby(place, group);
 
   if (weather.status === "loading") return <LoadingBlock label="오늘 가기 좋은 곳 고르는 중…" className="h-[148px] rounded-r20" />;
 
   const pickMode = (m: PlanMode) => {
     setPicked(m);
-    setGroupIdx(0);
   };
 
   return (
@@ -183,7 +178,6 @@ export function OutingToday({
         </h2>
         <span className="flex items-center gap-1">
           {plan && <Chip tone={plan.mode === "outdoor" ? "ok" : "sea"}>{plan.title}</Chip>}
-          {KAKAO_KEY && <RefreshButton label="가기 좋은 곳 목록" busy={search.kind === "loading"} onClick={search.retry} className="-my-2" />}
         </span>
       </div>
 
@@ -214,7 +208,20 @@ export function OutingToday({
           </button>
         ))}
       </div>
-      <div className="mt-2 flex gap-2" role="group" aria-label="장소 종류">
+      <NearbySpots key={mode} place={place} mode={mode} />
+    </Card>
+  );
+}
+
+/** 근처 장소 목록(카카오, 실시간·저장 안 함). 홈 "오늘 가기 좋은 곳"과 물어보기 답이 함께 쓴다 */
+export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMode; note?: string }) {
+  const groups = GROUPS[mode];
+  const [groupIdx, setGroupIdx] = useState(0);
+  const group = groups[Math.min(groupIdx, groups.length - 1)];
+  const search = useNearby(place, group);
+  return (
+    <>
+      <div className="mt-2 flex items-center gap-2" role="group" aria-label="장소 종류">
         {groups.map((g, i) => {
           const I = g.icon;
           const on = g.key === group.key;
@@ -230,6 +237,7 @@ export function OutingToday({
             </button>
           );
         })}
+        {KAKAO_KEY && <RefreshButton label={`근처 ${group.label} 목록`} busy={search.kind === "loading"} onClick={search.retry} className="ml-auto" />}
       </div>
 
       <div className="mt-2">
@@ -269,7 +277,7 @@ export function OutingToday({
           </>
         )}
       </div>
-      <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). 날씨 판단은 앱 기준 참고예요.</p>
-    </Card>
+      <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}</p>
+    </>
   );
 }

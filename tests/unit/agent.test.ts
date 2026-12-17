@@ -16,7 +16,8 @@ async function ask(turns: ChatTurn[]) {
   await runDemo(turns, ctx, (e) => events.push(e));
   const text = events.filter((e) => e.type === "text").map((e) => (e as { delta: string }).delta).join("");
   const tools = events.filter((e) => e.type === "tool") as Extract<AgentEvent, { type: "tool" }>[];
-  return { text, tools };
+  const spots = events.filter((e) => e.type === "spots") as Extract<AgentEvent, { type: "spots" }>[];
+  return { text, tools, spots };
 }
 
 describe("Agent 시나리오(데모 모드)", () => {
@@ -183,9 +184,17 @@ describe("피드백 반영(2026-12-17)", () => {
     expect(r.tools.map((t) => t.name)).toEqual(["get_weather"]);
     expect(r.text).toContain("아침(6~9시)");
   });
-  it("'비 오는 날 갈 만한 실내 장소'에 실내 장소 종류와 오늘 화면 안내로 답한다", async () => {
+  it("'비 오는 날 갈 만한 실내 장소'는 비 오는 날 가정대로 답하고 근처 실내 장소 목록을 띄운다", async () => {
     const r = await ask([{ role: "user", content: "비 오는 날 갈 만한 실내 장소 있어?" }]);
     expect(r.text).toContain("박물관");
-    expect(r.text).toContain("오늘 가기 좋은 곳");
+    // 비 오는 날을 가정했으니 그 가정대로 먼저 답하고, 실제 예보는 참고로만
+    expect(r.text.startsWith("비 오는 날이라면 실내가 좋아요")).toBe(true);
+    expect(r.text).toContain("참고로");
+    // 답 아래에 실제 장소 목록(카카오, 화면에서 실시간 검색)을 띄우는 신호
+    expect(r.spots).toEqual([{ type: "spots", placeId: "nohyeong", mode: "indoor" }]);
+  });
+  it("오름 추천은 야외 장소 목록", async () => {
+    const r = await ask([{ role: "user", content: "근처 오름 추천해줘" }]);
+    expect(r.spots[0]?.mode).toBe("outdoor");
   });
 });

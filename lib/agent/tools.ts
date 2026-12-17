@@ -19,6 +19,8 @@ export interface ToolOutcome {
   ok: boolean;
   /** 모델에 돌려줄 자료(JSON 문자열) */
   content: string;
+  /** 화면에 따로 보여 줄 것(근처 장소 목록) */
+  ui?: { type: "spots"; placeId: string; mode: "indoor" | "outdoor" };
 }
 
 export interface ToolContext {
@@ -34,6 +36,7 @@ export const ToolInputs = {
   get_markets: z.object({ start_date: ymd.optional(), end_date: ymd.optional(), market: z.string().max(20).optional() }),
   find_cleanhouse: z.object({ place: z.string().max(20).optional() }),
   get_sea_sky: z.object({ place: z.string().max(20).optional() }),
+  show_nearby_places: z.object({ mode: z.enum(["indoor", "outdoor"]), place: z.string().max(20).optional() }),
 } as const;
 
 export type ToolName = keyof typeof ToolInputs;
@@ -96,7 +99,22 @@ export const TOOL_DEFS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "show_nearby_places",
+    description:
+      "답 아래에 사용자가 고른 동네 근처의 실제 장소 목록을 보여 준다. indoor는 카페·박물관·전시, outdoor는 오름·관광명소. 장소는 화면이 카카오 지도에서 실시간으로 찾아 거리순으로 보여 주며 서버는 이름을 모른다. 그러니 답에서 특정 장소 이름을 지어내지 말고 '아래 목록'을 가리킬 것. 실내·야외 장소 추천을 물으면 부른다.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        mode: { type: "string", enum: ["indoor", "outdoor"], description: "indoor 실내, outdoor 야외" },
+        place: { type: "string", description: "동네 이름. 비우면 사용자가 고른 동네" },
+      },
+      required: ["mode"],
+      additionalProperties: false,
+    },
+  },
 ];
+
 
 const partMeta = <T,>(p: Part<T>) => ({ status: p.status, fetched_at: p.fetchedAt, verified: p.verified, source: p.source.name, notice: p.notice });
 
@@ -224,6 +242,20 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         summary: `장터 일정 · ${formatMonthDay(start)}~${formatMonthDay(end)} 장 ${count}회${filter ? ` (${filter.name})` : ""}`,
         source: `오일장 장날 자료 · ${days.every((d) => d.markets.every((m) => m.verified)) ? "제주도청 확인" : "일부 확인 필요"}`,
         content: JSON.stringify({ start, end, days, holiday_note: marketData.global_notes.holiday }),
+      };
+    }
+
+    case "show_nearby_places": {
+      const input = parsed.data as z.infer<typeof ToolInputs.show_nearby_places>;
+      const place = findPlace(input.place, ctx);
+      if (!place) return unknownPlace(input.place!);
+      const what = input.mode === "indoor" ? "카페·박물관·전시" : "오름·관광명소";
+      return {
+        ok: true,
+        summary: `근처 ${what} · ${place.name} 기준 카카오 지도 실시간 목록`,
+        source: "카카오 지도(실시간, 저장 안 함)",
+        content: JSON.stringify({ place: place.name, mode: input.mode, shown: `답 아래에 ${place.name} 근처 ${what} 목록을 거리순으로 보여 줌. 장소 이름은 서버가 모르니 지어내지 말 것.` }),
+        ui: { type: "spots", placeId: place.id, mode: input.mode },
       };
     }
 

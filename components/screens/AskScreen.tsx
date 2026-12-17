@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { NearbySpots } from "@/components/OutingToday";
+import { placeById } from "@/lib/locations";
 import { AlertCircle, Check, History, RotateCw, Sparkles, WifiOff, X } from "lucide-react";
 import { AskBar, PENDING_QUESTION_KEY } from "@/components/AskBar";
 import { usePlace } from "@/components/PlaceProvider";
@@ -17,7 +19,7 @@ interface ToolLine {
 }
 type Msg =
   | { id: number; role: "user"; text: string }
-  | { id: number; role: "assistant"; text: string; tools: ToolLine[]; status: "streaming" | "done" | "error"; error?: string; at: string; retryOf?: number };
+  | { id: number; role: "assistant"; text: string; tools: ToolLine[]; status: "streaming" | "done" | "error"; error?: string; at: string; retryOf?: number; spots?: { placeId: string; mode: "indoor" | "outdoor" } };
 
 const SUGGESTIONS = ["내일 아침 바람 괜찮아?", "오늘 페트병 버려도 돼?", "이번 주말 장날 알려줘"];
 
@@ -102,6 +104,7 @@ export function AskScreen() {
             if (e.type === "meta") setMode(e.mode);
             else if (e.type === "tool") patch(reply.id, (m) => ({ tools: [...m.tools, { name: e.name, summary: e.summary, source: e.source, ok: e.ok }] }));
             else if (e.type === "text") patch(reply.id, (m) => ({ text: m.text + e.delta }));
+            else if (e.type === "spots") patch(reply.id, () => ({ spots: { placeId: e.placeId, mode: e.mode } }));
             else if (e.type === "error") patch(reply.id, () => ({ status: "error", error: e.message }));
             else if (e.type === "done") patch(reply.id, (m) => ({ status: m.status === "error" ? "error" : "done" }));
           }
@@ -311,6 +314,13 @@ function AgentMessage({ m, onRetry }: { m: Extract<Msg, { role: "assistant" }>; 
               <span className="inline-flex items-center rounded-full bg-bg-sunken px-2.5 py-1 text-label text-ink-secondary">오늘 {m.at} 확인</span>
             </div>
           )}
+        </div>
+      )}
+
+      {m.status !== "streaming" && m.spots && placeById(m.spots.placeId) && (
+        <div className="rounded-r20 border border-line bg-bg-raised px-4 py-3">
+          <p className="text-caption font-medium text-ink-secondary">{placeById(m.spots.placeId)!.name} 근처 {m.spots.mode === "indoor" ? "실내" : "야외"} 장소</p>
+          <NearbySpots place={placeById(m.spots.placeId)!} mode={m.spots.mode} note="장소를 고른 건 AI가 아니라 카카오 거리순 검색이에요." />
         </div>
       )}
 

@@ -118,6 +118,7 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
       calls.map(async ({ functionCall: fc }) => {
         const out = await runTool(fc!.name, fc!.args ?? {}, ctx);
         emit({ type: "tool", name: fc!.name, summary: out.summary, source: out.source, ok: out.ok });
+        if (out.ui) emit(out.ui);
         let response: Record<string, unknown>;
         try {
           response = { result: JSON.parse(out.content) };

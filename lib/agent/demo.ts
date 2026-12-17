@@ -15,7 +15,7 @@ const RE = {
   weather: /(바람|날씨|출근|퇴근|외출|나가|비 ?(와|올)|우산|추워|춥|기온|강풍|산책|오름|드라이브)/,
   commute: /(출근|퇴근|나가|외출|출발)/,
   when: /(언제|무슨 ?요일|몇 ?요일|어느 ?요일|어떤 ?요일|요일)/,
-  outing: /(실내|갈 ?(만한|만 한|데|곳)|놀러|가볼|가 ?볼 ?(만|곳)|나들이|어디 ?(가|갈|놀))/,
+  outing: /(실내|야외|추천|갈 ?(만한|만 한|데|곳)|놀러|가볼|가 ?볼 ?(만|곳)|나들이|어디 ?(가|갈|놀))/,
   time: /(오전|오후|아침|저녁|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/,
   tomorrow: /내일/,
   weekend: /주말|토요일|일요일/,
@@ -95,6 +95,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
   const tool = async (name: string, input: Record<string, unknown>) => {
     const out = await runTool(name, input, ctx);
     emit({ type: "tool", name, summary: out.summary, source: out.source, ok: out.ok });
+    if (out.ui) emit(out.ui);
     return out;
   };
   const finish = (body: string) => say(body); // 출처는 화면이 도구 결과로 칩을 그린다
@@ -247,12 +248,25 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
         { cond: day.cond_id, isToday: !!day.is_today, pop: day.pop ?? null, windMax: day.wind_max_ms ?? null, wetFrom: day.rain_from ?? null },
         (sOut?.warnings?.items ?? []) as { name: string; kind: string }[],
       );
-      const asksIndoor = /실내|비 ?오는|비 ?올/.test(text);
+      // 사용자가 "비 오는 날", "실내"처럼 조건을 정해 물으면 그 가정대로 답하고, 실제 예보는 뒤에 참고로만 덧붙인다
+      const wantsIndoor = /실내|비 ?(오는|올|와|오면)|우천/.test(text);
+      const wantsOutdoor = !wantsIndoor && /야외|바깥|오름|산책|해안/.test(text);
       const dayLabel = date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`;
-      let body = `${wOut.place} ${dayLabel}은 ${plan.title}이에요(${plan.reason}). ${plan.tip}`;
-      if (asksIndoor || plan.mode === "indoor") body += " 비 오는 날 실내라면 카페, 박물관·미술관, 아쿠아리움, 도서관 같은 곳이 좋아요.";
-      else body += " 오름은 바람이 약한 오전이 좋고, 해안 산책로도 괜찮아요.";
-      body += " 고른 동네 근처 장소는 오늘 화면의 '오늘 가기 좋은 곳'에서 카카오 지도로 가까운 순서대로 볼 수 있어요.";
+      const forecast = `${wOut.place} ${dayLabel} 실제 예보로는 ${plan.title}이에요(${plan.reason}).`;
+      let body: string;
+      let mode: "indoor" | "outdoor";
+      if (wantsIndoor) {
+        mode = "indoor";
+        body = `비 오는 날이라면 실내가 좋아요. 아래에 ${wOut.place} 근처 카페와 박물관·전시 장소를 카카오 지도에서 가까운 순서로 찾아 보여 드려요(카페·박물관 버튼으로 바꿔 볼 수 있어요). 참고로 ${forecast}`;
+      } else if (wantsOutdoor) {
+        mode = "outdoor";
+        body = `아래에 ${wOut.place} 근처 오름과 관광명소를 가까운 순서로 보여 드려요. 오름은 바람이 약한 오전이 좋아요. 참고로 ${forecast} ${plan.tip}`;
+      } else {
+        mode = plan.mode;
+        body = `${wOut.place} ${dayLabel}은 ${plan.title}이에요(${plan.reason}). ${plan.tip} 아래에 근처 ${mode === "indoor" ? "실내 장소(카페·박물관·전시)" : "오름·관광명소"}를 가까운 순서로 보여 드려요.`;
+      }
+      // 장소는 날짜와 상관없으니 내일을 물어도 같은 목록을 보여 준다
+      await tool("show_nearby_places", { ...placeArg, mode });
       if (plan.seaNote) body += ` ${plan.seaNote}`;
       if (wOut.mode === "demo") body += " 지금 보시는 날씨는 데모 자료라 실제와 달라요.";
       answers.push(body);

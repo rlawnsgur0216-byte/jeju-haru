@@ -6,7 +6,7 @@
     { "id": "food", "label": "음식물", "chip": "일반·음식물", "badge": null },
     { "id": "can", "label": "캔·고철", "chip": "캔·병", "badge": null },
     { "id": "glass", "label": "병류", "chip": "캔·병", "badge": null },
-    { "id": "styrofoam", "label": "스티로폼", "chip": "스티로폼", "badge": null, "home": false },
+    { "id": "styrofoam", "label": "스티로폼", "chip": "스티로폼", "badge": null },
     { "id": "plastic", "label": "플라스틱류", "chip": "플라스틱", "badge": "플" },
     { "id": "pet", "label": "투명 페트병", "chip": "페트병", "badge": null },
     { "id": "paper", "label": "종이류", "chip": "종이", "badge": "종" },
