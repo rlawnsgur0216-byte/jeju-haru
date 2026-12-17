@@ -133,6 +133,8 @@ export function MapScreen() {
         })().then(({ merged, used }) => {
           if (!alive) return;
           setRadius(used);
+          // 넓혀 찾았으면 지도도 그만큼 넓게 보여 준다(카카오 지도 확대 수준: 4≈500m, 5≈1km, 6≈2km)
+          mapRef.current?.setLevel(used >= 2000 ? 6 : used >= 1000 ? 5 : 4);
           setSpots(merged);
           setSelected(merged[0]?.id ?? null);
           setLoading(false);
