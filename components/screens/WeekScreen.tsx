@@ -316,7 +316,7 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
             </div>
           )}
           <p className="mt-3 text-caption text-ink-secondary">
-            기상청 예보로 계산한 참고예요{noWind ? ". 6일째부터는 바람 예보가 없어 하늘·비만 봐요" : ""}.
+            기상청 예보로 계산한 참고예요{noWind ? ". 바람 예보가 없는 날(5일째부터)은 하늘·비만 봐요" : ""}.
           </p>
         </>
       )}

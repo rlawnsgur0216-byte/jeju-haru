@@ -55,7 +55,7 @@ export function fromPost(p: Post): PostView {
 export function fromSample(s: SamplePost): PostView {
   return {
     id: s.id,
-    nickname: "제주 하루",
+    nickname: "제주 ᄒᆞ루",
     tag_type: s.tag_type,
     tag_ref: s.tag_ref,
     tag_name: s.tag_name,

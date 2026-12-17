@@ -1,5 +1,5 @@
 // 제주 공연·전시(한국문화정보원 한눈에보는문화정보). 한국관광공사 행사정보에 없는 전시·공연을 보강한다. 서버 전용.
-// 응답이 XML이라 <item> 안의 태그를 그대로 읽는다. 항목 이름(title·startDate·endDate·place·realmName·area·sigungu·seq)은 2026-12-19 실제 응답으로 확인.
+// 응답이 XML이라 <item> 안의 태그를 그대로 읽는다. 항목 이름(title·startDate·endDate·place·realmName·area·sigungu·seq)은 2026-12-18 실제 응답으로 확인.
 // 지역 조건은 area2(sido=제주)에서만 먹고, 한 쪽 크기·쪽 번호 이름은 numOfrows·PageNo다(period2의 sido, rows·cPage는 무시됨).
 import conf from "@/data/culture-source.json";
 import { addDays, type Ymd } from "../date";

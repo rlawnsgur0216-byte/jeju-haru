@@ -12,6 +12,12 @@ import { useEvents, useNow, useOnline } from "@/components/hooks";
 import { KAKAO_KEY, loadKakao } from "@/components/kakao/loadKakao";
 import { Card, EmptyState, ErrorState, LoadingBlock, Notice } from "@/components/ui";
 import { formatRange, kst } from "@/lib/date";
+
+/** 마지막 글자에 받침이 있으면 true(조사 이/가 고르기). 한글이 아니면 받침 없음으로 본다 */
+function endsWithFinal(word: string) {
+  const c = word.trim().charCodeAt(word.trim().length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0;
+}
 import { daysLabel, marketData } from "@/lib/markets";
 
 interface PlaceHit {
@@ -95,6 +101,8 @@ export function SearchScreen() {
           { bounds, location: new kakao.maps.LatLng(place.lat, place.lng), size: 10 },
         );
       });
+      // 카카오는 정확도순으로 주므로, 화면 안내대로 가까운 순으로 다시 정렬한다(거리 모르는 곳은 뒤로)
+      hits.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
       if (my === seq.current) setPlaces({ status: "ok", hits });
     } catch {
       if (my === seq.current) setPlaces({ status: "error", error: "장소를 찾지 못했어요. 잠시 뒤 다시 시도해 주세요." });
@@ -272,7 +280,7 @@ export function SearchScreen() {
           </Card>
           {ev.data && ev.data.events.length > 0 && events.length === 0 && (
             <p className="mt-2 px-1 text-caption text-ink-secondary">
-              앞으로 30일 제주 행사({formatRange(ev.data.from, ev.data.to)}) 중에는 &lsquo;{query}&rsquo;가 들어간 행사가 없어요.
+              앞으로 30일 제주 행사({formatRange(ev.data.from, ev.data.to)}) 중에는 &lsquo;{query}&rsquo;{endsWithFinal(query) ? "이" : "가"} 들어간 행사가 없어요.
             </p>
           )}
         </div>

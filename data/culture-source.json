@@ -4,10 +4,10 @@
   "source_url": "https://www.data.go.kr/data/15138937/openapi.do",
   "license": "공공데이터포털 이용허락범위에 따름(출처 표시) — 상세 화면 확인 필요",
   "endpoint": "https://apis.data.go.kr/B553457/cultureinfo/area2",
-  "endpoint_note": "2026-12-19 활용신청 승인 뒤 실제 응답으로 확인: 항목 이름 title·startDate·endDate·place·realmName·area·sigungu·seq. period2는 sido를 무시해 전국 3,732건이 오고, area2에 sido=제주를 주면 제주만(2026-11-01~2027-01-16 기준 53건). 쪽 크기·번호는 numOfrows·PageNo(rows·cPage는 무시돼 10개씩).",
+  "endpoint_note": "2026-12-18 활용신청 승인 뒤 실제 응답으로 확인: 항목 이름 title·startDate·endDate·place·realmName·area·sigungu·seq. period2는 sido를 무시해 전국 3,732건이 오고, area2에 sido=제주를 주면 제주만(2026-11-01~2027-01-16 기준 53건). 쪽 크기·번호는 numOfrows·PageNo(rows·cPage는 무시돼 10개씩).",
   "region_param": "sido",
   "region_value": "제주",
   "detail_search": "https://search.naver.com/search.naver?query=",
-  "last_verified": "2026-12-19",
+  "last_verified": "2026-12-18",
   "verified": true
 }

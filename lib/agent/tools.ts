@@ -307,7 +307,9 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         return {
           ok: true,
           summary: `${demo ? "데모 행사" : "제주 행사"} · ${formatMonthDay(start)}~${formatMonthDay(end)} ${list.length}개${kw ? ` ('${input.keyword}')` : ""}`,
-          source: demo ? "데모 행사(실제 아님)" : ev.source.name,
+          source: demo
+            ? "데모 행사(실제 아님)"
+            : [ev.source.name, ...(ev.extra ?? []).filter((x) => x.status === "live" && x.count > 0).map((x) => x.name)].join(" · "),
           content: JSON.stringify({
             mode: ev.mode,
             note: demo ? "데모 자료라 실제 행사가 아님. 답에 반드시 데모라고 밝힐 것." : undefined,

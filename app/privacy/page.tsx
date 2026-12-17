@@ -45,7 +45,7 @@ const ROWS: { h: string; body: React.ReactNode }[] = [
     h: "문의·운영",
     body: (
       <>
-        운영: 제주 하루 개발자(제주대 청년도약 AI 부트캠프 개인 프로젝트). 개인정보 문의·삭제 요청·글 신고 문의는{" "}
+        운영: 제주 ᄒᆞ루 개발자(제주대 청년도약 AI 부트캠프 개인 프로젝트). 개인정보 문의·삭제 요청·글 신고 문의는{" "}
         <a href="https://github.com/rlawnsgur0216-byte/jeju-haru/issues" target="_blank" rel="noopener noreferrer" className="font-medium text-sea underline underline-offset-2">
           GitHub 문의 게시판
         </a>
@@ -65,7 +65,7 @@ export default function Page() {
       <div className="pt-3">
         <BackLink fallback="/me" />
       </div>
-      <PageHeader eyebrow="제주 하루 · 커뮤니티·내 기록" title="개인정보 처리방침" />
+      <PageHeader eyebrow="제주 ᄒᆞ루 · 커뮤니티·내 기록" title="개인정보 처리방침" />
       <Card className="px-5 py-2">
         <dl className="divide-y divide-line">
           {ROWS.map((r) => (
