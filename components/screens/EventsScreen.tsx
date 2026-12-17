@@ -79,9 +79,10 @@ export function EventsScreen() {
   if (now && view === "reviews") {
     return (
       <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
+        {/* 행사 자료가 데모일 때는 가짜 행사를 고를 수 없게 빈 목록(행사 태그 대신 장소로 쓰도록 안내) */}
         <PageHeader eyebrow="다녀온 사람들의 추천" title="제주 행사" />
         <ViewToggle view={view} onChange={setView} />
-        <Reviews events={ev.data?.events ?? []} today={kst(now).ymd} loginError={loginError} />
+        <Reviews events={ev.data?.mode === "live" ? ev.data.events : []} today={kst(now).ymd} loginError={loginError} />
       </main>
     );
   }

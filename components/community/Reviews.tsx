@@ -130,7 +130,7 @@ export function Reviews({ events, today, loginError }: { events: JejuEvent[]; to
         ) : (
           <div>
             <p className="text-body text-ink-primary">다녀온 행사·오일장·장소를 추천해 주세요.</p>
-            <p className="mt-1 text-caption text-ink-secondary">글쓰기는 카카오 로그인 뒤에 할 수 있어요. 닉네임만 받고, 위치·사진은 저장하지 않아요.</p>
+            <p className="mt-1 text-caption text-ink-secondary">글쓰기는 카카오 로그인 뒤에 할 수 있어요. 글에는 닉네임만 보여요. 이메일·사진 제공은 선택이고, 위치는 저장하지 않아요.</p>
             <button
               type="button"
               onClick={login}
@@ -367,7 +367,7 @@ function Composer({ edit, events, today, onClose, onSaved }: { edit: Post | null
             <label className="block text-caption font-medium text-ink-secondary">
               행사 고르기
               <select value={eventId} onChange={(e) => setEventId(e.target.value)} className={`${field} h-11`}>
-                <option value="">{eventOptions.length ? "행사를 골라 주세요" : "고를 수 있는 행사가 없어요"}</option>
+                <option value="">{eventOptions.length ? "행사를 골라 주세요" : "지금 고를 수 있는 행사가 없어요(장소로 적어 주세요)"}</option>
                 {eventOptions.map((e) => (
                   <option key={e.id} value={e.id}>
                     {e.name}
