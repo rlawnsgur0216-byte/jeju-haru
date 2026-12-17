@@ -61,3 +61,17 @@ describe("장터 위치: 카카오 검색 결과 확인", () => {
     expect(matchMarketPlace(marketById("seongsan")!, [{ place_name: "고성오일시장", address_name: "제주특별자치도 서귀포시 성산읍 고성리 1180-34" }])).toBeNull();
   });
 });
+
+describe("가까운 순서(2026-12-17 피드백)", () => {
+  it("성산읍에서는 성산·고성이 제주민속보다 먼저", async () => {
+    const { sortByDistance, marketById } = await import("@/lib/markets");
+    const { placeById } = await import("@/lib/locations");
+    const list = ["jeju-minsok", "seongsan", "goseong"].map((id) => ({ market: marketById(id)! }));
+    const sorted = sortByDistance(list, placeById("seongsan")!).map((o) => o.market.id);
+    expect(sorted[sorted.length - 1]).toBe("jeju-minsok");
+  });
+  it("모든 시장이 거리 기준 동네를 가진다", async () => {
+    const { marketData, marketHome } = await import("@/lib/markets");
+    for (const m of marketData.markets) expect(marketHome(m) !== null).toBe(true);
+  });
+});

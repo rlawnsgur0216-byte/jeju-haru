@@ -108,6 +108,10 @@ export function SkyFacts({ sea }: { sea: SeaState }) {
 
 // ---------- 오늘 바다 카드: 섬 배편 + 물때 ----------
 
+// 배편 정보가 없을 때 바로 문의할 수 있게: 터미널 이름으로 카카오맵을 연다(전화번호·위치는 카카오맵이 보여 주고, 앱은 저장하지 않는다)
+const TERMINAL: Record<string, string> = Object.fromEntries(
+  (conf.ferry.islands as { id: string; terminal?: string }[]).filter((i) => i.terminal).map((i) => [i.id, i.terminal!]),
+);
 const FERRY_TONE: Record<FerryIsland["summary"], Tone> = { ok: "ok", partial: "warn", blocked: "risk", none: "neutral" };
 const FERRY_LABEL: Record<FerryIsland["summary"], string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "운항 기록 없음" };
 
@@ -192,6 +196,23 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
               {seaWarn ? ` ${seaWarn.name}가 발효 중이라 배가 통제될 수 있어요.` : ""}
             </p>
           )}
+          {islands.length === 0 && (
+            <ul className="mt-1">
+              {[...new Set(Object.values(TERMINAL))].map((t) => (
+                <li key={t}>
+                  <a
+                    href={`https://map.kakao.com/link/search/${encodeURIComponent(t)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 text-caption font-medium text-sea"
+                  >
+                    {t} 전화·위치 보기 <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+                    <span className="sr-only">(카카오맵, 새 창)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           {islands.some((i) => i.summary === "none") && (
             <p className="mb-1.5 text-caption text-ink-secondary">
               운항 기록 없음: 오늘 아직 출항하지 않았거나 통제됐을 수 있고, 공단 자료에 없는 항로(우도·비양도·추자도 등)일 수도 있어요.
@@ -205,6 +226,17 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
                   <Chip tone={FERRY_TONE[i.summary]}>{FERRY_LABEL[i.summary]}</Chip>
                 </span>
                 {i.reason && <span className="block text-ink-secondary">통제 사유: {i.reason}</span>}
+                {i.summary !== "ok" && TERMINAL[i.id] && (
+                  <a
+                    href={`https://map.kakao.com/link/search/${encodeURIComponent(TERMINAL[i.id])}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 font-medium text-sea"
+                  >
+                    {TERMINAL[i.id]} 전화·위치 보기 <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+                    <span className="sr-only">(카카오맵, 새 창)</span>
+                  </a>
+                )}
                 {i.sailings.length > 0 && (
                   <span className="block font-num text-ink-secondary">
                     {i.sailings.slice(0, 8).map((s) => `${s.time ?? "?"} ${s.blocked ? "통제" : s.status}`).join(" · ")}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import rawMarkets from "@/data/markets.json";
 import { parseYmd, daysInMonth, makeYmd, type Ymd } from "./date";
+import { PLACES, distanceKm, type Place } from "./locations";
 
 const MarketSchema = z.object({
   id: z.string(),
@@ -14,6 +15,8 @@ const MarketSchema = z.object({
   last_verified: z.string(),
   verified: z.boolean(),
   note: z.string().optional(),
+  near_place: z.string().optional(),
+  near_place_note: z.string().optional(),
 });
 
 export const MarketFileSchema = z.object({
@@ -26,6 +29,29 @@ export type Market = z.infer<typeof MarketSchema>;
 export type MarketFile = z.infer<typeof MarketFileSchema>;
 
 export const marketData: MarketFile = MarketFileSchema.parse(rawMarkets);
+
+/** 시장이 있는 동네(앱 동네 목록 기준). 시장 주소의 읍·면·동이 목록에 있으면 그 동네, 없으면 near_place. */
+export function marketHome(m: Market): Place | null {
+  return PLACES.find((p) => m.area.split(/\s+/).includes(p.name)) ?? PLACES.find((p) => p.id === m.near_place) ?? null;
+}
+
+/** 고른 동네에서 시장 동네까지 대략 거리(km, 동네 대표 지점끼리 직선). 모르면 null */
+export function marketDistanceKm(m: Market, from: Place): number | null {
+  const h = marketHome(m);
+  return h ? distanceKm(from.lat, from.lng, h.lat, h.lng) : null;
+}
+
+/** 가까운 순서로 정렬(거리를 모르는 시장은 뒤로) */
+export function sortByDistance<T extends { market: Market }>(list: T[], from: Place): (T & { km: number | null })[] {
+  return list
+    .map((o) => ({ ...o, km: marketDistanceKm(o.market, from) }))
+    .sort((a, b) => (a.km ?? 999) - (b.km ?? 999));
+}
+
+export function kmLabel(km: number | null): string {
+  if (km == null) return "";
+  return km < 1 ? "가까워요" : `약 ${Math.round(km)}km`;
+}
 
 export interface MarketOpen {
   market: Market;

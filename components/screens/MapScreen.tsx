@@ -13,6 +13,8 @@ import { PlacePicker } from "../PlacePicker";
 import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
 
 const RADIUS = 500;
+// 500m 안에 카카오 지도 등록 클린하우스가 없으면 차례로 넓혀 찾는다(카카오 데이터가 빈 동네 대비)
+const RADII = [RADIUS, 1000, 2000];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Spot {
@@ -48,6 +50,7 @@ export function MapScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [nonce, setNonce] = useState(0); // 새로고침 버튼으로 다시 찾기
+  const [radius, setRadius] = useState(RADIUS); // 실제로 찾은 반경
   // 아래 시트 접기: 접으면 손잡이와 제목만 남기고 아래로 내려 지도를 넓게 본다.
   const [collapsed, setCollapsed] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -101,7 +104,7 @@ export function MapScreen() {
         if (!mapRef.current) mapRef.current = new kakao.maps.Map(mapEl.current, { center: pos, level: 4 });
         else mapRef.current.setCenter(pos);
         const places = new kakao.maps.services.Places();
-        const search = (kw: string, kind: Spot["kind"]) =>
+        const search = (kw: string, kind: Spot["kind"], r: number) =>
           new Promise<Spot[]>((resolve) =>
             places.keywordSearch(
               kw,
@@ -111,12 +114,25 @@ export function MapScreen() {
                   data.map((d) => ({ id: d.id, name: d.place_name, lat: Number(d.y), lng: Number(d.x), distance: Number(d.distance), kind })),
                 );
               },
-              { location: pos, radius: RADIUS, sort: kakao.maps.services.SortBy.DISTANCE },
+              { location: pos, radius: r, sort: kakao.maps.services.SortBy.DISTANCE },
             ),
           );
-        return Promise.all([search("클린하우스", "cleanhouse"), search("재활용도움센터", "center")]).then(([a, b]) => {
+        const findAt = async (r: number): Promise<Spot[]> => {
+          const [a, b] = await Promise.all([search("클린하우스", "cleanhouse", r), search("재활용도움센터", "center", r)]);
+          return [...a, ...b].filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i).sort((x, y) => x.distance - y.distance);
+        };
+        return (async () => {
+          let merged: Spot[] = [];
+          let used = RADIUS;
+          for (const r of RADII) {
+            used = r;
+            merged = await findAt(r);
+            if (merged.length || !alive) break;
+          }
+          return { merged, used };
+        })().then(({ merged, used }) => {
           if (!alive) return;
-          const merged = [...a, ...b].filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i).sort((x, y) => x.distance - y.distance);
+          setRadius(used);
           setSpots(merged);
           setSelected(merged[0]?.id ?? null);
           setLoading(false);
@@ -193,7 +209,7 @@ export function MapScreen() {
           <MapPin size={20} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="truncate text-body font-medium">{geo === "granted" ? "내 위치" : `${place.name} 기준`}</p>
-            <p className="text-caption text-ink-secondary">클린하우스 반경 {RADIUS}m</p>
+            <p className="text-caption text-ink-secondary">{radius > RADIUS ? `500m 안에 없어 ${radius / 1000}km까지 넓혀 찾았어요` : `클린하우스 반경 ${RADIUS}m`}</p>
           </div>
           <button
             type="button"
@@ -260,7 +276,7 @@ export function MapScreen() {
         ) : spots.length === 0 ? (
           <div className="py-5 text-center">
             <p className="text-body font-medium">이 지역은 데이터가 부족해요</p>
-            <p className="mt-1 text-caption text-ink-secondary">반경 {RADIUS}m 안에서 카카오 지도에 등록된 클린하우스를 찾지 못했어요. 동네를 바꾸거나 내 위치로 다시 찾아보세요.</p>
+            <p className="mt-1 text-caption text-ink-secondary">반경 {RADII.at(-1)! / 1000}km 안에서 카카오 지도에 등록된 클린하우스·재활용도움센터를 찾지 못했어요. 카카오 지도에 등록되지 않았을 수 있으니 동네 클린하우스 안내판을 확인해 주세요. 동네를 바꾸거나 내 위치로 다시 찾아보세요.</p>
           </div>
         ) : (
           <ul className="mt-2 max-h-[208px] space-y-1 overflow-y-auto">

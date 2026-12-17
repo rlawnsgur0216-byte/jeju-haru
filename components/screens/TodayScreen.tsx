@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Check, Sparkles, Store, Trash2, Wind, X } from "lucide-react";
 import { formatLong, formatClock, formatMonthDay, kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
-import { marketsOn, daysLabel, upcomingDates, marketData } from "@/lib/markets";
+import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
+import type { Place } from "@/lib/locations";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
 import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RefreshButton, RowLink, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
@@ -33,7 +34,7 @@ export function TodayScreen() {
       <WarningBanner sea={sea} />
       <Hero state={weather} sea={sea} />
       {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
-      {now ? <MarketCard now={now} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
+      {now ? <MarketCard now={now} place={place} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
       <SeaCard sea={sea} onRetry={sea.retry} />
       <OutingToday place={place} weather={weather} sea={sea} now={now} />
     </main>
@@ -178,9 +179,10 @@ function WasteCard({ now }: { now: Date }) {
           </div>
           {w.unverifiedChips.some((c) => w.homeAllowedChips.includes(c) || w.notAllowedChips.includes(c)) ? (
             <p className="mt-2 text-caption text-ink-secondary">{w.unverifiedChips.join("·")} 요일은 확인 필요(도청 요일표에 따로 없음)</p>
+          ) : w.rule?.pet_note && w.homeAllowedChips.includes("페트병") ? (
+            <p className="mt-2 text-caption text-ink-secondary">투명 페트병은 플라스틱과 같은 날, 전용 수거함에 따로 넣어요 · 스티로폼은 매일</p>
           ) : (
-            w.rule?.pet_note &&
-            w.homeAllowedChips.includes("페트병") && <p className="mt-2 text-caption text-ink-secondary">투명 페트병은 플라스틱과 같은 날, 전용 수거함에 따로 넣어요</p>
+            <p className="mt-2 text-caption text-ink-secondary">스티로폼은 요일과 관계없이 매일 낼 수 있어요</p>
           )}
         </>
       )}
@@ -188,15 +190,10 @@ function WasteCard({ now }: { now: Date }) {
   );
 }
 
-function MarketCard({ now }: { now: Date }) {
+function MarketCard({ now, place }: { now: Date; place: Place }) {
   const today = kst(now).ymd;
-  const list = marketsOn(today);
-  const needsCheck = list.some((o) => o.uncertain || !o.market.verified);
-  const single = list.length === 1 ? list[0].market : null;
-  const title = single ? single.name : list.map((o) => o.market.filter_label).join(" · ") + " 오일시장";
-  const sub = single
-    ? `${daysLabel(single)} · ${single.area.replace(/^(제주시|서귀포시) /, "")}`
-    : `${[...new Set(list.map((o) => daysLabel(o.market)))].join(", ")} · ${list.map((o) => o.market.area.replace(/^(제주시|서귀포시) /, "")).join(", ")}`;
+  // 고른 동네에서 가까운 순서로, 장마다 한 줄씩(카드 위 "N곳"과 줄 수가 같게)
+  const list = sortByDistance(marketsOn(today), place);
   return (
     <Card className="px-2 pt-4 pb-2" aria-labelledby="market-title">
       <div className="flex items-center justify-between px-2">
@@ -208,16 +205,24 @@ function MarketCard({ now }: { now: Date }) {
       {list.length === 0 ? (
         <NoMarketToday today={today} />
       ) : (
-        <div className="mt-1">
-          <RowLink href={single ? `/market/${single.id}` : `/market?d=${today}`} label={`${title}, ${sub}${needsCheck ? ", 확인 필요" : ""}`}>
-            <IconTile icon={Store} size={44} />
-            <span className="min-w-0">
-              <span className="block truncate text-body font-medium">{title}</span>
-              <span className="block truncate text-caption text-ink-secondary">{sub}</span>
-            </span>
-            {needsCheck && <Chip tone="warn" className="ml-auto">확인 필요</Chip>}
-          </RowLink>
-        </div>
+        <ul className="mt-1">
+          {list.map(({ market: m, uncertain, km }) => {
+            const sub = `${daysLabel(m)} · ${m.area.replace(/^(제주시|서귀포시) /, "")}${km != null ? ` · ${kmLabel(km)}` : ""}`;
+            const check = uncertain || !m.verified;
+            return (
+              <li key={m.id}>
+                <RowLink href={`/market/${m.id}`} label={`${m.name}, ${sub}${check ? ", 확인 필요" : ""}`}>
+                  <IconTile icon={Store} size={36} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-body font-medium">{m.name}</span>
+                    <span className="block truncate text-caption text-ink-secondary">{sub}</span>
+                  </span>
+                  {check && <Chip tone="warn" className="ml-auto">확인 필요</Chip>}
+                </RowLink>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Card>
   );

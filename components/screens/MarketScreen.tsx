@@ -3,12 +3,14 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Store } from "lucide-react";
 import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS } from "@/lib/date";
-import { marketData, marketsOn, daysLabel, monthMarkets } from "@/lib/markets";
+import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel } from "@/lib/markets";
+import { usePlace } from "../PlaceProvider";
 import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
 import { useNow } from "../hooks";
 
 export function MarketScreen() {
   const now = useNow();
+  const { place } = usePlace();
   const params = useSearchParams();
   const initial = params.get("d");
   const [ym, setYm] = useState<{ year: number; month: number } | null>(null);
@@ -28,7 +30,8 @@ export function MarketScreen() {
   const weeks = monthGrid(base.year, base.month);
   const counts = monthMarkets(base.year, base.month, undefined, filter ?? undefined);
   const selected = picked && parseYmd(picked).month === base.month ? picked : parseYmd(today).month === base.month && parseYmd(today).year === base.year ? today : weeks[0].find((d) => d.inMonth)!.ymd;
-  const list = marketsOn(selected, undefined, filter ?? undefined);
+  // 고른 동네에서 가까운 순서(동네 대표 지점끼리 직선거리)
+  const list = sortByDistance(marketsOn(selected, undefined, filter ?? undefined), place);
   const move = (delta: number) => {
     setYm(shiftMonth(base.year, base.month, delta));
     setPicked(null);
@@ -122,13 +125,16 @@ export function MarketScreen() {
               <EmptyState title="이날은 열리는 오일장이 없어요" body="점이 있는 날을 눌러 보세요." />
             ) : (
               <ul className="divide-y divide-line">
-                {list.map(({ market: m, uncertain }) => (
+                {list.map(({ market: m, uncertain, km }) => (
                   <li key={m.id}>
                     <RowLink href={`/market/${m.id}`} label={`${m.name}, ${daysLabel(m)}, ${m.verified && !uncertain ? "확인됨" : "확인 필요"}`}>
                       <IconTile icon={Store} size={36} />
                       <span className="min-w-0">
                         <span className="block truncate text-body font-medium">{m.name}</span>
-                        <span className="block truncate text-caption text-ink-secondary">{daysLabel(m)}</span>
+                        <span className="block truncate text-caption text-ink-secondary">
+                          {daysLabel(m)} · {m.area.replace(/^(제주시|서귀포시) /, "")}
+                          {km != null ? ` · ${place.name}에서 ${kmLabel(km)}` : ""}
+                        </span>
                       </span>
                       <span className="ml-auto">{m.verified && !uncertain ? <Chip tone="ok">확인됨</Chip> : <Chip tone="warn">확인 필요</Chip>}</span>
                     </RowLink>

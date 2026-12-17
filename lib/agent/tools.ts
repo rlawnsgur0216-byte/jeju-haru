@@ -145,6 +145,9 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             stale: w.stale ?? false,
             now: { temp: w.now.temp, cond: COND_LABEL[w.now.cond], wind_ms: w.now.wind, wind_feel: windFeel(w.now.wind)?.feel },
             hourly: w.hourly.map((h) => ({ at: h.at, cond: COND_LABEL[h.cond], temp: h.temp, wind_ms: h.wind })),
+            // 3시간 간격 예보(오늘~모레): "내일 아침"처럼 시간대를 물으면 이걸로 답한다
+            timeline: (w.timeline ?? []).map((t) => ({ at: t.at, cond: COND_LABEL[t.cond], temp: t.temp, wind_ms: t.wind, pop: t.pop })),
+            rest_of_today: w.rest ? { pop_max: w.rest.pop, wind_max_ms: w.rest.windMax, rain_from: w.rest.wetFrom } : undefined,
             daily: w.daily.slice(0, days).map((d) => ({
               date: d.date,
               weekday: WEEKDAYS[dayOfWeek(d.date)],

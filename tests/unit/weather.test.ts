@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { toGrid } from "@/lib/weather/grid";
-import { vilageBase, ncstBase, midTmFc, groupVilage, summarizeShortDay, midDay, condFromText, hourlySlots, earlyVilageBase } from "@/lib/weather/kma";
+import { vilageBase, ncstBase, midTmFc, groupVilage, summarizeShortDay, midDay, condFromText, hourlySlots, earlyVilageBase, restOfToday } from "@/lib/weather/kma";
 import { composeWeather } from "@/lib/weather/service";
 import { demoWeather } from "@/lib/weather/demo";
 import { placeById, PLACES } from "@/lib/locations";
@@ -110,5 +110,26 @@ describe("windNoteFor", () => {
     expect(windNoteFor(s(4))).toContain("5일째부터");
     expect(windNoteFor(s(3))).toContain("4일째부터");
     expect(windNoteFor(s(7))).toContain("7일 모두");
+  });
+});
+
+describe("남은 오늘(지금~자정)", () => {
+  const item = (time: string, category: string, fcstValue: string) => ({ fcstDate: "20261217", fcstTime: time, category, fcstValue, baseDate: "20261217", baseTime: "0500", nx: 53, ny: 38 });
+  const grid = groupVilage([
+    item("0600", "POP", "60"),
+    item("0600", "PTY", "1"),
+    item("0600", "WSD", "9"),
+    item("1500", "POP", "20"),
+    item("1500", "PTY", "0"),
+    item("1500", "WSD", "4"),
+    item("1800", "POP", "30"),
+    item("1800", "PTY", "0"),
+    item("1800", "WSD", "5"),
+  ] as never);
+  it("이미 지난 새벽 비·강수확률·바람은 빼고 판단", () => {
+    expect(restOfToday({ ymd: "2026-12-17", hour: 15 }, grid, { cond: "clear", wind: 3 })).toEqual({ pop: 30, windMax: 5, wetFrom: null });
+  });
+  it("아침에는 새벽 6시 비가 남은 시간에 들어간다", () => {
+    expect(restOfToday({ ymd: "2026-12-17", hour: 5 }, grid, { cond: "clear", wind: 3 })).toEqual({ pop: 60, windMax: 9, wetFrom: "6시" });
   });
 });

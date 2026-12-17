@@ -5,16 +5,18 @@ const WET = new Set(["rain", "sleet", "snow", "shower"]);
 
 /** warnings: 지금 제주에 발효 중인 특보 이름(예: "강풍주의보"). 있으면 맨 앞에 쓴다. */
 export function oneLiner(w: WeatherPayload, warnings: string[] = []): { text: string; windAlert: "warn" | "strong" | null } {
+  // 오늘 판단은 "지금부터 자정까지" 기준(이미 지난 새벽 예보는 빼서 날씨 카드의 "지금"과 어긋나지 않게)
   const slots = w.hourly.filter((s) => s.wind !== null);
-  const maxWind = Math.max(w.daily[0]?.windMax ?? 0, ...slots.map((s) => s.wind ?? 0));
+  const maxWind = w.rest?.windMax ?? Math.max(w.daily[0]?.windMax ?? 0, ...slots.map((s) => s.wind ?? 0));
+  const restPop = w.rest ? w.rest.pop : (w.daily[0]?.pop ?? null);
   const parts: string[] = [];
   if (warnings.length) parts.push(`${[...new Set(warnings)].join("·")}가 발효 중이에요.`);
 
-  const wetSlot = w.hourly.find((s) => WET.has(s.cond));
-  if (wetSlot) {
-    parts.push(wetSlot.label === "지금" ? "지금 비나 눈이 올 수 있어요. 우산을 챙기세요." : `${wetSlot.label} 무렵 비나 눈 소식이 있어요. 우산을 챙기세요.`);
-  } else if ((w.daily[0]?.pop ?? 0) >= 60) {
-    parts.push(`강수확률이 ${w.daily[0].pop}%예요. 우산을 챙기는 게 좋아요.`);
+  const wetLabel = w.rest?.wetFrom ?? w.hourly.find((s) => WET.has(s.cond))?.label ?? null;
+  if (wetLabel) {
+    parts.push(wetLabel === "지금" ? "지금 비나 눈이 올 수 있어요. 우산을 챙기세요." : `${wetLabel} 무렵 비나 눈 소식이 있어요. 우산을 챙기세요.`);
+  } else if ((restPop ?? 0) >= 60) {
+    parts.push(`오늘 남은 시간 강수확률이 최대 ${restPop}%예요. 우산을 챙기는 게 좋아요.`);
   }
 
   let windAlert: "warn" | "strong" | null = null;

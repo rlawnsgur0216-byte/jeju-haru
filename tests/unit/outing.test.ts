@@ -81,7 +81,7 @@ describe("오늘 가기 좋은 곳", () => {
   it("맑고 바람 약하면 야외 추천", () => {
     const p = planToday({ cond: "clear", pop: 10, windMax: 4.6, warnings: [] });
     expect(p.mode).toBe("outdoor");
-    expect(p.reason).toBe("맑음 · 강수 10% · 바람 5m/s");
+    expect(p.reason).toBe("지금 맑음 · 오늘 강수확률 최대 10% · 바람 최대 5m/s");
     expect(p.seaNote).toBeNull();
   });
   it("바람 7m/s 이상이면 야외지만 낮은 오름·숲길", () => {
@@ -91,7 +91,7 @@ describe("오늘 가기 좋은 곳", () => {
     const p = planToday({ cond: "cloudy", nowCond: "rain", pop: 60, windMax: 6, warnings: [] });
     expect(p.mode).toBe("indoor");
     expect(p.tip).toContain("실내");
-    expect(p.reason.startsWith("비")).toBe(true);
+    expect(p.reason.startsWith("지금 비")).toBe(true);
   });
   it("바람 10m/s 이상이면 실내 추천", () => {
     expect(planToday({ cond: "clear", pop: 0, windMax: 11, warnings: [] }).mode).toBe("indoor");
@@ -105,5 +105,18 @@ describe("오늘 가기 좋은 곳", () => {
   it("실내 추천 날 제안: 비와 바람이 다르다", () => {
     expect(indoorTip("wet")).toContain("실내 일정");
     expect(indoorTip("wind")).toContain("오름·해안 대신");
+  });
+});
+
+describe("오늘 추천: 남은 오늘 기준", () => {
+  it("지금 맑고 남은 시간 비 예보·강수확률이 낮으면 야외", () => {
+    const p = planToday({ cond: "clear", nowCond: "clear", pop: 30, windMax: 5, wetFrom: null, warnings: [] });
+    expect(p.mode).toBe("outdoor");
+    expect(p.reason).toBe("지금 맑음 · 오늘 강수확률 최대 30% · 바람 최대 5m/s");
+  });
+  it("남은 시간에 비가 예보되면 실내, 근거에 시각을 적는다", () => {
+    const p = planToday({ cond: "clear", nowCond: "clear", pop: 40, windMax: 5, wetFrom: "18시", warnings: [] });
+    expect(p.mode).toBe("indoor");
+    expect(p.reason).toContain("18시부터 비 예보");
   });
 });

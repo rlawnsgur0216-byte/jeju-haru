@@ -1,15 +1,20 @@
 "use client";
 import { useState } from "react";
 // 7일 날씨: 날씨와 바람 보드, 그 아래 이번 주 나들이 좋은 날·다가오는 특보(예비특보)·물때 흐름.
-// 배출 요일·오일장·날짜별 상세는 오늘 화면·장터 달력과 겹쳐서 여기서는 보여 주지 않는다(docs/DECISIONS.md).
+// 날짜를 누르면 그날 날씨·배출·열리는 장을 보드 아래에 보여 준다(주간 계획용, 2026-12-17 피드백 반영).
 import type { ReactNode } from "react";
-import { AlertTriangle, CloudSun, Mountain, Waves, Wind } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Check, CloudSun, Mountain, Store, Waves, Wind, X } from "lucide-react";
+import { wasteForDate } from "@/lib/waste";
+import { marketsOn, sortByDistance, kmLabel } from "@/lib/markets";
+import { windFeel } from "@/lib/wind";
+import type { Place } from "@/lib/locations";
 import { indoorTip, pickOuting } from "@/lib/outing";
 import { tideTrend } from "@/lib/sea/trend";
 import type { SeaPayload } from "@/lib/sea/types";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
-import { Card, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, RefreshButton, Spinner } from "../ui";
+import { Card, Chip, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, RefreshButton, Spinner } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
@@ -20,6 +25,7 @@ export function WeekScreen() {
   const weather = useWeather(place.id, ready);
   const sea = useSea(place.id, ready);
   const [offset, setOffset] = useState(0); // 주 단위 이동 (0 = 오늘부터 7일)
+  const [picked, setPicked] = useState<string | null>(null); // 누른 날짜
 
   if (!now) {
     return (
@@ -33,6 +39,7 @@ export function WeekScreen() {
   const start = addDays(today, offset * 7);
   const days = range(start, 7);
   const weatherByDate = new Map<string, DaySummary>((weather.data?.daily ?? []).map((d) => [d.date, d]));
+  const selected = picked && days.includes(picked) ? picked : days.includes(today) ? today : days[0];
 
   return (
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
@@ -69,8 +76,8 @@ export function WeekScreen() {
         </p>
       )}
 
-      <Card className="px-0.5 py-2" aria-label="7일 보드">
-        <div className="grid grid-cols-[20px_repeat(7,minmax(0,1fr))]" role="list">
+      <Card className="px-0.5 py-2" aria-label="7일 보드, 날짜를 누르면 아래에 그날 배출·장·날씨가 보여요">
+        <div className="grid grid-cols-[20px_repeat(7,minmax(0,1fr))]" role="group">
           <div className="flex flex-col items-center pt-[58px] text-ink-tertiary" aria-hidden>
             <span className="flex h-[76px] items-center"><CloudSun size={18} strokeWidth={1.75} /></span>
             <span className="flex h-8 items-center"><Wind size={18} strokeWidth={1.75} /></span>
@@ -80,6 +87,8 @@ export function WeekScreen() {
               key={d}
               date={d}
               isToday={d === today}
+              isSelected={d === selected}
+              onSelect={() => setPicked(d)}
               weather={weatherByDate.get(d)}
               loading={weather.status === "loading"}
             />
@@ -91,7 +100,8 @@ export function WeekScreen() {
           <ErrorState title="날씨를 불러오지 못했어요" body="잠시 뒤 다시 시도해 주세요." onRetry={weather.retry} />
         </Card>
       )}
-      {weather.data && <p className="mt-2 text-caption text-ink-secondary">{weather.data.windNote}</p>}
+      {weather.data && <p className="mt-2 text-caption text-ink-secondary">바람 숫자는 그날 가장 센 바람(초속 m/s)이에요. {weather.data.windNote}</p>}
+      <DayDetail date={selected} weather={weatherByDate.get(selected)} place={place} isToday={selected === today} />
 
       <OutingCard
         loading={weather.status === "loading"}
@@ -107,12 +117,18 @@ export function WeekScreen() {
   );
 }
 
-function DayColumn({ date, isToday, weather, loading }: { date: string; isToday: boolean; weather?: DaySummary; loading: boolean }) {
+function DayColumn({ date, isToday, isSelected, onSelect, weather, loading }: { date: string; isToday: boolean; isSelected: boolean; onSelect: () => void; weather?: DaySummary; loading: boolean }) {
   const dow = dayOfWeek(date);
   const dowColor = dow === 0 ? "text-risk" : dow === 6 ? "text-sea" : "text-ink-secondary";
-  const label = `${formatMonthDay(date)} ${WEEKDAYS[dow]}요일${isToday ? " 오늘" : ""}, ${weather ? `${COND_LABEL[weather.cond]} 최고 ${weather.tmax ?? "정보 없음"}도` : "날씨 정보 없음"}${weather?.windMax != null ? `, 바람 최대 ${Math.round(weather.windMax)}미터` : ""}`;
+  const label = `${formatMonthDay(date)} ${WEEKDAYS[dow]}요일${isToday ? " 오늘" : ""}, ${weather ? `${COND_LABEL[weather.cond]} 최고 ${weather.tmax ?? "정보 없음"}도` : "날씨 정보 없음"}${weather?.windMax != null ? `, 바람 최대 초속 ${Math.round(weather.windMax)}미터` : ""}`;
   return (
-    <div role="listitem" aria-label={label} className={`flex flex-col items-center rounded-r16 pt-2 pb-2 ${isToday ? "bg-sea-soft ring-2 ring-sea ring-inset" : ""}`}>
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={isSelected}
+      aria-label={label}
+      className={`flex flex-col items-center rounded-r16 pt-2 pb-2 ${isToday ? "bg-sea-soft" : "hover:bg-bg-base"} ${isSelected ? "ring-2 ring-sea ring-inset" : ""}`}
+    >
       <span className={`text-label ${dowColor}`}>{WEEKDAYS[dow]}</span>
       <span className="font-num text-num-m">{parseYmd(date).day}</span>
       <span className="mt-2 flex h-[76px] flex-col items-center gap-0.5">
@@ -131,7 +147,74 @@ function DayColumn({ date, isToday, weather, loading }: { date: string; isToday:
       <span className={`flex h-8 items-center font-num text-num-s ${windTone(weather?.windMax)}`}>
         {weather?.windMax != null ? Math.round(weather.windMax) : <span className="text-ink-secondary">–</span>}
       </span>
-    </div>
+    </button>
+  );
+}
+
+/** 누른 날짜의 날씨·배출·열리는 장 */
+function DayDetail({ date, weather, place, isToday }: { date: string; weather?: DaySummary; place: Place; isToday: boolean }) {
+  const w = wasteForDate(date);
+  const markets = sortByDistance(marketsOn(date), place);
+  const feel = windFeel(weather?.windMax);
+  return (
+    <Card className="mt-3 px-4 py-4" aria-labelledby="day-detail-title">
+      <h2 id="day-detail-title" className="text-heading">
+        {dayName(date)}
+        {isToday ? " · 오늘" : ""}
+      </h2>
+      <p className="mt-1 text-caption text-ink-secondary">
+        {weather && weather.source !== "none"
+          ? `${COND_LABEL[weather.cond]} · 최고 ${weather.tmax ?? "–"}° 최저 ${weather.tmin ?? "–"}°${weather.pop != null ? ` · 강수확률 ${weather.pop}%` : ""}${weather.windMax != null ? ` · 바람 최대 ${Math.round(weather.windMax)}m/s` : ""}`
+          : "이날은 날씨 예보가 아직 없어요."}
+      </p>
+      {feel && <p className="text-caption text-ink-secondary">바람: {feel.feel}</p>}
+
+      <h3 className="mt-3 text-body font-medium">배출</h3>
+      {w.rule ? (
+        <>
+          <div className="mt-1 flex items-start gap-2">
+            <Check size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ok" aria-label="낼 수 있어요" />
+            <ul className="flex flex-wrap gap-1.5">
+              {w.allowedChips.map((c) => (
+                <li key={c}>
+                  <Chip tone="ok">{c}</Chip>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="mt-1.5 flex items-start gap-2">
+            <X size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-risk" aria-label="안 돼요" />
+            <ul className="flex flex-wrap gap-1.5">
+              {w.notAllowedChips.map((c) => (
+                <li key={c}>
+                  <Chip tone="risk">{c}</Chip>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      ) : (
+        <p className="mt-1 text-caption text-ink-secondary">이 날짜에 맞는 배출 규칙이 없어요. 확인 필요.</p>
+      )}
+
+      <h3 className="mt-3 text-body font-medium">열리는 장</h3>
+      {markets.length === 0 ? (
+        <p className="mt-1 text-caption text-ink-secondary">이날은 열리는 오일장이 없어요.</p>
+      ) : (
+        <ul className="mt-1">
+          {markets.map(({ market: m, uncertain, km }) => (
+            <li key={m.id}>
+              <Link href={`/market/${m.id}`} className="flex min-h-11 items-center gap-2 text-body">
+                <Store size={18} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{m.name}</span>
+                <span className="shrink-0 text-caption text-ink-secondary">{kmLabel(km)}</span>
+                {(uncertain || !m.verified) && <Chip tone="warn">확인 필요</Chip>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

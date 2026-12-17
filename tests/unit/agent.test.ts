@@ -167,3 +167,25 @@ describe("바다·하늘 질문(데모 모드)", () => {
     expect(r.text).not.toContain("몇 시쯤");
   });
 });
+
+describe("피드백 반영(2026-12-17)", () => {
+  it("'스티로폼은 언제 버려?'는 네/아니요가 아니라 요일로 답한다", async () => {
+    const r = await ask([{ role: "user", content: "스티로폼은 언제 버려?" }]);
+    expect(r.text).toContain("매일");
+    expect(r.text.startsWith("네")).toBe(false);
+  });
+  it("'플라스틱 언제 버려?'는 요일 목록과 다음 날짜", async () => {
+    const r = await ask([{ role: "user", content: "플라스틱 언제 버려?" }]);
+    expect(r.text).toContain("월·수·금·일요일");
+  });
+  it("'내일 아침 바람 괜찮아?'는 아침 시간대(6~9시) 예보로 답한다", async () => {
+    const r = await ask([{ role: "user", content: "내일 아침 바람 괜찮아?" }]);
+    expect(r.tools.map((t) => t.name)).toEqual(["get_weather"]);
+    expect(r.text).toContain("아침(6~9시)");
+  });
+  it("'비 오는 날 갈 만한 실내 장소'에 실내 장소 종류와 오늘 화면 안내로 답한다", async () => {
+    const r = await ask([{ role: "user", content: "비 오는 날 갈 만한 실내 장소 있어?" }]);
+    expect(r.text).toContain("박물관");
+    expect(r.text).toContain("오늘 가기 좋은 곳");
+  });
+});

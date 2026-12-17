@@ -205,14 +205,19 @@ test.describe("바다·하늘 정보", () => {
     await page.screenshot({ path: `${SHOTS}/390-today-sea-open.png`, fullPage: true });
   });
 
-  test("주간: 7일 보드만 있고 오늘 화면과 겹치는 상세(배출·장터·일출·물때)는 없음", async ({ page }) => {
+  test("주간: 날짜를 누르면 그날 날씨·배출·열리는 장이 보이고, 바람 단위(m/s) 안내가 있음", async ({ page }) => {
     await fixClock(page);
     await page.goto("/week");
     await settle(page);
-    await expect(page.getByRole("listitem", { name: /12월 18일 금요일/ })).toBeVisible();
-    await expect(page.getByText(/내는 날$/)).toHaveCount(0);
+    const fri = page.getByRole("button", { name: /12월 18일 금요일/ });
+    await expect(fri).toBeVisible();
+    await fri.click();
+    await expect(fri).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: /12월 18일\(금\)/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "배출", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "열리는 장", exact: true })).toBeVisible();
+    await expect(page.getByText(/초속 m\/s/)).toBeVisible();
     await expect(page.getByText(/^일출 /)).toHaveCount(0);
-    await expect(page.getByText(/^만조 /)).toHaveCount(0);
   });
 
   test("주간: 아래에 나들이·물때 카드, 예비특보는 있을 때만", async ({ page }) => {

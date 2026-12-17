@@ -153,6 +153,7 @@
       {
         "id": "udo",
         "name": "우도",
+        "terminal": "성산포항 종합여객터미널",
         "match": [
           "우도"
         ]
@@ -160,6 +161,7 @@
       {
         "id": "gapado",
         "name": "가파도",
+        "terminal": "운진항 여객선터미널",
         "match": [
           "가파"
         ]
@@ -167,6 +169,7 @@
       {
         "id": "marado",
         "name": "마라도",
+        "terminal": "운진항 여객선터미널",
         "match": [
           "마라"
         ]
@@ -174,6 +177,7 @@
       {
         "id": "biyangdo",
         "name": "비양도",
+        "terminal": "비양도 도항선",
         "match": [
           "비양"
         ]
@@ -181,6 +185,7 @@
       {
         "id": "chuja",
         "name": "추자도",
+        "terminal": "제주항 연안여객터미널",
         "match": [
           "추자"
         ]

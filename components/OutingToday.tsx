@@ -51,6 +51,23 @@ function km(m: number | null) {
   return m < 1000 ? `${m}m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)}km`;
 }
 
+/** 같은 가게가 이름만 조금 다르게 두 번 나오는 경우(예: "빽다방 탐라도서관8"과 "빽다방 탐라도서관점")를 하나로:
+ *  상호의 첫 낱말이 같고 50m 안에 있으면 같은 곳으로 본다. */
+export function dedupeSpots<T extends { place_name: string; x: string; y: string }>(list: T[]): T[] {
+  const out: T[] = [];
+  for (const d of list) {
+    const brand = d.place_name.split(/\s+/)[0];
+    const dup = out.some((o) => {
+      if (o.place_name.split(/\s+/)[0] !== brand) return false;
+      const dy = (Number(o.y) - Number(d.y)) * 111_000;
+      const dx = (Number(o.x) - Number(d.x)) * 111_000 * Math.cos((Number(d.y) * Math.PI) / 180);
+      return Math.hypot(dx, dy) < 50;
+    });
+    if (!dup) out.push(d);
+  }
+  return out;
+}
+
 function useNearby(place: Place, group: Group): Search & { retry: () => void } {
   const [state, setState] = useState<Search>({ kind: "idle" });
   const [nonce, setNonce] = useState(0);
@@ -68,7 +85,7 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
           if (status === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
           const all: any[] = status === kakao.maps.services.Status.OK ? data : [];
           const hit = group.filter ? all.filter((d) => group.filter!.test(d.category_name ?? "")) : all;
-          const list = hit.length || !group.keepAll ? hit : all;
+          const list = dedupeSpots(hit.length || !group.keepAll ? hit : all);
           setState({
             kind: "ok",
             spots: list.slice(0, 5).map((d) => ({
@@ -110,9 +127,11 @@ export function OutingToday({
     if (!w || !now) return null;
     const today = kst(now).ymd;
     const d = w.daily.find((x) => x.date === today) ?? w.daily[0];
-    const winds = w.hourly.map((h) => h.wind).filter((x): x is number => x != null);
-    const windMax = winds.length ? Math.max(...winds) : (d?.windMax ?? null);
+    const winds = w.hourly.filter((h) => h.at.startsWith(today)).map((h) => h.wind).filter((x): x is number => x != null);
     const warnings = sea.data?.warnings?.data?.items ?? [];
+    // 날씨 카드·한 줄 요약과 같은 "지금부터 오늘 자정까지" 기준
+    if (w.rest) return planToday({ cond: w.now.cond, nowCond: w.now.cond, pop: w.rest.pop, windMax: w.rest.windMax, wetFrom: w.rest.wetFrom, warnings });
+    const windMax = winds.length ? Math.max(...winds) : (d?.windMax ?? null);
     return planToday({ cond: d?.cond ?? w.now.cond, nowCond: w.now.cond, pop: d?.pop ?? null, windMax, warnings });
   }, [weather.data, sea.data, now]);
 

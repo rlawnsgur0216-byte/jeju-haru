@@ -3,7 +3,7 @@ import kmaConf from "@/data/kma.json";
 import { kst, addDays } from "../date";
 import type { Place } from "../locations";
 import { demoWeather } from "./demo";
-import { fetchKma, groupVilage, hourlySlots, mergeDay, midDay, midTmFc, summarizeShortDay, condFrom, type KmaRaw } from "./kma";
+import { fetchKma, groupVilage, hourlySlots, restOfToday, timelineSlots, mergeDay, midDay, midTmFc, summarizeShortDay, condFrom, type KmaRaw } from "./kma";
 import type { WeatherPayload } from "./types";
 
 const TTL_MS = 15 * 60 * 1000;
@@ -47,6 +47,8 @@ export function composeWeather(place: Place, raw: KmaRaw, now: Date): WeatherPay
     today: { tmax: daily[0].tmax, tmin: daily[0].tmin },
     hourly: hourlySlots({ ymd: k.ymd, hour: k.hour }, grid, current),
     daily,
+    rest: restOfToday({ ymd: k.ymd, hour: k.hour }, grid, current),
+    timeline: timelineSlots({ ymd: k.ymd, hour: k.hour }, grid),
     issued: { ncst: raw.bases.ncst, short: raw.bases.vilage, mid: raw.bases.mid },
     fetchedAt: now.toISOString(),
     windNote: windNoteFor(daily),

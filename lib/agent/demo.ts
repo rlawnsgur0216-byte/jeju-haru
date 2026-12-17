@@ -3,6 +3,7 @@ import { addDays, dayOfWeek, formatMonthDay, kst, WEEKDAYS, type Ymd } from "../
 import { PLACES } from "../locations";
 import { wasteForDate } from "../waste";
 import { windFeel } from "../wind";
+import { planToday } from "../outing";
 import { runTool, type ToolContext, type ToolOutcome } from "./tools";
 import type { AgentEvent, ChatTurn } from "./types";
 
@@ -13,6 +14,8 @@ const RE = {
   market: /(오일장|장날|장터|시장|[^가-힣]장\b|장 ?(서|열))/,
   weather: /(바람|날씨|출근|퇴근|외출|나가|비 ?(와|올)|우산|추워|춥|기온|강풍|산책|오름|드라이브)/,
   commute: /(출근|퇴근|나가|외출|출발)/,
+  when: /(언제|무슨 ?요일|몇 ?요일|어느 ?요일|어떤 ?요일|요일)/,
+  outing: /(실내|갈 ?(만한|만 한|데|곳)|놀러|가볼|가 ?볼 ?(만|곳)|나들이|어디 ?(가|갈|놀))/,
   time: /(오전|오후|아침|저녁|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?/,
   tomorrow: /내일/,
   weekend: /주말|토요일|일요일/,
@@ -23,6 +26,19 @@ const RE = {
   sun: /(일출|일몰|해 ?(가 )?(뜨|지|돋)|노을|해돋이|해넘이)/,
   tide: /(물때|만조|간조|밀물|썰물|조석|바닷물|물이 ?(빠|들어))/,
 };
+
+// 시간대 낱말 → 시각 범위(3시간 간격 예보에서 이 범위의 칸을 본다)
+const PERIODS: [RegExp, string, number, number][] = [
+  [/새벽/, "새벽", 3, 6],
+  [/아침|출근/, "아침", 6, 9],
+  [/오전/, "오전", 9, 12],
+  [/점심|낮/, "낮", 12, 15],
+  [/오후/, "오후", 12, 18],
+  [/저녁|퇴근/, "저녁", 18, 21],
+  [/밤/, "밤", 21, 23],
+];
+const WET_LABELS = /비|눈|소나기/;
+const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const ITEMS: [RegExp, string][] = [
   [/페트/, "투명 페트병"],
@@ -162,7 +178,17 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     const overnight = isToday && out.now_status === "open-overnight";
     const dayLabel = overnight ? "지금" : isToday ? "오늘" : `${formatMonthDay(date)}(${out.weekday})`;
     let body = overnight ? `지금은 새벽이라 ${formatMonthDay(out.date)}(${out.weekday}) 배출 시간(오전 4시까지)이 이어지고 있어요. ` : "";
-    if (item) {
+    if (item && RE.when.test(text) && !overnight) {
+      // "스티로폼은 언제 버려?" → 요일표로 답한다(네/아니요가 아니라)
+      const dows = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)).filter((d) => canDispose(d, item)).map((d) => dayOfWeek(d));
+      const todayOk = out.allowed.includes(item);
+      if (dows.length === 7) body += `${josa(item, "은", "는")} 요일과 관계없이 매일 낼 수 있어요. 오늘도 돼요.`;
+      else {
+        const names = DOW_ORDER.filter((d) => dows.includes(d)).map((d) => WEEKDAYS[d]).join("·");
+        const next = [1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)).find((d) => canDispose(d, item));
+        body += `${josa(item, "은", "는")} ${names}요일에 낼 수 있어요. ${todayOk ? "오늘도 낼 수 있는 날이에요." : `오늘(${WEEKDAYS[dayOfWeek(today)]})은 안 되고, 다음은 ${next ? josa(`${formatMonthDay(next)}(${WEEKDAYS[dayOfWeek(next)]})`, "이에요", "예요") : "다음 주예요"}.`}`;
+      }
+    } else if (item) {
       const ok = out.allowed.includes(item);
       if (ok) body += `네, ${josa(dayLabel, "은", "는")} ${josa(item, "을", "를")} 클린하우스에 낼 수 있는 ${overnight ? "시간" : "날"}이에요.`;
       else {
@@ -207,30 +233,90 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     }
   }
 
+  // 실내·나들이 추천: 오늘 화면 "오늘 가기 좋은 곳"과 같은 기준(지금부터 자정까지)으로 답한다.
+  let outingDone = false;
+  if (RE.outing.test(text) && !RE.market.test(text)) {
+    const date = targetDate(text, today);
+    const wOut = parse(await tool("get_weather", { ...placeArg, days: 3 }));
+    const sOut = date === today ? parse(await tool("get_sea_sky", placeArg)) : null;
+    if (wOut.error) answers.push("지금은 날씨 자료를 받지 못해 나들이를 판단하기 어려워요. 잠시 뒤 다시 물어봐 주세요.");
+    else {
+      const day = wOut.daily.find((d: { date: string }) => d.date === date) ?? wOut.daily[0];
+      const r = date === today ? wOut.rest_of_today : null;
+      const condId = (label: string) => (WET_LABELS.test(label) ? "rain" : "clear") as "rain" | "clear";
+      const c = condId(date === today ? wOut.now.cond : day.cond);
+      const plan = planToday({
+        cond: c,
+        nowCond: c,
+        pop: r ? r.pop_max : day.pop,
+        windMax: r ? r.wind_max_ms : day.wind_max_ms,
+        wetFrom: r ? r.rain_from : null,
+        warnings: (sOut?.warnings?.items ?? []) as { name: string; kind: string }[],
+      });
+      const asksIndoor = /실내|비 ?오는|비 ?올/.test(text);
+      const dayLabel = date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`;
+      let body = `${wOut.place} ${dayLabel}은 ${plan.title}이에요(${plan.reason}). ${plan.tip}`;
+      if (asksIndoor || plan.mode === "indoor") body += " 비 오는 날 실내라면 카페, 박물관·미술관, 아쿠아리움, 도서관 같은 곳이 좋아요.";
+      else body += " 오름은 바람이 약한 오전이 좋고, 해안 산책로도 괜찮아요.";
+      body += " 고른 동네 근처 장소는 오늘 화면의 '오늘 가기 좋은 곳'에서 카카오 지도로 가까운 순서대로 볼 수 있어요.";
+      if (plan.seaNote) body += ` ${plan.seaNote}`;
+      if (wOut.mode === "demo") body += " 지금 보시는 날씨는 데모 자료라 실제와 달라요.";
+      answers.push(body);
+      outingDone = true;
+    }
+  }
+
   // "강풍주의보"처럼 특보 이름 속 낱말은 날씨 질문으로 보지 않는다(특보 답에서 다룬다).
   const weatherText = text.replace(/(강풍|풍랑|호우|대설|한파|건조|폭염|태풍)\s*(주의보|경보|특보)/g, "");
-  if (RE.weather.test(weatherText)) {
+  if (!outingDone && RE.weather.test(weatherText)) {
     const date = targetDate(text, today);
-    // 시각을 되묻는 건 바람만 물었을 때. 다른 주제와 섞이면 하루 전체 바람으로 답한다.
-    if (RE.commute.test(text) && !RE.time.test(text) && answers.length === 0) {
+    const period = PERIODS.find(([re]) => re.test(text));
+    const tm = text.match(RE.time);
+    // 출근·외출처럼 나가는 시각이 중요한 질문은 시각을 되묻는다(docs/AGENT_TESTS.md ①). "내일 아침 바람"처럼 시간대만 물으면 그 시간대 예보로 답한다.
+    if (RE.commute.test(text) && !tm && answers.length === 0) {
       say(`${date === today ? "오늘" : formatMonthDay(date)} 몇 시쯤 나가세요? 시간에 맞춰 바람을 봐 드릴게요.`);
       return;
     }
-    const out = parse(await tool("get_weather", { ...placeArg, days: Math.min(7, Math.max(2, (date === today ? 0 : 1) + 1)) }));
+    const out = parse(await tool("get_weather", { ...placeArg, days: Math.min(7, Math.max(3, diffDaysSimple(today, date) + 1)) }));
     if (out.error) answers.push("지금은 날씨 자료를 받지 못해 판단이 어려워요. 잠시 뒤 다시 물어봐 주세요.");
     else {
-    const day = out.daily.find((d: { date: string }) => d.date === date) ?? out.daily[0];
-    const tm = text.match(RE.time);
-    const when = tm ? `${tm[1] ?? ""} ${tm[2]}시${tm[3] ? (tm[3] === "반" ? " 반" : ` ${tm[4]}분`) : ""}`.trim() : "";
-    const wind: number | null = date === today ? Math.max(...out.hourly.map((h: { wind_ms: number | null }) => h.wind_ms ?? 0)) : day.wind_max_ms;
-    let judge: string;
-    if (wind === null) judge = "이 날은 풍속 예보가 없어 바람은 판단하기 어려워요.";
-    else if (wind >= 14) judge = `바람이 초속 ${Math.round(wind)}m까지 강할 가능성이 있어요. 해안도로와 오름은 피하고, 기상청 특보를 꼭 확인하세요.`;
-    else if (wind >= 10) judge = `바람이 초속 ${Math.round(wind)}m까지 불 수 있어요. ${when ? `${when}에 나가신다면 ` : ""}평소보다 조심하고 해안도로보다는 안쪽 길이 나아요.`;
-    else judge = `바람은 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
-    const feel = windFeel(wind);
-    if (feel) judge += ` 몸으로 느끼기엔 ${feel.feel}.`;
-    answers.push(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
+      const day = out.daily.find((d: { date: string }) => d.date === date) ?? out.daily[0];
+      const dayLabel = date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`;
+      // 시간대: "8시"면 그 시각 앞뒤, "아침"이면 6~9시. 3시간 간격 예보(오늘~모레)에서 그 범위 칸만 본다.
+      let range: [number, number, string] | null = null;
+      if (tm) {
+        let h = Number(tm[2]);
+        if (/오후|저녁|밤/.test(tm[1] ?? "") && h < 12) h += 12;
+        range = [Math.max(0, h - 2), Math.min(23, h + 2), `${tm[1] ? tm[1] + " " : ""}${tm[2]}시`];
+      } else if (period) range = [period[2], period[3], `${period[1]}(${period[2]}~${period[3]}시)`];
+      type Slot = { at: string; cond: string; temp: number | null; wind_ms: number | null; pop: number | null };
+      const rg = range;
+      const slots: Slot[] = rg ? ((out.timeline ?? []) as Slot[]).filter((t) => t.at.startsWith(date) && Number(t.at.slice(11, 13)) >= rg[0] && Number(t.at.slice(11, 13)) <= rg[1]) : [];
+      const winds = slots.map((t) => t.wind_ms).filter((x): x is number => x != null);
+      let wind: number | null;
+      let basis: string;
+      if (rg && winds.length) {
+        wind = Math.max(...winds);
+        basis = "바람은";
+      } else {
+        wind = date === today ? (out.rest_of_today?.wind_max_ms ?? Math.max(...out.hourly.map((h: { wind_ms: number | null }) => h.wind_ms ?? 0))) : day.wind_max_ms;
+        basis = rg ? `${rg[2]} 시간대 예보가 없어 ${dayLabel} 하루 최대 바람으로 보면` : `${dayLabel} ${date === today ? "남은 시간 " : ""}바람은`;
+      }
+      let judge: string;
+      if (wind === null) judge = "이 날은 풍속 예보가 없어 바람은 판단하기 어려워요.";
+      else if (wind >= 14) judge = `${basis} 초속 ${Math.round(wind)}m까지 강할 가능성이 있어요. 해안도로와 오름은 피하고, 기상청 특보를 꼭 확인하세요.`;
+      else if (wind >= 10) judge = `${basis} 초속 ${Math.round(wind)}m까지 불 수 있어요. 평소보다 조심하고 해안도로보다는 안쪽 길이 나아요.`;
+      else judge = `${basis} 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
+      const feel = windFeel(wind);
+      if (feel) judge += ` 몸으로 느끼기엔 ${feel.feel}.`;
+      const wetSlot = slots.find((t) => WET_LABELS.test(t.cond));
+      const slotPop = slots.length ? Math.max(...slots.map((t) => t.pop ?? 0)) : null;
+      const pop: number = slotPop ?? (date === today ? (out.rest_of_today?.pop_max ?? day.pop ?? 0) : (day.pop ?? 0));
+      const rain = wetSlot ? ` ${Number(wetSlot.at.slice(11, 13))}시 무렵 ${wetSlot.cond} 예보가 있어 우산을 챙기세요.` : pop >= 60 ? ` 강수확률이 ${pop}%라 우산을 챙기세요.` : "";
+      const temps = slots.map((t) => t.temp).filter((x): x is number => x != null);
+      const tRange = temps.length ? (Math.min(...temps) === Math.max(...temps) ? `${temps[0]}°` : `${Math.min(...temps)}~${Math.max(...temps)}°`) : "";
+      const head = rg && slots.length && temps.length ? `${out.place} ${dayLabel} ${rg[2]} 날씨는 ${slots[0].cond}, 기온 ${tRange} 예보예요.` : `${out.place} ${dayLabel}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요.`;
+      answers.push(`${head} ${judge}${rain}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
     }
   }
 
@@ -250,6 +336,10 @@ export function dedupeNotes(s: string) {
     s = s.slice(0, last).split(note).join("") + s.slice(last);
   }
   return s;
+}
+
+function diffDaysSimple(a: Ymd, b: Ymd) {
+  return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
 }
 
 function canDispose(date: Ymd, itemLabel: string) {

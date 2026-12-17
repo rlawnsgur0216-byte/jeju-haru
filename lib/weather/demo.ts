@@ -62,6 +62,22 @@ export function demoWeather(place: Place, now: Date = new Date()): WeatherPayloa
     today: { tmax: today.tmax, tmin: today.tmin },
     hourly,
     daily,
+    timeline: daily.slice(0, 3).flatMap((d, i) =>
+      [0, 3, 6, 9, 12, 15, 18, 21]
+        .filter((h) => i > 0 || h + 3 > k.hour)
+        .map((h) => ({
+          at: `${d.date} ${String(h).padStart(2, "0")}:00`,
+          cond: d.cond,
+          temp: Math.round(d.tmin! + ((d.tmax! - d.tmin!) * (h >= 9 && h <= 15 ? 0.9 : 0.3))),
+          wind: Math.max(2, Math.round((d.windMax ?? 6) - (h >= 12 && h <= 15 ? 0 : 2))),
+          pop: d.pop,
+        })),
+    ),
+    rest: {
+      pop: today.pop,
+      windMax: Math.max(...hourly.filter((s) => s.at.startsWith(k.ymd)).map((s) => s.wind ?? 0)),
+      wetFrom: ["rain", "sleet", "snow", "shower"].includes(today.cond) ? "지금" : null,
+    },
     issued: { ncst: null, short: null, mid: null },
     fetchedAt: now.toISOString(),
     windNote: "4일째부터는 중기예보에 풍속이 없어 바람을 표시하지 않아요.",

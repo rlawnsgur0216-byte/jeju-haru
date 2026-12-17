@@ -1,7 +1,7 @@
 // 기상청 단기·중기예보 API 호출과 응답 정리. 서버에서만 import 한다.
 import kma from "@/data/kma.json";
 import { kst, addDays, diffDays, type Ymd } from "../date";
-import type { Cond, DaySummary, HourSlot } from "./types";
+import type { Cond, DaySummary, HourSlot, RestOfToday, TimelineSlot } from "./types";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const compact = (ymd: Ymd) => ymd.replaceAll("-", "");
@@ -185,6 +185,42 @@ export function summarizeShortDay(date: Ymd, day: Map<string, Record<string, str
     pop: pops.length ? Math.max(...pops) : null,
     source: "short",
   };
+}
+
+/** 지금부터 오늘 자정까지의 강수확률·바람·비 시작 시각 */
+export function restOfToday(nowParts: { ymd: Ymd; hour: number }, grid: Grid, current: { cond: Cond; wind: number | null }): RestOfToday {
+  const pops: number[] = [];
+  const winds: number[] = current.wind != null ? [current.wind] : [];
+  let wetFrom: string | null = WET_CONDS.has(current.cond) ? "지금" : null;
+  const day = grid.get(nowParts.ymd);
+  for (const [time, v] of [...(day ?? new Map<string, Record<string, string>>())].sort(([a], [b]) => a.localeCompare(b))) {
+    const hh = Number(time.slice(0, 2));
+    if (hh < nowParts.hour) continue;
+    const p = num(v.POP);
+    if (p !== null) pops.push(p);
+    const w = num(v.WSD);
+    if (w !== null) winds.push(w);
+    if (!wetFrom && (num(v.PTY) ?? 0) > 0) wetFrom = hh === nowParts.hour ? "지금" : `${hh}시`;
+  }
+  return { pop: pops.length ? Math.max(...pops) : null, windMax: winds.length ? Math.max(...winds) : null, wetFrom };
+}
+const WET_CONDS = new Set<Cond>(["rain", "sleet", "snow", "shower"]);
+
+/** 지금 시각 이후 3시간 간격 예보(오늘~모레) */
+export function timelineSlots(nowParts: { ymd: Ymd; hour: number }, grid: Grid): TimelineSlot[] {
+  const out: TimelineSlot[] = [];
+  for (let i = 0; i < 3; i++) {
+    const date = addDays(nowParts.ymd, i);
+    const day = grid.get(date);
+    if (!day) continue;
+    for (let h = 0; h < 24; h += 3) {
+      if (i === 0 && h + 3 <= nowParts.hour) continue;
+      const v = day.get(`${pad(h)}00`);
+      if (!v) continue;
+      out.push({ at: `${date} ${pad(h)}:00`, cond: condFrom(num(v.SKY), num(v.PTY)), temp: num(v.TMP), wind: num(v.WSD), pop: num(v.POP) });
+    }
+  }
+  return out;
 }
 
 /** 지금 + 이후 3시간 간격 4칸 */

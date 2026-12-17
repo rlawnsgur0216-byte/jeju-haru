@@ -12,6 +12,8 @@
       "filter_label": "제주민속",
       "city": "jeju-si",
       "area": "제주시 도두일동",
+      "near_place": "nohyeong",
+      "near_place_note": "도두일동은 앱 동네 목록에 없어, 거리순 정렬에서는 가까운 노형동 기준으로 계산해요.",
       "days": [2, 7],
       "source_url": "https://www.jeju.go.kr/industry/businesssupport/traditional.htm",
       "source_name": "제주특별자치도청 전통시장현황(경제활력국 소상공인물류과)",

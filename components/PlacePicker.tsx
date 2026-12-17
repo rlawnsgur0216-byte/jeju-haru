@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MapPin, ChevronDown, LocateFixed, X, Check } from "lucide-react";
+import { MapPin, ChevronDown, LocateFixed, X, Check, Search } from "lucide-react";
 import { SpinRing } from "./ui";
 import { PLACES, nearestPlace } from "@/lib/locations";
 import { usePlace } from "./PlaceProvider";
@@ -11,6 +11,12 @@ export function PlacePicker() {
   const { place, setPlaceId } = usePlace();
   const [open, setOpen] = useState(false);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  // 동네 이름이나 "제주시"·"서귀포시"로 거르기. "성산"처럼 읍·면·동을 빼고 써도 찾는다.
+  const query = q.replace(/\s+/g, "");
+  const shown = query
+    ? PLACES.filter((p) => p.name.includes(query) || (p.city === "jeju-si" ? "제주시" : "서귀포시").includes(query) || query.includes(p.name.replace(/(동|읍|면)$/, "")))
+    : PLACES;
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -24,6 +30,7 @@ export function PlacePicker() {
 
   const close = () => {
     setOpen(false);
+    setQ("");
     triggerRef.current?.focus();
   };
 
@@ -85,8 +92,26 @@ export function PlacePicker() {
                 {geoMsg ?? "위치는 가까운 동을 고르는 데만 쓰고 저장하지 않아요."}
               </p>
             </div>
+            <div className="px-5 pb-2">
+              <label className="flex h-11 items-center gap-2 rounded-r12 border border-line bg-bg-base px-3 focus-within:border-sea">
+                <Search size={18} strokeWidth={1.75} className="shrink-0 text-ink-secondary" aria-hidden />
+                <span className="sr-only">동네 이름 검색</span>
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="동네 이름 검색 (예: 성산, 노형)"
+                  className="min-w-0 flex-1 bg-transparent text-body text-ink-primary outline-none placeholder:text-ink-secondary"
+                />
+              </label>
+            </div>
             <ul className="overflow-y-auto px-3 pb-6" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 24px)" }}>
-              {PLACES.map((p) => (
+              {shown.length === 0 && (
+                <li className="px-3 py-4 text-caption text-ink-secondary">
+                  &lsquo;{q}&rsquo;에 맞는 동네가 목록에 없어요. 위의 &lsquo;내 위치로 찾기&rsquo;를 쓰면 가장 가까운 동네를 골라 드려요.
+                </li>
+              )}
+              {shown.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"

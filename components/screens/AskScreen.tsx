@@ -260,7 +260,7 @@ function Intro({ placeName, demo }: { placeName: string; demo: boolean }) {
       <p className="mt-2 text-body text-ink-secondary">
         날씨·바람, 배출 요일, 오일장, 근처 클린하우스를 직접 확인하고 답해요. 지금은 <strong className="font-semibold text-ink-primary">{placeName}</strong> 기준이에요.
       </p>
-      {demo && <p className="mt-3 rounded-r12 bg-citrus-soft px-3 py-2 text-caption text-citrus-ink">AI 키가 연결되지 않아 데모 모드예요. 정해진 방식으로 답하고, 날씨는 데모 자료예요.</p>}
+      {demo && <p className="mt-3 rounded-r12 bg-citrus-soft px-3 py-2 text-caption text-citrus-ink">AI 키가 연결되지 않아 데모 모드예요. 문장은 정해진 규칙으로 만들지만, 날씨·배출·장터·바다 자료는 아래 출처의 실제 자료로 답해요.</p>}
     </section>
   );
 }

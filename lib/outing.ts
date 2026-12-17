@@ -88,14 +88,22 @@ export interface TodayPlan {
 /** 육상 일정에 영향을 주는 특보(이게 있으면 실내 추천) */
 const LAND_WARN = /강풍|호우|대설|태풍|한파/;
 
-export function planToday(input: { cond: Cond; nowCond?: Cond; pop: number | null; windMax: number | null; warnings: { name: string; kind: string }[] }): TodayPlan {
-  const { cond, nowCond, pop, windMax, warnings } = input;
+export function planToday(input: { cond: Cond; nowCond?: Cond; pop: number | null; windMax: number | null; wetFrom?: string | null; warnings: { name: string; kind: string }[] }): TodayPlan {
+  const { cond, nowCond, pop, windMax, wetFrom, warnings } = input;
   const land = warnings.filter((w) => LAND_WARN.test(w.kind + w.name)).map((w) => w.name);
   const sea = warnings.some((w) => /풍랑|태풍/.test(w.kind + w.name));
   const seaNote = sea ? "풍랑특보 중이라 우도·가파도 같은 섬 배편은 통제될 수 있어요." : null;
-  const wet = WET.has(cond) || (nowCond != null && WET.has(nowCond)) || (pop != null && pop >= 60);
+  const wet = WET.has(cond) || (nowCond != null && WET.has(nowCond)) || !!wetFrom || (pop != null && pop >= 60);
   const wind = windMax == null ? null : Math.round(windMax);
-  const parts = [COND_LABEL[wet && nowCond && WET.has(nowCond) ? nowCond : cond], pop != null ? `강수 ${pop}%` : null, wind != null ? `바람 ${wind}m/s` : null].filter(Boolean).join(" · ");
+  // 근거 글: 날씨 카드의 "지금"과 헷갈리지 않게 지금 하늘 + 남은 오늘의 최댓값으로 적는다
+  const parts = [
+    `지금 ${COND_LABEL[nowCond ?? cond]}`,
+    wetFrom && wetFrom !== "지금" ? `${wetFrom}부터 비 예보` : null,
+    pop != null ? `오늘 강수확률 최대 ${pop}%` : null,
+    wind != null ? `바람 최대 ${wind}m/s` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   if (land.length) return { mode: "indoor", title: "실내 추천", reason: `${land.join(", ")} 발효 중`, tip: "바깥 일정은 짧게 하고 카페·박물관 같은 실내에서 보내기 좋은 날이에요.", seaNote };
   if (wet) return { mode: "indoor", title: "실내 추천", reason: parts, tip: "비 소식이 있어 카페·박물관·미술관 같은 실내 일정을 추천해요.", seaNote };
