@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { ApiError, airGrade, itemsOf, normTime, parseAir, parseFerry, parseSunXml, parseTide, parseWarnings, parseWarningText } from "@/lib/sea/parse";
+import { ApiError, airGrade, itemsOf, normTime, parseAir, parseSunXml, parseTide, parseWarnings, parseWarningText } from "@/lib/sea/parse";
 import { approxSun, demoTideDay } from "@/lib/sea/demo";
 import { nearestTideStation } from "@/lib/sea/service";
 import { placeById } from "@/lib/locations";
@@ -76,42 +76,6 @@ describe("미세먼지", () => {
   });
 });
 
-describe("섬 배편", () => {
-  const islands = [
-    { id: "udo", name: "우도", match: ["우도"] },
-    { id: "marado", name: "마라도", match: ["마라"] },
-    { id: "gapado", name: "가파도", match: ["가파"] },
-  ];
-  const items = [
-    { nvg_seawy_nm: "성산-우도", psnshp_nm: "우도랜드호", sail_tm: "0830", nvg_stts_nm: "운항" },
-    { nvg_seawy_nm: "성산-우도", psnshp_nm: "우도랜드호", sail_tm: "0730", nvg_stts_nm: "통제" },
-    { nvg_seawy_nm: "운진-마라도", psnshp_nm: "블루레이호", sail_tm: "1000", nvg_stts_nm: "통제" },
-    { nvg_seawy_nm: "목포-제주", psnshp_nm: "큰배", sail_tm: "0100", nvg_stts_nm: "운항" },
-  ];
-  it("섬별로 묶고 상태 요약", () => {
-    const f = parseFerry(items, islands, "2026-12-16", { 블루레이호: "풍랑주의보" });
-    const [udo, ma, ga] = f.islands;
-    expect(udo.summary).toBe("partial");
-    expect(udo.sailings.map((s) => s.time)).toEqual(["07:30", "08:30"]);
-    expect(ma.summary).toBe("blocked");
-    expect(ma.reason).toBe("풍랑주의보");
-    expect(ga.summary).toBe("none");
-  });
-  it("실제 응답 모양: 상태 변화가 여러 줄이면 마지막 상태만, 섬은 실제 운항항로로", () => {
-    const row = (stts: string, at: string, nvg = "모슬포가파도") => ({ lcns_seawy_nm: "모슬포-마라", nvg_seawy_nm: nvg, psnshp_nm: "블루레이2호", sail_tm: "1120", nvg_drc_cd: "1", nvg_stts_nm: stts, nvg_stts_chg_dt: at });
-    const f = parseFerry(
-      [row("출항중", "2026-12-17T11:20:00"), row("완료", "2026-12-17T11:45:00"), row("운항중", "2026-12-17T11:25:00"), row("출항중", "2026-12-17T12:00:00", "모슬포마라도 살레덕")],
-      islands,
-      "2026-12-17",
-    );
-    const [udo, ma, ga] = f.islands;
-    expect(ga.sailings).toHaveLength(1);
-    expect(ga.sailings[0].status).toBe("운항 완료");
-    expect(ma.sailings.map((s) => s.status)).toEqual(["운항 중"]);
-    expect(udo.summary).toBe("none");
-  });
-});
-
 describe("일출·일몰", () => {
   it("XML에서 시각 꺼내기", () => {
     const xml = "<response><header><resultCode>00</resultCode></header><body><items><item><sunrise>0731  </sunrise><sunset>172812</sunset></item></items></body></response>";
@@ -169,7 +133,7 @@ describe("서비스: 키 없음·실패", () => {
     vi.stubEnv("DATA_GO_KR_SERVICE_KEY", "");
     const { getSea } = await import("@/lib/sea/service");
     const s = await getSea(placeById("nohyeong")!, { now: new Date("2026-12-16T01:00:00Z") });
-    expect([s.warnings, s.air, s.ferry, s.sun, s.tide].every((p) => p.status === "demo")).toBe(true);
+    expect([s.warnings, s.air, s.sun, s.tide].every((p) => p.status === "demo")).toBe(true);
     expect(s.sun.data).toHaveLength(7);
     expect(s.warnings.data!.items).toEqual([]);
   });

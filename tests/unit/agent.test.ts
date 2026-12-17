@@ -121,12 +121,11 @@ describe("바다·하늘 질문(데모 모드)", () => {
     expect(r.text).toContain("발효 중인 기상특보는 없어요");
     expect(r.text).toContain("데모");
   });
-  it("섬 배편: 물어본 섬만, 터미널 확인 안내", async () => {
+  it("섬 배편: 운항 정보는 없다고 말하고 터미널 확인 안내(지어내지 않음)", async () => {
     const r = await ask([{ role: "user", content: "오늘 마라도 배 떠?" }]);
-    expect(r.tools[0].name).toBe("get_sea_sky");
-    expect(r.text).toContain("마라도 배는");
-    expect(r.text).not.toContain("우도 배는");
+    expect(r.text).toContain("섬 배편 운항 정보는 이 앱에서 제공하지 않아요");
     expect(r.text).toContain("터미널");
+    expect(r.text).not.toMatch(/배는 (운항|통제)/);
   });
   it("미세먼지: 측정소와 등급", async () => {
     const r = await ask([{ role: "user", content: "미세먼지 어때?" }]);
@@ -153,7 +152,7 @@ describe("바다·하늘 질문(데모 모드)", () => {
   it("두 주제를 함께 물으면 둘 다 답한다(배편 + 물때)", async () => {
     const r = await ask([{ role: "user", content: "오늘 우도 배 뜨고 물때는 어때?" }]);
     expect(r.tools.map((t) => t.name)).toEqual(["get_sea_sky"]);
-    expect(r.text).toContain("우도 배는");
+    expect(r.text).toContain("제공하지 않아요");
     expect(r.text).toContain("만조(물이 가장 많이 들어올 때)");
   });
   it("바다와 다른 주제가 섞여도 둘 다 답한다(물때 + 배출)", async () => {

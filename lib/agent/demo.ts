@@ -139,14 +139,8 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       else if (!w.items.length) body = `지금 제주에 발효 중인 기상특보는 없어요.${w.preliminary?.length ? ` 예비특보: ${w.preliminary.join(" / ")}.` : ""}${demoNote(w)}`;
       else body = `지금 제주에는 ${w.items.map((x: { name: string; areas: string[] }) => `${x.name}(${x.areas.join(", ")})`).join(", ")}가 발효 중이에요. 바깥 일정은 짧게 잡고, 한라산·산간도로는 출발 전 공식 통제 안내를 확인하세요.${demoNote(w)}`;
     } else if (seaTopic === "ferry") {
-      const f = out.ferry;
-      if (failed(f)) body = `지금은 배편 자료를 받지 못해 모르겠어요.${warnNote} 터미널(선사)에 직접 확인해 주세요.`;
-      else {
-        const label: Record<string, string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "오늘 운항 기록 없음(통제됐거나 자료에 없는 항로일 수 있어요)" };
-        const want = (f.islands as { name: string; summary: string; reason: string | null }[]).filter((i) => text.includes(i.name.replace(/도$/, "")));
-        const list = want.length ? want : f.islands;
-        body = `${date === today ? "오늘" : "오늘 기준으로"} ${list.map((i: { name: string; summary: string; reason: string | null }) => `${i.name} 배는 ${label[i.summary]}${i.reason ? `(${i.reason})` : ""}`).join(", ")}이에요.${date !== today ? " 다른 날 배편은 아직 알 수 없어요." : ""} 출발 전 터미널에 한 번 더 확인하세요.${warnNote}${demoNote(f)}`;
-      }
+      // 섬 배편 운항 정보는 제공하지 않는다(2026-12-17 삭제). 특보가 있으면 통제 가능성만 알린다.
+      body = `섬 배편 운항 정보는 이 앱에서 제공하지 않아요. 출발 전 터미널(선사)에 직접 확인해 주세요.${warnNote}`;
     } else if (seaTopic === "air") {
       const a = out.air;
       if (failed(a) || !a.worst) body = "지금은 미세먼지 자료를 받지 못해 모르겠어요. 에어코리아에서 확인해 주세요.";

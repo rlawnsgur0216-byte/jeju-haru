@@ -188,21 +188,17 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText(/주의보가 발효 중이에요/)).toBeVisible();
   });
 
-  test("날씨 카드에 바람 체감·미세먼지·일출·일몰, 오늘 바다 카드에 배편·물때", async ({ page }) => {
+  test("날씨 카드에 바람 체감·미세먼지·일출·일몰, 오늘 바다 카드에 물때(섬 배편은 없음)", async ({ page }) => {
     await fixClock(page);
     await page.goto("/?simulate=warn");
     await settle(page);
     await expect(page.getByText(/^바람 \d+m\/s$/)).toBeVisible();
     await expect(page.getByText(/미세먼지 (좋음|보통|나쁨|매우나쁨)/)).toBeVisible();
     await expect(page.getByText(/^일출 \d\d:\d\d · 일몰 \d\d:\d\d/)).toBeVisible();
-    const ferry = page.getByRole("button", { name: /섬 배편/ });
-    await expect(ferry).toHaveAttribute("aria-expanded", "false");
-    await ferry.click();
-    await expect(ferry).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/통제 사유/)).toBeVisible();
-    await expect(page.getByText(/터미널\(선사\)에 한 번 더 확인/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "오늘 바다" }).getByText("섬 배편")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "오늘 바다" })).toBeVisible();
     await expect(page.getByText(/^만조 /)).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/390-today-sea-open.png`, fullPage: true });
+    await page.screenshot({ path: `${SHOTS}/390-today-sea.png`, fullPage: true });
   });
 
   test("주간: 날짜를 누르면 그날 날씨·배출·열리는 장이 보이고, 바람 단위(m/s) 안내가 있음", async ({ page }) => {

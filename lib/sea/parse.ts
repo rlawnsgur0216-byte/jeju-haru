@@ -1,5 +1,5 @@
 // 공공데이터포털 응답을 화면용으로 바꾸는 순수 함수(테스트 대상). 네트워크는 service.ts에서만.
-import type { AirData, AirGrade, FerryData, FerryIsland, FerrySailing, SunDay, TideDay, TideEvent, Warning, WarningData } from "./types";
+import type { AirData, AirGrade, SunDay, TideDay, TideEvent, Warning, WarningData } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -127,59 +127,6 @@ export function parseAir(items: any[], prefer: string[], cuts: { pm10: number[];
     pm25: { value: p25, grade: g25 },
     worst: rank(g25) > rank(g10) ? g25 : g10,
   };
-}
-
-// ---------- 섬 배편: 운항상태(get-ferry-route-info-v4) ----------
-
-const BLOCKED = /통제|결항|취소|중지|운항불가|비운항/;
-const hhmm = (v: unknown) => {
-  const d = String(v ?? "").replace(/\D/g, "").padStart(4, "0");
-  return d.length >= 4 ? `${d.slice(-4, -2)}:${d.slice(-2)}` : null;
-};
-
-/** 응답의 운항상태(출항중·운항중·입항중·기항지도착·완료·데이터미수신)를 쉬운 말로 */
-export function ferryStatusLabel(raw: string): string {
-  if (raw === "완료") return "운항 완료";
-  if (/출항중|운항중|입항중|기항지도착/.test(raw)) return "운항 중";
-  if (raw === "데이터미수신" || !raw) return "확인 필요";
-  return raw;
-}
-
-// 2026-12-17 실제 응답 확인: 한 운항(선박·출항시각·방향)이 상태가 바뀔 때마다 한 줄씩 쌓인다(nvg_stts_chg_dt).
-// 그래서 운항마다 가장 마지막 상태 한 줄만 남긴다. 섬은 실제 운항항로(nvg_seawy_nm)로 고른다(면허항로는 "모슬포-마라"인데 가파도로 다니는 배가 있음).
-export function parseFerry(items: any[], islands: { id: string; name: string; match: string[] }[], date: string, reasons: Record<string, string> = {}): FerryData {
-  const latest = new Map<string, any>();
-  for (const it of items) {
-    const k = `${it.psnshp_nm ?? ""}|${it.sail_tm ?? ""}|${it.nvg_drc_cd ?? ""}|${it.nvg_seawy_nm ?? it.lcns_seawy_nm ?? ""}`;
-    const prev = latest.get(k);
-    if (!prev || String(it.nvg_stts_chg_dt ?? "") >= String(prev.nvg_stts_chg_dt ?? "")) latest.set(k, it);
-  }
-  const rows = [...latest.values()];
-  const out: FerryIsland[] = islands.map((isl) => {
-    const sailings: FerrySailing[] = rows
-      .filter((it) => {
-        const route = String(it.nvg_seawy_nm || it.lcns_seawy_nm || "");
-        return isl.match.some((m) => route.includes(m));
-      })
-      .map((it) => {
-        const raw = String(it.nvg_stts_nm ?? "").trim();
-        const status = BLOCKED.test(raw) ? raw : ferryStatusLabel(raw);
-        return {
-          time: hhmm(it.sail_tm),
-          ship: String(it.psnshp_nm ?? ""),
-          route: String(it.nvg_seawy_nm ?? it.lcns_seawy_nm ?? ""),
-          status,
-          blocked: BLOCKED.test(status),
-          reason: reasons[String(it.psnshp_nm ?? "")] ?? null,
-        };
-      })
-      .sort((a, b) => String(a.time).localeCompare(String(b.time)));
-    const blocked = sailings.filter((s) => s.blocked).length;
-    const summary: FerryIsland["summary"] = !sailings.length ? "none" : blocked === 0 ? "ok" : blocked === sailings.length ? "blocked" : "partial";
-    const reason = sailings.find((s) => s.blocked && s.reason)?.reason ?? null;
-    return { id: isl.id, name: isl.name, summary, sailings, reason };
-  });
-  return { date, islands: out };
 }
 
 // ---------- 일출·일몰: 위치별 출몰시각(getLCRiseSetInfo, XML만) ----------

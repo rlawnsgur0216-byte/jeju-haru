@@ -1,13 +1,12 @@
-// 서버 전용: 바다·하늘 자료 5가지를 공공데이터포털에서 받아 합친다.
+// 서버 전용: 바다·하늘 자료 4가지를 공공데이터포털에서 받아 합친다.
 // 자료마다 따로 캐시하고, 실패하면 그 자료만 마지막 성공 값(stale)이나 오류로 보여 준다.
 // 키가 없거나 활용신청 승인 전(등록 안 된 키)이면 그 자료는 데모로 보여 준다.
-import { unstable_cache } from "next/cache";
 import conf from "@/data/sea-stations.json";
 import { kst, addDays, type Ymd } from "../date";
 import { distanceKm, type Place } from "../locations";
-import { approxSun, demoAir, demoFerry, demoTideDay, demoWarnings } from "./demo";
-import { ApiError, itemsOf, parseAir, parseFerry, parseTide, parseWarnings, sunDay } from "./parse";
-import type { AirData, FerryData, Part, SeaPayload, SourceInfo, SunDay, TideData, WarningData } from "./types";
+import { approxSun, demoAir, demoTideDay, demoWarnings } from "./demo";
+import { ApiError, itemsOf, parseAir, parseTide, parseWarnings, sunDay } from "./parse";
+import type { AirData, Part, SeaPayload, SourceInfo, SunDay, TideData, WarningData } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -101,52 +100,6 @@ async function fetchAirAll(key: string): Promise<any[]> {
   return itemsOf(json);
 }
 
-async function fetchFerry(key: string, date: Ymd): Promise<FerryData> {
-  const all: any[] = [];
-  for (let page = 1; page <= 5; page++) {
-    const json = await getJson(
-      `https://apis.data.go.kr/B554035/ferry-route-info-v4/get-ferry-route-info-v4?serviceKey={KEY}&pageNo=${page}&numOfRows=1000&dataType=JSON&rlvtYmd=${compact(date)}`,
-      key,
-    );
-    const items = itemsOf(json);
-    all.push(...items);
-    const total = Number((json?.response ?? json)?.body?.totalCount ?? 0);
-    if (items.length < 1000 || all.length >= total) break;
-  }
-  const first = parseFerry(all, conf.ferry.islands, date);
-  // 통제된 섬은 운항 스케줄 API로 통제 사유를 한 번 더 찾는다(실패해도 사유만 빠진다)
-  const reasons: Record<string, string> = {};
-  for (const isl of first.islands) {
-    const ship = isl.sailings.find((s) => s.blocked)?.ship;
-    if (!ship || reasons[ship]) continue;
-    try {
-      const json = await getJson(
-        `https://apis.data.go.kr/B554035/oprt-schd-info-v2/get-oprt-schd-info-v2?serviceKey={KEY}&pageNo=1&numOfRows=50&dataType=JSON&rlvtYmd=${compact(date)}&psnshpNm=${encodeURIComponent(ship)}`,
-        key,
-      );
-      const it = itemsOf(json).find((x) => x.cntrl_rsn_nm || x.nnavi_rsn_nm || x.cnls_etc_rsn);
-      const r = it ? String(it.cntrl_rsn_nm || it.nnavi_rsn_nm || it.cnls_etc_rsn).trim() : "";
-      if (r) reasons[ship] = r;
-    } catch {
-      /* 사유는 선택 정보 */
-    }
-  }
-  return Object.keys(reasons).length ? parseFerry(all, conf.ferry.islands, date, reasons) : first;
-}
-
-// 여객선 자료는 하루 2천 건이 넘어 한 번 받을 때 3번씩 호출한다. 개발 계정 하루 호출 한도(코드 22)를 넘지 않도록
-// 서버 인스턴스끼리 공유되는 Next 데이터 캐시에 15분 동안 둔다(키는 캐시 이름에 넣지 않음, 실패는 캐시하지 않음).
-const sharedFerry = unstable_cache(async (date: Ymd) => fetchFerry(process.env.DATA_GO_KR_SERVICE_KEY ?? "", date), ["ferry-route-v4"], { revalidate: 15 * 60 });
-async function ferryCached(key: string, date: Ymd): Promise<FerryData> {
-  try {
-    return await sharedFerry(date);
-  } catch (err) {
-    // Next 밖(단위 테스트 등)에서는 공유 캐시가 없어 직접 받는다.
-    if (err instanceof Error && /incrementalCache|unstable_cache/i.test(err.message)) return fetchFerry(key, date);
-    throw err;
-  }
-}
-
 async function fetchSunDay(key: string, place: Place, date: Ymd): Promise<SunDay> {
   const ck = `sun:${place.id}:${date}`;
   const hit = cache.get(ck);
@@ -182,12 +135,12 @@ export async function getSea(place: Place, opts: { now?: Date; simulate?: string
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
   const key = process.env.DATA_GO_KR_SERVICE_KEY;
   const sample = opts.simulate === "warn";
-  // simulate: warn=특보·통제 예시 데모, demo=특보 없는 데모(화면 검사용). 둘 다 개발 환경에서만 route가 넘긴다.
+  // simulate: warn=특보 예시 데모, demo=특보 없는 데모(화면 검사용). 둘 다 개발 환경에서만 route가 넘긴다.
   const common = { key, now, forceDemo: sample || opts.simulate === "demo" };
   const tideSt = nearestTideStation(place);
   const prefer = airPrefer(place.id);
 
-  const [warnings, air, ferry, sun, tide] = await Promise.all([
+  const [warnings, air, sun, tide] = await Promise.all([
     part<WarningData>({
       ...common,
       cacheKey: "warn",
@@ -213,15 +166,6 @@ export async function getSea(place: Place, opts: { now?: Date; simulate?: string
       },
       demo: () => demoAir(prefer[0] ?? "제주"),
     }),
-    part<FerryData>({
-      ...common,
-      cacheKey: `ferry:${today}`,
-      ttl: 15 * MIN,
-      source: src(conf.ferry),
-      verified: conf.ferry.verified,
-      fetcher: (k) => ferryCached(k, today),
-      demo: () => demoFerry(today, conf.ferry.islands, sample),
-    }),
     part<SunDay[]>({
       ...common,
       cacheKey: `sun:${place.id}:${today}`,
@@ -246,7 +190,6 @@ export async function getSea(place: Place, opts: { now?: Date; simulate?: string
     place: { id: place.id, name: place.name },
     warnings,
     air,
-    ferry,
     sun,
     tide,
     basisNote: `일출·일몰은 ${place.name} 대표 지점, 물때는 ${tideSt.name} 기준이에요.`,

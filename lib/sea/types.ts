@@ -1,4 +1,4 @@
-// "바다·하늘" 자료(특보, 미세먼지, 섬 배편, 일출·일몰, 물때) 화면용 형태.
+// "바다·하늘" 자료(특보, 미세먼지, 일출·일몰, 물때) 화면용 형태.
 
 export interface SourceInfo {
   name: string;
@@ -45,27 +45,6 @@ export interface AirData {
   worst: AirGrade | null;
 }
 
-export interface FerrySailing {
-  time: string | null; // "08:30"
-  ship: string;
-  route: string;
-  status: string; // 응답의 운항상태명 그대로
-  blocked: boolean;
-  reason?: string | null;
-}
-export interface FerryIsland {
-  id: string;
-  name: string;
-  /** ok=운항, partial=일부 통제, blocked=전부 통제, none=오늘 자료 없음 */
-  summary: "ok" | "partial" | "blocked" | "none";
-  sailings: FerrySailing[];
-  reason: string | null;
-}
-export interface FerryData {
-  date: string;
-  islands: FerryIsland[];
-}
-
 export interface SunDay {
   date: string;
   sunrise: string | null; // "07:31"
@@ -91,7 +70,6 @@ export interface SeaPayload {
   place: { id: string; name: string };
   warnings: Part<WarningData>;
   air: Part<AirData>;
-  ferry: Part<FerryData>;
   sun: Part<SunDay[]>;
   tide: Part<TideData>;
   /** 해·물때 위치가 동네 대표 지점(기상청 격자 목록 좌표) 기준인지 */

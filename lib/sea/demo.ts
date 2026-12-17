@@ -1,6 +1,6 @@
-// 키가 없거나 활용신청 승인 전일 때 쓰는 데모 자료. 화면에 반드시 "데모"로 표시한다(실제 운항·관측 아님).
+// 키가 없거나 활용신청 승인 전일 때 쓰는 데모 자료. 화면에 반드시 "데모"로 표시한다(실제 관측 아님).
 import { addDays, parseYmd, type Ymd } from "../date";
-import type { AirData, FerryData, SunDay, TideDay, TideEvent, WarningData } from "./types";
+import type { AirData, SunDay, TideDay, TideEvent, WarningData } from "./types";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const clock = (min: number) => {
@@ -56,22 +56,6 @@ export function demoWarnings(withSample = false): WarningData {
 
 export function demoAir(station: string): AirData {
   return { station, dataTime: null, pm10: { value: 28, grade: "좋음" }, pm25: { value: 14, grade: "좋음" }, worst: "좋음" };
-}
-
-export function demoFerry(date: Ymd, islands: { id: string; name: string }[], blocked = false): FerryData {
-  return {
-    date,
-    islands: islands.slice(0, 4).map((isl, i) => {
-      const stop = blocked && i === 2;
-      return {
-        id: isl.id,
-        name: isl.name,
-        summary: stop ? "blocked" : "ok",
-        sailings: [],
-        reason: stop ? "풍랑(데모)" : null,
-      };
-    }),
-  };
 }
 
 export function demoDays(start: Ymd, n = 7): Ymd[] {

@@ -46,12 +46,11 @@
 |---|---|---|---|
 | 기상특보 | [기상청_기상특보 조회서비스](https://www.data.go.kr/data/15000415/openapi.do) — 특보현황(getPwnStatus) | 공공누리 제1유형(출처표시) | 10분 |
 | 미세먼지·초미세먼지 | [한국환경공단_에어코리아_대기오염정보](https://www.data.go.kr/data/15073861/openapi.do) — 시도별 실시간 측정정보(getCtprvnRltmMesureDnsty, 제주) | 공공누리 제3유형(출처표시·변경금지) | 15분 |
-| 섬 배편 운항 | [한국해양교통안전공단_여객선 운항상태 정보](https://www.data.go.kr/data/15142304/openapi.do), 통제 사유는 [운항 스케줄 정보](https://www.data.go.kr/data/15142302/openapi.do) | 이용허락범위 제한 없음 | 10분 |
 | 일출·일몰 | [한국천문연구원_출몰시각 정보](https://www.data.go.kr/data/15012688/openapi.do) — 위치별(getLCRiseSetInfo, XML) | 이용허락범위 제한 없음 | 12시간 |
 | 물때(만조·간조) | [국립해양조사원_조석예보(고, 저조)](https://www.data.go.kr/data/15156018/openapi.do) | 공공누리 제1유형(출처표시) | 6시간 |
 
 - 2026-12-16 실제 응답으로 확인: 조석 지점(DT_0004 제주, DT_0010 서귀포, DT_0022 성산포, DT_0023 모슬포), 미세먼지 제주 측정소 14곳, 출몰시각은 동네 좌표마다 계산됨, 특보 글(t6·t7) 형식.
-- 확인 필요(verified:false): 섬 배편. 승인됐지만 제공기관 서버가 연결실패(05)를 돌려줘 항로 이름·운항상태 글자를 아직 못 봄.
+- 섬 배편 운항(한국해양교통안전공단)은 2026-12-17 삭제: 우도·비양도·추자도 항로가 자료에 없고 하루 호출 한도가 작아 자주 실패.
 - 미세먼지 등급은 에어코리아 예보등급 농도 구간(PM10 30/80/150, PM2.5 15/35/75 ㎍/㎥)으로 계산. 1시간 값이라 참고용.
 - 바람 체감 설명(`data/wind-scale.json`): 보퍼트 풍력계급(WMO) 풍속 구간 + [기상청 기상특보 발표기준](https://www.weather.go.kr/w/forecast/guide/standard.do)(강풍주의보 육상 평균 14m/s, 경보 21m/s).
 - 한라산 통제 안내 링크: [한라산국립공원](https://www.jeju.go.kr/hallasan/index.htm).

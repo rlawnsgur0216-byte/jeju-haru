@@ -113,13 +113,13 @@ export function useWeather(placeId: string, enabled = true) {
   return useServerData<WeatherPayload>(`/api/weather?loc=${encodeURIComponent(placeId)}`, `jh.weather.${placeId}`, "날씨", (d) => d.mode === "live", enabled);
 }
 
-/** 바다·하늘(특보, 미세먼지, 섬 배편, 일출·일몰, 물때): 서버(/api/sea) */
+/** 바다·하늘(특보, 미세먼지, 일출·일몰, 물때): 서버(/api/sea) */
 export function useSea(placeId: string, enabled = true) {
   return useServerData<SeaPayload & { stale?: boolean; notice?: string }>(
     `/api/sea?loc=${encodeURIComponent(placeId)}`,
     `jh.sea.${placeId}`,
     "바다·하늘 자료",
-    (d) => [d.warnings, d.air, d.ferry, d.sun, d.tide].some((p) => p.status === "live"),
+    (d) => [d.warnings, d.air, d.sun, d.tide].some((p) => p.status === "live"),
     enabled,
   );
 }
