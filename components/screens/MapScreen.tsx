@@ -60,6 +60,8 @@ export function MapScreen() {
   // 아래 시트 접기: 접으면 손잡이와 제목만 남기고 아래로 내려 지도를 넓게 본다.
   const [collapsed, setCollapsed] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
   const [bodyH, setBodyH] = useState(0);
   useEffect(() => {
     const el = bodyRef.current;
@@ -141,8 +143,8 @@ export function MapScreen() {
         })().then(({ merged, used }) => {
           if (!alive) return;
           setRadius(used);
-          // 넓혀 찾았으면 지도도 그만큼 넓게 보여 준다(카카오 지도 확대 수준: 4≈500m, 5≈1km, 6≈2km)
-          mapRef.current?.setLevel(used >= 2000 ? 6 : used >= 1000 ? 5 : 4);
+          // 못 찾았으면 찾아본 반경만큼 보여 준다(카카오 지도 확대 수준: 4≈500m, 5≈1km, 6≈2km). 찾았으면 아래 효과가 핀에 맞춘다.
+          if (!merged.length) mapRef.current?.setLevel(used >= 2000 ? 6 : used >= 1000 ? 5 : 4);
           setSpots(merged);
           setSelected(merged[0]?.id ?? null);
           setLoading(false);
@@ -157,6 +159,22 @@ export function MapScreen() {
       alive = false;
     };
   }, [center, nonce]);
+
+  // 찾은 핀과 내 위치가 모두 보이게 맞추기(위 제목과 아래 목록에 가리지 않도록 실제 높이를 재서 여백으로 준다)
+  useEffect(() => {
+    const kakao = window.kakao;
+    if (!kakao?.maps || !mapRef.current || !center || !spots?.length) return;
+    const raf = requestAnimationFrame(() => {
+      const h = mapEl.current?.clientHeight ?? window.innerHeight;
+      const top = (headerRef.current?.getBoundingClientRect().bottom ?? 100) + 24;
+      const bottom = h - (sheetRef.current?.getBoundingClientRect().top ?? h / 2) + 40;
+      const bounds = new kakao.maps.LatLngBounds();
+      bounds.extend(new kakao.maps.LatLng(center.lat, center.lng));
+      for (const p of spots) bounds.extend(new kakao.maps.LatLng(p.lat, p.lng));
+      mapRef.current.setBounds(bounds, top, 40, Math.max(bottom, 40), 40);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [spots, center]);
 
   // 핀 그리기
   useEffect(() => {
@@ -214,7 +232,7 @@ export function MapScreen() {
       )}
 
       {/* 위쪽 검색 알약 */}
-      <div className="absolute inset-x-0 top-0 z-10 px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
+      <div ref={headerRef} className="absolute inset-x-0 top-0 z-10 px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
         <div className="flex items-center gap-2 rounded-full bg-bg-raised py-2 pr-2 pl-1 shadow-float">
           <BackLink fallback="/" label="오늘 화면으로 돌아가기" iconOnly />
           <div className="min-w-0 flex-1">
@@ -239,6 +257,7 @@ export function MapScreen() {
 
       {/* 아래 시트 */}
       <section
+        ref={sheetRef}
         aria-labelledby="sheet-title"
         className="absolute inset-x-0 bottom-0 z-10 rounded-t-r28 bg-bg-raised px-4 shadow-float transition-transform duration-300 ease-out motion-reduce:transition-none"
         style={{

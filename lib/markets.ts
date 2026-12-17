@@ -1,6 +1,6 @@
 import { z } from "zod";
 import rawMarkets from "@/data/markets.json";
-import { parseYmd, daysInMonth, makeYmd, type Ymd } from "./date";
+import { parseYmd, daysInMonth, makeYmd, diffDays, type Ymd } from "./date";
 import { PLACES, distanceKm, type Place } from "./locations";
 
 const MarketSchema = z.object({
@@ -87,6 +87,15 @@ export function monthMarkets(year: number, month: number, file: MarketFile = mar
     out[ymd] = marketsOn(ymd, file, filterId);
   }
   return out;
+}
+
+/** 장날까지 남은 날 배지: 오늘 / 내일 / D-3 (지난 날은 "지난 장") */
+export function dday(target: Ymd, today: Ymd): { label: string; tone: "citrus" | "sea" | "neutral" } {
+  const n = diffDays(target, today);
+  if (n < 0) return { label: "지난 장", tone: "neutral" };
+  if (n === 0) return { label: "오늘", tone: "citrus" };
+  if (n === 1) return { label: "내일", tone: "sea" };
+  return { label: `D-${n}`, tone: n <= 3 ? "sea" : "neutral" };
 }
 
 /** 오늘 이후 가장 가까운 장날들 */

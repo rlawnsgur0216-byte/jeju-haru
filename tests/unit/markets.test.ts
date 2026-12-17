@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { marketsOn, monthMarkets, opensOn, marketById, daysLabel, upcomingDates, matchMarketPlace } from "@/lib/markets";
+import { marketsOn, monthMarkets, opensOn, marketById, daysLabel, upcomingDates, matchMarketPlace, dday } from "@/lib/markets";
 
 const ids = (date: string) => marketsOn(date).map((o) => o.market.id).sort();
 
@@ -73,5 +73,20 @@ describe("가까운 순서(2026-12-17 피드백)", () => {
   it("모든 시장이 거리 기준 동네를 가진다", async () => {
     const { marketData, marketHome } = await import("@/lib/markets");
     for (const m of marketData.markets) expect(marketHome(m) !== null).toBe(true);
+  });
+});
+
+describe("장날 D-배지", () => {
+  it("오늘·내일·D-n·지난 장", () => {
+    expect(dday("2026-12-18", "2026-12-18")).toEqual({ label: "오늘", tone: "citrus" });
+    expect(dday("2026-12-19", "2026-12-18").label).toBe("내일");
+    expect(dday("2026-12-21", "2026-12-18")).toEqual({ label: "D-3", tone: "sea" });
+    expect(dday("2026-12-23", "2026-12-18")).toEqual({ label: "D-5", tone: "neutral" });
+    expect(dday("2026-12-17", "2026-12-18").label).toBe("지난 장");
+  });
+  it("월말·연말을 넘어도 날 수가 맞다", () => {
+    expect(dday("2027-01-02", "2026-12-30").label).toBe("D-3");
+    expect(dday("2026-03-01", "2026-02-28").label).toBe("내일");
+    expect(dday("2027-01-01", "2026-12-31").label).toBe("내일");
   });
 });

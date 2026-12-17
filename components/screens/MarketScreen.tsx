@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Store } from "lucide-react";
 import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS } from "@/lib/date";
-import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel } from "@/lib/markets";
+import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { usePlace } from "../PlaceProvider";
 import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
 import { useNow } from "../hooks";
@@ -118,7 +118,10 @@ export function MarketScreen() {
             <h2 id="day-title" className="text-heading">
               {parseYmd(selected).day}일 {WEEKDAYS[dayOfWeek(selected)]}요일
             </h2>
-            <Chip tone={list.length ? "citrus" : "neutral"}>{list.length ? `${list.length}곳 열려요` : "장 없음"}</Chip>
+            <span className="flex items-center gap-1.5">
+              {list.length > 0 && selected >= today && <Chip tone={dday(selected, today).tone}>{dday(selected, today).label}</Chip>}
+              <Chip tone={list.length ? "citrus" : "neutral"}>{list.length ? `${list.length}곳 열려요` : "장 없음"}</Chip>
+            </span>
           </div>
           <Card className="px-1 py-1">
             {list.length === 0 ? (

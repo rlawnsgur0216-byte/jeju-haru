@@ -2,7 +2,7 @@
 // 장터 위치. 열 때마다 카카오 장소 검색으로 시장 이름을 찾는다.
 // 카카오 응답(좌표·주소·장소 ID)은 이 컴포넌트의 메모리에만 두고 저장·캐시하지 않는다.
 import { useEffect, useRef, useState } from "react";
-import { Info, MapPin, Navigation } from "lucide-react";
+import { Check, Copy, Info, MapPin, Navigation, Phone } from "lucide-react";
 import { matchMarketPlace, type Market } from "@/lib/markets";
 import { KAKAO_KEY, loadKakao } from "@/components/kakao/loadKakao";
 import { Card, LoadingBlock, VerifyChip } from "@/components/ui";
@@ -11,6 +11,7 @@ import { Card, LoadingBlock, VerifyChip } from "@/components/ui";
 interface Found {
   name: string;
   address: string;
+  phone: string;
   lat: number;
   lng: number;
 }
@@ -19,6 +20,17 @@ type State = { kind: "loading" } | { kind: "found"; place: Found } | { kind: "no
 export function MarketLocation({ market }: { market: Market }) {
   const mapEl = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>(KAKAO_KEY ? { kind: "loading" } : { kind: "nokey" });
+  const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
+
+  async function copyAddress(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      setCopied("fail");
+    }
+    setTimeout(() => setCopied("idle"), 2500);
+  }
 
   useEffect(() => {
     if (!KAKAO_KEY) return;
@@ -33,7 +45,7 @@ export function MarketLocation({ market }: { market: Market }) {
           if (!hit) return setState({ kind: "none" });
           setState({
             kind: "found",
-            place: { name: hit.place_name, address: hit.road_address_name || hit.address_name, lat: Number(hit.y), lng: Number(hit.x) },
+            place: { name: hit.place_name, address: hit.road_address_name || hit.address_name, phone: hit.phone || "", lat: Number(hit.y), lng: Number(hit.x) },
           });
         });
       })
@@ -77,6 +89,29 @@ export function MarketLocation({ market }: { market: Market }) {
               <MapPin size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-sea" aria-hidden />
               <span>{state.place.address}</span>
             </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {state.place.phone ? (
+                <a
+                  href={`tel:${state.place.phone.replace(/[^0-9+]/g, "")}`}
+                  aria-label={`${market.name} 전화 걸기, ${state.place.phone}`}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-r12 bg-sea-soft text-caption font-medium text-sea"
+                >
+                  <Phone size={16} strokeWidth={1.75} aria-hidden /> 전화 걸기
+                </a>
+              ) : (
+                <span className="flex h-11 items-center justify-center rounded-r12 bg-bg-sunken text-caption text-ink-secondary">전화번호 정보 없음</span>
+              )}
+              <button
+                type="button"
+                onClick={() => copyAddress(state.place.address)}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-r12 bg-sea-soft text-caption font-medium text-sea"
+              >
+                {copied === "ok" ? <Check size={16} strokeWidth={1.75} aria-hidden /> : <Copy size={16} strokeWidth={1.75} aria-hidden />}
+                {copied === "ok" ? "복사했어요" : "주소 복사"}
+              </button>
+            </div>
+            <p role="status" className="sr-only">{copied === "ok" ? "주소를 복사했어요" : ""}</p>
+            {copied === "fail" && <p role="alert" className="mt-1 text-caption text-ink-secondary">복사하지 못했어요. 주소를 길게 눌러 복사해 주세요.</p>}
             <a
               href={`https://map.kakao.com/link/to/${encodeURIComponent(market.name)},${state.place.lat},${state.place.lng}`}
               target="_blank"
@@ -86,7 +121,7 @@ export function MarketLocation({ market }: { market: Market }) {
               <Navigation size={18} strokeWidth={1.75} aria-hidden /> 카카오맵으로 길찾기
             </a>
             <p className="mt-2 flex items-center justify-center gap-1 text-label text-ink-secondary">
-              <Info size={14} strokeWidth={1.75} aria-hidden /> 위치는 카카오 지도 검색 결과이며 저장하지 않아요
+              <Info size={14} strokeWidth={1.75} aria-hidden /> 위치·전화는 카카오 지도 검색 결과이며 저장하지 않아요
             </p>
           </div>
         </>

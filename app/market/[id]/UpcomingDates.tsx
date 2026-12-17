@@ -1,7 +1,7 @@
 "use client";
 import { useNow } from "@/components/hooks";
 import { kst, formatMonthDay, dayOfWeek, WEEKDAYS, parseYmd } from "@/lib/date";
-import { marketById, upcomingDates } from "@/lib/markets";
+import { dday, marketById, upcomingDates } from "@/lib/markets";
 import { Chip, LoadingBlock } from "@/components/ui";
 
 export function UpcomingDates({ id }: { id: string }) {
@@ -15,7 +15,7 @@ export function UpcomingDates({ id }: { id: string }) {
       {dates.map((d) => (
         <li key={d}>
           <Chip tone={d === today ? "citrus" : parseYmd(d).day === 31 ? "warn" : "sea"}>
-            {d === today ? "오늘 " : ""}
+            <span className="font-medium">{dday(d, today).label}</span>{" · "}
             {formatMonthDay(d)}({WEEKDAYS[dayOfWeek(d)]}){parseYmd(d).day === 31 ? " 확인 필요" : ""}
           </Chip>
         </li>

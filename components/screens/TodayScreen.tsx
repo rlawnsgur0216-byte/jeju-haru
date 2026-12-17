@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { formatLong, formatClock, formatMonthDay, kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
-import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel } from "@/lib/markets";
+import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import type { Place } from "@/lib/locations";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
@@ -232,7 +232,7 @@ function NoMarketToday({ today }: { today: string }) {
       <p className="text-body text-ink-primary">오늘은 열리는 오일장이 없어요.</p>
       {next && (
         <Link href="/market" className="mt-1 inline-flex min-h-11 items-center text-caption font-medium text-sea">
-          다음 장: {formatMonthDay(next.d)} {next.m.name} · 장터 달력 보기
+          다음 장: {formatMonthDay(next.d)}({dday(next.d, today).label}) {next.m.name} · 장터 달력 보기
         </Link>
       )}
     </div>
