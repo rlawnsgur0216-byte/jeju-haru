@@ -1,6 +1,7 @@
 // 서버 전용: 바다·하늘 자료 5가지를 공공데이터포털에서 받아 합친다.
 // 자료마다 따로 캐시하고, 실패하면 그 자료만 마지막 성공 값(stale)이나 오류로 보여 준다.
 // 키가 없거나 활용신청 승인 전(등록 안 된 키)이면 그 자료는 데모로 보여 준다.
+import { unstable_cache } from "next/cache";
 import conf from "@/data/sea-stations.json";
 import { kst, addDays, type Ymd } from "../date";
 import { distanceKm, type Place } from "../locations";
@@ -72,7 +73,7 @@ async function part<T>(o: PartOpts<T>): Promise<Part<T>> {
     const code = err instanceof ApiError ? err.code : "";
     // 원인을 알 수 있게 오류 종류만 붙인다(키·주소는 넣지 않음).
     const kind = err instanceof ApiError ? err.message.replace(/serviceKey=[^&\s]*/g, "") : err instanceof Error ? `${err.name}${err.cause instanceof Error ? ` ${err.cause.name}` : ""}` : "unknown";
-    const why = code === "05" ? "제공기관 서버에 연결되지 않아요(공공데이터포털 코드 05)" : code ? `공공데이터포털 오류(코드 ${code})` : `연결 오류(${kind.slice(0, 60)})`;
+    const why = code === "05" ? "제공기관 서버에 연결되지 않아요(공공데이터포털 코드 05)" : code === "22" ? "오늘 조회 한도를 넘었어요(공공데이터포털 코드 22, 자정에 다시 풀려요)" : code ? `공공데이터포털 오류(코드 ${code})` : `연결 오류(${kind.slice(0, 60)})`;
     return { ...base, status: "error", data: null, fetchedAt: null, notice: why ? `자료를 불러오지 못했어요: ${why}.` : "자료를 불러오지 못했어요." };
   }
 }
@@ -131,6 +132,19 @@ async function fetchFerry(key: string, date: Ymd): Promise<FerryData> {
     }
   }
   return Object.keys(reasons).length ? parseFerry(all, conf.ferry.islands, date, reasons) : first;
+}
+
+// 여객선 자료는 하루 2천 건이 넘어 한 번 받을 때 3번씩 호출한다. 개발 계정 하루 호출 한도(코드 22)를 넘지 않도록
+// 서버 인스턴스끼리 공유되는 Next 데이터 캐시에 15분 동안 둔다(키는 캐시 이름에 넣지 않음, 실패는 캐시하지 않음).
+const sharedFerry = unstable_cache(async (date: Ymd) => fetchFerry(process.env.DATA_GO_KR_SERVICE_KEY ?? "", date), ["ferry-route-v4"], { revalidate: 15 * 60 });
+async function ferryCached(key: string, date: Ymd): Promise<FerryData> {
+  try {
+    return await sharedFerry(date);
+  } catch (err) {
+    // Next 밖(단위 테스트 등)에서는 공유 캐시가 없어 직접 받는다.
+    if (err instanceof Error && /incrementalCache|unstable_cache/i.test(err.message)) return fetchFerry(key, date);
+    throw err;
+  }
 }
 
 async function fetchSunDay(key: string, place: Place, date: Ymd): Promise<SunDay> {
@@ -202,10 +216,10 @@ export async function getSea(place: Place, opts: { now?: Date; simulate?: string
     part<FerryData>({
       ...common,
       cacheKey: `ferry:${today}`,
-      ttl: 10 * MIN,
+      ttl: 15 * MIN,
       source: src(conf.ferry),
       verified: conf.ferry.verified,
-      fetcher: (k) => fetchFerry(k, today),
+      fetcher: (k) => ferryCached(k, today),
       demo: () => demoFerry(today, conf.ferry.islands, sample),
     }),
     part<SunDay[]>({
