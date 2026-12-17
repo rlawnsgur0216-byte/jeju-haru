@@ -14,6 +14,7 @@ import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
 import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
 import { OutingToday } from "../OutingToday";
+import { EventsCard } from "../EventsCard";
 
 export function TodayScreen() {
   const now = useNow();
@@ -35,6 +36,7 @@ export function TodayScreen() {
       <Hero state={weather} sea={sea} />
       {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
       {now ? <MarketCard now={now} place={place} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
+      {now ? <EventsCard variant="now" today={kst(now).ymd} enabled={ready} className="" /> : <LoadingBlock label="제주 행사 불러오는 중…" className="h-[132px] rounded-r20" />}
       <SeaCard sea={sea} onRetry={sea.retry} />
       <OutingToday place={place} weather={weather} sea={sea} now={now} />
     </main>

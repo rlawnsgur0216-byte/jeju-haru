@@ -25,7 +25,7 @@ const VIEWPORTS = [
 // 바다·하늘 자료(/api/sea)는 실제 특보 유무에 따라 화면이 바뀌므로 늘 데모로 고정한다(?simulate=warn이면 그대로).
 async function fixClock(page: Page) {
   await page.clock.setFixedTime(new Date("2026-12-16T10:24:00+09:00"));
-  await page.route("**/api/sea?**", (route) => {
+  await page.route(/\/api\/(sea|events)\?/, (route) => {
     const u = new URL(route.request().url());
     if (!u.searchParams.has("simulate")) u.searchParams.set("simulate", "demo");
     return route.continue({ url: u.toString() });
@@ -228,14 +228,28 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("가장 좋은 날")).toBeVisible();
     await expect(page.getByRole("heading", { name: "이번 주 물때" })).toBeVisible();
     await expect(page.getByText(/물높이 차 \d+cm/).first()).toBeVisible();
-    // 제주 행사(키가 없는 시험 환경은 데모): 데모 표시와 날짜 배지
+    // 제주 행사(키가 없는 시험 환경은 데모): 주간은 새로 시작하는 행사만(진행 중인 데모 행사 1은 오늘 화면에)
     await expect(page.getByRole("heading", { name: "다가오는 제주 행사" })).toBeVisible();
-    await expect(page.getByText(/데모 행사 1/)).toBeVisible();
+    await expect(page.getByText(/데모 행사 2/)).toBeVisible();
+    await expect(page.getByText(/데모 행사 1 /)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /지금 진행 중인 행사 1개/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "다가오는 특보" })).toHaveCount(0);
     await page.goto("/week?simulate=warn");
     await settle(page);
     await expect(page.getByRole("heading", { name: "다가오는 특보" })).toBeVisible();
     await expect(page.getByText("풍랑 예비특보")).toBeVisible();
+  });
+
+  test("오늘: 지금 열리는 제주 행사 카드(진행 중 배지, 곧 시작하는 행사는 주간으로)", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/");
+    await settle(page);
+    const card = page.getByRole("region", { name: "지금 열리는 제주 행사" });
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/데모 행사 1/)).toBeVisible();
+    await expect(card.getByText("진행 중")).toBeVisible();
+    await expect(card.getByText(/데모 행사 2/)).toHaveCount(0);
+    await expect(card.getByRole("link", { name: /곧 시작하는 행사 2개/ })).toHaveAttribute("href", "/week");
   });
 
   test("API가 느리면 돌아가는 아이콘과 '불러오는 중' 글자", async ({ page }) => {

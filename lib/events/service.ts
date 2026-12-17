@@ -54,10 +54,18 @@ async function fetchLive(key: string, from: Ymd, to: Ymd): Promise<JejuEvent[]> 
 function reason(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === "22") return "오늘 조회 한도를 넘었어요(공공데이터포털 코드 22, 자정에 다시 풀려요)";
+    if (err.code === "01") return "한국관광공사 서버에 일시적인 오류가 있어요(코드 01). 잠시 뒤 다시 시도해 주세요";
     if (err.code === "05") return "제공기관 서버에 연결되지 않아요(코드 05)";
     if (err.code) return `공공데이터포털 오류 코드 ${err.code}`;
   }
   return "행사 정보를 받지 못했어요";
+}
+
+/** 데모 자료 묶음(키가 없을 때, 개발 중 ?simulate=demo 시험용) */
+export function demoPayload(now: Date = new Date(), notice?: string): EventsPayload {
+  const from = kst(now).ymd;
+  const to = addDays(from, conf.days_ahead - 1);
+  return { from, to, source, fetchedAt: now.toISOString(), mode: "demo", events: demoEvents(from, to), verified: false, notice };
 }
 
 export async function getEvents(now: Date = new Date()): Promise<EventsPayload> {
@@ -65,7 +73,7 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
   const to = addDays(from, conf.days_ahead - 1);
   const base = { from, to, source, fetchedAt: now.toISOString() };
   const key = process.env.DATA_GO_KR_SERVICE_KEY;
-  const demo = (notice?: string): EventsPayload => ({ ...base, mode: "demo", events: demoEvents(from, to), verified: false, notice });
+  const demo = (notice?: string): EventsPayload => demoPayload(now, notice);
   if (!key) return demo();
   if (last && last.day === from && now.getTime() - last.at < TTL) return last.data;
   try {

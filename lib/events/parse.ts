@@ -60,3 +60,13 @@ export function eventBadge(e: Pick<JejuEvent, "start" | "end">, today: Ymd): { l
   const days = Math.round((Date.parse(e.start) - Date.parse(today)) / 86400000);
   return { label: `D-${days}`, tone: days <= 3 ? "sea" : "neutral" };
 }
+
+/** 오늘 열리고 있는 행사(곧 끝나는 것부터) — 오늘 화면용 */
+export function ongoingEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd): T[] {
+  return list.filter((e) => e.start <= today && today <= e.end).sort((a, b) => a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
+}
+
+/** 내일 이후 새로 시작하는 행사(시작일 순) — 주간 화면용 */
+export function upcomingEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd): T[] {
+  return list.filter((e) => e.start > today).sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+}

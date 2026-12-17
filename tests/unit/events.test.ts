@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { eventBadge, eventItems, parseEvents } from "@/lib/events/parse";
+import { eventBadge, eventItems, ongoingEvents, parseEvents, upcomingEvents } from "@/lib/events/parse";
 import { getEvents } from "@/lib/events/service";
 
 const LINK = "https://korean.visitkorea.or.kr/search/search_list.do?keyword=";
@@ -65,5 +65,26 @@ describe("키가 없으면 데모", () => {
     expect(d.to).toBe("2026-12-30");
     expect(d.events.length > 0).toBe(true);
     expect(d.events.every((e) => e.title.includes("실제 행사 아님"))).toBe(true);
+  });
+});
+
+describe("오늘 진행 중 / 다가오는 행사 나누기", () => {
+  const t = "2026-12-31";
+  const list = [
+    { title: "길게", start: "2026-12-01", end: "2027-01-10" },
+    { title: "오늘까지", start: "2026-12-20", end: t },
+    { title: "오늘 시작", start: t, end: "2027-01-02" },
+    { title: "어제 끝", start: "2026-12-25", end: "2026-12-30" },
+    { title: "새해", start: "2027-01-01", end: "2027-01-01" },
+  ];
+  it("오늘 열리는 것만, 곧 끝나는 순서로(연말 경계)", () => {
+    expect(ongoingEvents(list, t).map((e) => e.title)).toEqual(["오늘까지", "오늘 시작", "길게"]);
+  });
+  it("내일 이후 시작하는 것만(오늘 시작은 오늘 화면에만)", () => {
+    expect(upcomingEvents(list, t).map((e) => e.title)).toEqual(["새해"]);
+  });
+  it("두 목록이 겹치지 않음", () => {
+    const now = ongoingEvents(list, t);
+    expect(upcomingEvents(list, t).some((e) => now.includes(e))).toBe(false);
   });
 });

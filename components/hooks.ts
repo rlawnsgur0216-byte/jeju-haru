@@ -39,6 +39,9 @@ type State<T> =
   | { status: "error"; data: null; error: string };
 
 /** 서버 자료를 받고, 마지막 성공 자료를 기기에 남겨 실패·오프라인 때 보여 준다(위치·대화 같은 개인정보는 담지 않는다) */
+/** 서버가 알려 준 실패 이유(한국어 문장). 네트워크 오류와 구분해 화면에 그대로 보여 준다. */
+class ServerError extends Error {}
+
 function useServerData<T extends { stale?: boolean; notice?: string }>(
   path: string,
   saveKey: string,
@@ -72,7 +75,7 @@ function useServerData<T extends { stale?: boolean; notice?: string }>(
     fetch(`${path}${sim ? `&simulate=${sim}` : ""}`, { cache: "no-store" })
       .then(async (res) => {
         const body = await res.json().catch(() => null);
-        if (!res.ok || !body || body.error) throw new Error(body?.error ?? `HTTP ${res.status}`);
+        if (!res.ok || !body || body.error) throw body?.error ? new ServerError(String(body.error)) : new Error(`HTTP ${res.status}`);
         return body as T;
       })
       .then((data) => {
@@ -82,10 +85,11 @@ function useServerData<T extends { stale?: boolean; notice?: string }>(
         setRefreshing(false);
         setState(data.stale ? { status: "stale", data, error: data.notice ?? "최신이 아니에요" } : { status: "ok", data, error: null });
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (!alive) return;
         const saved = loadSaved();
-        const msg = navigator.onLine ? `${label}를 불러오지 못했어요.` : "오프라인이에요.";
+        // 서버가 이유를 알려 주면 그 문장을, 아니면 "○○를 불러오지 못했어요."
+        const msg = !navigator.onLine ? "오프라인이에요." : err instanceof ServerError ? `${err.message.replace(/[.\s]*$/, "")}.` : `${label}를 불러오지 못했어요.`;
         setRefreshing(false);
         shownFor.current = saved ? path : null;
         if (saved) setState({ status: "stale", data: { ...saved, stale: true }, error: `${msg} 마지막으로 받은 자료를 보여 드려요.` });

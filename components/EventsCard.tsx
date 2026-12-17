@@ -1,28 +1,43 @@
 "use client";
-// 이번 주 제주 행사: 한국관광공사 행사정보(제주 전체). 날짜 배지(진행 중·D-3)를 붙이고, 누르면 '대한민국 구석구석'에서 자세히 본다.
+// 제주 행사: 한국관광공사 행사정보(제주 전체).
+// 오늘 화면(variant "now")은 지금 열리고 있는 행사, 주간 화면(variant "upcoming")은 내일 이후 새로 시작하는 행사만 보여 줘 두 화면이 겹치지 않게 한다.
+// 누르면 '대한민국 구석구석'에서 자세히 본다.
 import { useState } from "react";
-import { CalendarHeart, ExternalLink, MapPin } from "lucide-react";
+import Link from "next/link";
+import { CalendarHeart, ExternalLink, MapPin, PartyPopper } from "lucide-react";
 import { dayOfWeek, formatMonthDay, formatRange, WEEKDAYS, type Ymd } from "@/lib/date";
-import { eventBadge } from "@/lib/events/parse";
+import { eventBadge, ongoingEvents, upcomingEvents } from "@/lib/events/parse";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
 
-const SHOW = 4;
+type Variant = "now" | "upcoming";
+
+const TEXT: Record<Variant, { title: string; empty: string; show: number }> = {
+  now: { title: "지금 열리는 제주 행사", empty: "오늘 진행 중인 제주 행사가 없어요.", show: 3 },
+  upcoming: { title: "다가오는 제주 행사", empty: "앞으로 2주 안에 새로 시작하는 제주 행사가 없어요.", show: 4 },
+};
 
 function dateText(start: Ymd, end: Ymd) {
   return start === end ? `${formatMonthDay(start)}(${WEEKDAYS[dayOfWeek(start)]})` : formatRange(start, end);
 }
 
-export function EventsCard({ today, enabled = true }: { today: Ymd; enabled?: boolean }) {
+export function EventsCard({ today, enabled = true, variant = "upcoming", className = "mt-5" }: { today: Ymd; enabled?: boolean; variant?: Variant; className?: string }) {
   const ev = useEvents(enabled);
   const [all, setAll] = useState(false);
+  const t = TEXT[variant];
+  const titleId = `events-${variant}-title`;
 
-  if (ev.status === "loading") return <LoadingBlock label="제주 행사 불러오는 중…" className="mt-5 h-[132px] rounded-r20" />;
+  if (ev.status === "loading") return <LoadingBlock label="제주 행사 불러오는 중…" className={`${className} h-[132px] rounded-r20`} />;
 
   const title = (
     <div className="flex items-center justify-between gap-2">
-      <h2 id="events-title" className="flex items-center gap-2 text-heading">
-        <CalendarHeart size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 다가오는 제주 행사
+      <h2 id={titleId} className="flex items-center gap-2 text-heading">
+        {variant === "now" ? (
+          <PartyPopper size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
+        ) : (
+          <CalendarHeart size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
+        )}{" "}
+        {t.title}
       </h2>
       <span className="flex items-center gap-1">
         {ev.data?.mode === "demo" && <DemoChip />}
@@ -35,21 +50,23 @@ export function EventsCard({ today, enabled = true }: { today: Ymd; enabled?: bo
 
   if (ev.status === "error")
     return (
-      <Card className="mt-5 px-5 py-4" aria-labelledby="events-title">
+      <Card className={`${className} px-5 py-4`} aria-labelledby={titleId}>
         {title}
         <ErrorState title="행사 정보를 불러오지 못했어요" body={ev.error} onRetry={ev.retry} />
       </Card>
     );
 
   const d = ev.data;
-  const list = all ? d.events : d.events.slice(0, SHOW);
+  const events = variant === "now" ? ongoingEvents(d.events, today) : upcomingEvents(d.events, today);
+  const others = variant === "now" ? upcomingEvents(d.events, today) : ongoingEvents(d.events, today);
+  const list = all ? events : events.slice(0, t.show);
   const at = new Date(d.fetchedAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
   return (
-    <Card className="mt-5 px-5 py-4" aria-labelledby="events-title">
+    <Card className={`${className} px-5 py-4`} aria-labelledby={titleId}>
       {title}
       {(d.notice || ev.status === "stale") && <p className="mt-1 text-caption text-warn">{d.notice ?? ev.error}</p>}
-      {d.events.length === 0 ? (
-        <p className="mt-2 text-body text-ink-secondary">앞으로 2주 안에 등록된 제주 행사가 없어요.</p>
+      {events.length === 0 ? (
+        <p className="mt-2 text-body text-ink-secondary">{t.empty}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {list.map((e) => {
@@ -76,10 +93,17 @@ export function EventsCard({ today, enabled = true }: { today: Ymd; enabled?: bo
           })}
         </ul>
       )}
-      {d.events.length > SHOW && (
+      {events.length > t.show && (
         <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="inline-flex min-h-11 items-center text-caption font-medium text-sea">
-          {all ? "접기" : `${d.events.length - SHOW}개 더 보기`}
+          {all ? "접기" : `${events.length - t.show}개 더 보기`}
         </button>
+      )}
+      {others.length > 0 && (
+        <Link href={variant === "now" ? "/week" : "/"} className="flex min-h-11 items-center text-caption font-medium text-sea">
+          {variant === "now"
+            ? `곧 시작하는 행사 ${others.length}개 · 주간에서 보기`
+            : `지금 진행 중인 행사 ${others.length}개는 오늘 화면에서 보기`}
+        </Link>
       )}
       <p className="mt-1 text-caption text-ink-secondary">
         <a href={d.source.url} target="_blank" rel="noopener noreferrer" className="underline">
