@@ -26,7 +26,7 @@ export function itemsOf(json: any): any[] {
   const code = String(root?.header?.resultCode ?? "");
   if (code && code !== "00" && code !== "0") {
     if (code === "03") return []; // NODATA
-    throw new ApiError(`result ${code} ${root?.header?.resultMsg ?? ""}`.trim(), code === "30" || code === "20");
+    throw new ApiError(`result ${code} ${root?.header?.resultMsg ?? ""}`.trim(), code === "30" || code === "20", code);
   }
   const items = root?.body?.items;
   const item = items?.item ?? (Array.isArray(items) ? items : null);

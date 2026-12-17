@@ -70,7 +70,9 @@ async function part<T>(o: PartOpts<T>): Promise<Part<T>> {
       return { ...base, status: "stale", data: hit.data as T, fetchedAt: new Date(hit.at).toISOString(), notice: "연결이 잠시 안 돼서 마지막으로 받은 자료예요." };
     }
     const code = err instanceof ApiError ? err.code : "";
-    const why = code === "05" ? "제공기관 서버에 연결되지 않아요(공공데이터포털 코드 05)" : code ? `공공데이터포털 오류(코드 ${code})` : "";
+    // 원인을 알 수 있게 오류 종류만 붙인다(키·주소는 넣지 않음).
+    const kind = err instanceof ApiError ? err.message.replace(/serviceKey=[^&\s]*/g, "") : err instanceof Error ? `${err.name}${err.cause instanceof Error ? ` ${err.cause.name}` : ""}` : "unknown";
+    const why = code === "05" ? "제공기관 서버에 연결되지 않아요(공공데이터포털 코드 05)" : code ? `공공데이터포털 오류(코드 ${code})` : `연결 오류(${kind.slice(0, 60)})`;
     return { ...base, status: "error", data: null, fetchedAt: null, notice: why ? `자료를 불러오지 못했어요: ${why}.` : "자료를 불러오지 못했어요." };
   }
 }
