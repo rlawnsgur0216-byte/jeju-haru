@@ -1,5 +1,6 @@
 // 제주 공연·전시(한국문화정보원 한눈에보는문화정보). 한국관광공사 행사정보에 없는 전시·공연을 보강한다. 서버 전용.
-// 응답이 XML이라 <item> 안의 태그를 그대로 읽는다. 항목 이름은 실제 응답으로 확인 전이라(verified:false) 비슷한 이름을 함께 받는다.
+// 응답이 XML이라 <item> 안의 태그를 그대로 읽는다. 항목 이름(title·startDate·endDate·place·realmName·area·sigungu·seq)은 2026-12-19 실제 응답으로 확인.
+// 지역 조건은 area2(sido=제주)에서만 먹고, 한 쪽 크기·쪽 번호 이름은 numOfrows·PageNo다(period2의 sido, rows·cPage는 무시됨).
 import conf from "@/data/culture-source.json";
 import { addDays, type Ymd } from "../date";
 import { ApiError } from "../sea/parse";
@@ -10,16 +11,17 @@ const ymdOf = (v: string | undefined): Ymd | null => {
   const d = String(v ?? "").replace(/\D/g, "");
   return d.length >= 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
 };
-const decode = (s: string) =>
-  s
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/<[^>]*>/g, "")
-    .trim();
+const ENT: Record<string, string> = { lt: "<", gt: ">", quot: '"', apos: "'", amp: "&", times: "×", middot: "·", nbsp: " " };
+const unent = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+    }
+    return ENT[e.toLowerCase()] ?? m;
+  });
+// 제목에 "&amp;lt;"처럼 두 번 감싼 글자가 와서 두 번 푼다. 꺾쇠 제목(<불편한 편의점>)은 태그로 보고 지우지 않게, 태그 지우기는 맨 앞에서 한 번만.
+const decode = (s: string) => unent(unent(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, ""))).trim();
 
 /** XML 문자열 → item 목록(태그 이름 → 글자) */
 export function cultureItems(xml: string): Record<string, string>[] {
@@ -49,9 +51,10 @@ export function parseCulture(raw: Record<string, string>[], from: Ymd, to: Ymd):
     const start = ymdOf(pick(r, "startDate", "startdate", "START_DATE"));
     const end = ymdOf(pick(r, "endDate", "enddate", "END_DATE")) ?? start;
     if (!title || !start || !end || end < from || start > to) continue;
-    const area = pick(r, "area", "sido");
-    // sido 거르기가 안 먹는 경우를 대비해 지역이 적혀 있으면 제주만 남긴다
-    if (area && !area.includes("제주")) continue;
+    // 지역이 비어 있는 자료도 와서(전국 목록에서 확인), 지역이나 시·군·장소 이름에 제주가 보일 때만 남긴다
+    const area = pick(r, "area", "sido") ?? "";
+    const where = [area, pick(r, "sigungu") ?? "", pick(r, "place") ?? ""].join(" ");
+    if (area ? !area.includes("제주") : !/제주|서귀포/.test(where)) continue;
     const id = `culture-${pick(r, "seq", "SEQ") ?? `${title}-${start}`}`;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -77,7 +80,7 @@ export async function fetchCulture(key: string, from: Ymd, to: Ymd): Promise<Jej
   const all: Record<string, string>[] = [];
   // 길게 이어지는 전시도 잡히게 시작일을 90일 앞당긴다. 100개씩 최대 3쪽.
   for (let page = 1; page <= 3; page++) {
-    const params = new URLSearchParams({ from: compact(addDays(from, -90)), to: compact(to), cPage: String(page), rows: "100", [conf.region_param]: conf.region_value });
+    const params = new URLSearchParams({ from: compact(addDays(from, -90)), to: compact(to), PageNo: String(page), numOfrows: "100", [conf.region_param]: conf.region_value });
     const res = await fetch(`${conf.endpoint}?serviceKey=${keyPart}&${params}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
     const items = cultureItems(await res.text());
     all.push(...items);

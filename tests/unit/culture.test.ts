@@ -36,6 +36,21 @@ describe("문화정보(공연·전시) 응답 읽기", () => {
   });
 });
 
+describe("실제 응답 모양(2026-12-19 확인)", () => {
+  it("지역이 빈 전국 자료는 제주 흔적이 없으면 뺌, 두 번 감싼 글자 풀기", () => {
+    const raw = cultureItems(
+      xml(
+        item({ seq: "5", title: "체험 프로그램", startDate: "20250417", endDate: "20261231", place: "경기도어린이박물관", area: "" }) +
+          item({ seq: "6", title: "뮤직드라마 &amp;lt;불편한 편의점&amp;gt;", startDate: "20261201", endDate: "20261231", place: "제주아트센터", area: "" }) +
+          item({ seq: "7", title: "뮤지엄&amp;times;만나다", startDate: "20261201", endDate: "20261231", sigungu: "서귀포시", area: "제주" }),
+      ),
+    );
+    const out = parseCulture(raw, "2026-12-19", "2027-01-17");
+    expect(out.map((e) => e.title)).toEqual(["뮤직드라마 <불편한 편의점>", "뮤지엄×만나다"]);
+    expect(out[1].addr).toBe("서귀포시");
+  });
+});
+
 describe("두 출처 합치기", () => {
   const ev = (id: string, title: string, start: string): JejuEvent => ({ id, title, start, end: start, addr: null, tel: null, link: "" });
   it("제목이 같으면(띄어쓰기·괄호 무시) 관광공사 것만 남기고 날짜순", () => {

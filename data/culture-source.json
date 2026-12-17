@@ -3,11 +3,11 @@
   "source_name": "한국문화정보원 한눈에보는문화정보조회서비스",
   "source_url": "https://www.data.go.kr/data/15138937/openapi.do",
   "license": "공공데이터포털 이용허락범위에 따름(출처 표시) — 상세 화면 확인 필요",
-  "endpoint": "https://apis.data.go.kr/B553457/cultureinfo/period2",
-  "endpoint_note": "2026-12-18 이 주소로 부르면 게이트웨이가 '등록되지 않은 서비스키(코드 30)'로 답해 서비스는 있는 것을 확인. 활용신청 승인 전이라 응답 항목 이름(title·startDate·endDate·place·realmName·area·seq)은 아직 실제로 확인하지 못함.",
+  "endpoint": "https://apis.data.go.kr/B553457/cultureinfo/area2",
+  "endpoint_note": "2026-12-19 활용신청 승인 뒤 실제 응답으로 확인: 항목 이름 title·startDate·endDate·place·realmName·area·sigungu·seq. period2는 sido를 무시해 전국 3,732건이 오고, area2에 sido=제주를 주면 제주만(2026-11-01~2027-01-16 기준 53건). 쪽 크기·번호는 numOfrows·PageNo(rows·cPage는 무시돼 10개씩).",
   "region_param": "sido",
   "region_value": "제주",
   "detail_search": "https://search.naver.com/search.naver?query=",
-  "last_verified": "2026-12-18",
-  "verified": false
+  "last_verified": "2026-12-19",
+  "verified": true
 }
