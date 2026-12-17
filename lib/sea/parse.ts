@@ -137,15 +137,33 @@ const hhmm = (v: unknown) => {
   return d.length >= 4 ? `${d.slice(-4, -2)}:${d.slice(-2)}` : null;
 };
 
+/** 응답의 운항상태(출항중·운항중·입항중·기항지도착·완료·데이터미수신)를 쉬운 말로 */
+export function ferryStatusLabel(raw: string): string {
+  if (raw === "완료") return "운항 완료";
+  if (/출항중|운항중|입항중|기항지도착/.test(raw)) return "운항 중";
+  if (raw === "데이터미수신" || !raw) return "확인 필요";
+  return raw;
+}
+
+// 2026-12-17 실제 응답 확인: 한 운항(선박·출항시각·방향)이 상태가 바뀔 때마다 한 줄씩 쌓인다(nvg_stts_chg_dt).
+// 그래서 운항마다 가장 마지막 상태 한 줄만 남긴다. 섬은 실제 운항항로(nvg_seawy_nm)로 고른다(면허항로는 "모슬포-마라"인데 가파도로 다니는 배가 있음).
 export function parseFerry(items: any[], islands: { id: string; name: string; match: string[] }[], date: string, reasons: Record<string, string> = {}): FerryData {
+  const latest = new Map<string, any>();
+  for (const it of items) {
+    const k = `${it.psnshp_nm ?? ""}|${it.sail_tm ?? ""}|${it.nvg_drc_cd ?? ""}|${it.nvg_seawy_nm ?? it.lcns_seawy_nm ?? ""}`;
+    const prev = latest.get(k);
+    if (!prev || String(it.nvg_stts_chg_dt ?? "") >= String(prev.nvg_stts_chg_dt ?? "")) latest.set(k, it);
+  }
+  const rows = [...latest.values()];
   const out: FerryIsland[] = islands.map((isl) => {
-    const sailings: FerrySailing[] = items
+    const sailings: FerrySailing[] = rows
       .filter((it) => {
-        const route = `${it.nvg_seawy_nm ?? ""} ${it.lcns_seawy_nm ?? ""}`;
+        const route = String(it.nvg_seawy_nm || it.lcns_seawy_nm || "");
         return isl.match.some((m) => route.includes(m));
       })
       .map((it) => {
-        const status = String(it.nvg_stts_nm ?? "").trim() || "확인 필요";
+        const raw = String(it.nvg_stts_nm ?? "").trim();
+        const status = BLOCKED.test(raw) ? raw : ferryStatusLabel(raw);
         return {
           time: hhmm(it.sail_tm),
           ship: String(it.psnshp_nm ?? ""),

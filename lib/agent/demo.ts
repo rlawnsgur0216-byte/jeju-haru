@@ -125,7 +125,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       const f = out.ferry;
       if (failed(f)) body = `지금은 배편 자료를 받지 못해 모르겠어요.${warnNote} 터미널(선사)에 직접 확인해 주세요.`;
       else {
-        const label: Record<string, string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "오늘 자료 없음" };
+        const label: Record<string, string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "오늘 운항 기록 없음(통제됐거나 자료에 없는 항로일 수 있어요)" };
         const want = (f.islands as { name: string; summary: string; reason: string | null }[]).filter((i) => text.includes(i.name.replace(/도$/, "")));
         const list = want.length ? want : f.islands;
         body = `${date === today ? "오늘" : "오늘 기준으로"} ${list.map((i: { name: string; summary: string; reason: string | null }) => `${i.name} 배는 ${label[i.summary]}${i.reason ? `(${i.reason})` : ""}`).join(", ")}이에요.${date !== today ? " 다른 날 배편은 아직 알 수 없어요." : ""} 출발 전 터미널에 한 번 더 확인하세요.${warnNote}${demoNote(f)}`;

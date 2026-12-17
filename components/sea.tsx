@@ -109,7 +109,7 @@ export function SkyFacts({ sea }: { sea: SeaState }) {
 // ---------- 오늘 바다 카드: 섬 배편 + 물때 ----------
 
 const FERRY_TONE: Record<FerryIsland["summary"], Tone> = { ok: "ok", partial: "warn", blocked: "risk", none: "neutral" };
-const FERRY_LABEL: Record<FerryIsland["summary"], string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "자료 없음" };
+const FERRY_LABEL: Record<FerryIsland["summary"], string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "운항 기록 없음" };
 
 function PartNote<T>({ p }: { p: Part<T> | undefined }) {
   if (!p) return null;
@@ -177,8 +177,13 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
         <div id="ferry-detail" className="mx-2 mb-2 rounded-r16 bg-bg-base px-3 py-2.5">
           {islands.length === 0 && (
             <p className="text-caption text-ink-secondary">
-              {ferry.data ? "오늘 우도·가파도·마라도·비양도 배편 자료가 없어요." : "여객선 운항 정보 서버에 지금 연결되지 않아요. 잠시 뒤 다시 열어 보세요."}
+              {ferry.data ? "오늘 우도·가파도·마라도·비양도 배편 자료가 없어요." : "여객선 운항 정보를 지금 받지 못했어요. 잠시 뒤 다시 열어 보세요."}
               {seaWarn ? ` ${seaWarn.name}가 발효 중이라 배가 통제될 수 있어요.` : ""}
+            </p>
+          )}
+          {islands.some((i) => i.summary === "none") && (
+            <p className="mb-1.5 text-caption text-ink-secondary">
+              운항 기록 없음: 오늘 아직 출항하지 않았거나 통제됐을 수 있고, 공단 자료에 없는 항로(우도·비양도·추자도 등)일 수도 있어요.
             </p>
           )}
           <ul className="space-y-1.5">
