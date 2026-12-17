@@ -149,4 +149,21 @@ describe("바다·하늘 질문(데모 모드)", () => {
     const r = await ask([{ role: "user", content: "오늘 배출 뭐 해?" }]);
     expect(r.tools[0].name).toBe("get_waste_rules");
   });
+  it("두 주제를 함께 물으면 둘 다 답한다(배편 + 물때)", async () => {
+    const r = await ask([{ role: "user", content: "오늘 우도 배 뜨고 물때는 어때?" }]);
+    expect(r.tools.map((t) => t.name)).toEqual(["get_sea_sky"]);
+    expect(r.text).toContain("우도 배는");
+    expect(r.text).toContain("만조(물이 가장 많이 들어올 때)");
+  });
+  it("바다와 다른 주제가 섞여도 둘 다 답한다(물때 + 배출)", async () => {
+    const r = await ask([{ role: "user", content: "오늘 물때랑 페트병 버려도 되는지 알려줘" }]);
+    expect(r.tools.map((t) => t.name)).toEqual(["get_sea_sky", "get_waste_rules"]);
+    expect(r.text).toContain("만조");
+    expect(r.text).toContain("낼 수 있는 날");
+  });
+  it("섞인 질문에서는 출근 시각을 되묻지 않는다", async () => {
+    const r = await ask([{ role: "user", content: "내일 출근길 바람이랑 장날 알려줘" }]);
+    expect(r.tools.map((t) => t.name)).toEqual(["get_markets", "get_weather"]);
+    expect(r.text).not.toContain("몇 시쯤");
+  });
 });

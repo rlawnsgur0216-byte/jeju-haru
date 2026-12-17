@@ -101,17 +101,20 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     }
   }
 
-  const seaTopic = RE.warning.test(text) ? "warning" : RE.ferry.test(text) ? "ferry" : RE.air.test(text) ? "air" : RE.sun.test(text) ? "sun" : RE.tide.test(text) ? "tide" : null;
-  if (seaTopic) {
-    const out = parse(await tool("get_sea_sky", placeArg));
-    if (out.error) {
-      finish("지금은 바다·하늘 자료를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.");
-      return;
-    }
+  // 한 질문에 여러 주제가 섞이면(예: "우도 배 뜨고 물때는?") 주제마다 답을 모아 차례로 말한다.
+  const answers: string[] = [];
+  const seaTopics = (["warning", "ferry", "air", "sun", "tide"] as const).filter((k) => RE[k].test(text));
+  const seaOut = seaTopics.length ? parse(await tool("get_sea_sky", placeArg)) : null;
+  if (seaOut?.error) answers.push("지금은 바다·하늘 자료를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.");
+  else if (seaOut) for (const seaTopic of seaTopics) {
+    const out = seaOut;
     const date = targetDate(text, today);
     const dayLabel = date === today ? "오늘" : `${formatMonthDay(date)}(${WEEKDAYS[dayOfWeek(date)]})`;
     const demoNote = (p: { status: string }) => (p.status === "demo" ? " 다만 지금 이 자료는 공공데이터 연결 전 데모라 실제와 달라요." : p.status === "stale" ? " 연결이 잠시 안 돼서 마지막으로 받은 자료예요." : "");
     const failed = (p: { status: string }) => p.status === "error";
+    // 배편만 물었는데 풍랑·태풍 특보가 있으면 배편 답에 함께 알린다(특보를 따로 물었으면 그 답에서 말한다).
+    const seaWarn: string[] = !seaTopics.includes("warning") && !failed(out.warnings) ? (out.warnings.items as { name: string; kind: string }[]).filter((x) => /풍랑|태풍/.test(x.kind + x.name)).map((x) => x.name) : [];
+    const warnNote = seaWarn.length ? ` 지금 ${seaWarn.join(", ")}가 발효 중이라 배가 통제될 수 있어요.` : "";
     let body = "";
     if (seaTopic === "warning") {
       const w = out.warnings;
@@ -120,12 +123,12 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       else body = `지금 제주에는 ${w.items.map((x: { name: string; areas: string[] }) => `${x.name}(${x.areas.join(", ")})`).join(", ")}가 발효 중이에요. 바깥 일정은 짧게 잡고, 한라산·산간도로는 출발 전 공식 통제 안내를 확인하세요.${demoNote(w)}`;
     } else if (seaTopic === "ferry") {
       const f = out.ferry;
-      if (failed(f)) body = "지금은 배편 자료를 받지 못해 모르겠어요. 터미널(선사)에 직접 확인해 주세요.";
+      if (failed(f)) body = `지금은 배편 자료를 받지 못해 모르겠어요.${warnNote} 터미널(선사)에 직접 확인해 주세요.`;
       else {
         const label: Record<string, string> = { ok: "운항", partial: "일부 통제", blocked: "통제", none: "오늘 자료 없음" };
         const want = (f.islands as { name: string; summary: string; reason: string | null }[]).filter((i) => text.includes(i.name.replace(/도$/, "")));
         const list = want.length ? want : f.islands;
-        body = `${date === today ? "오늘" : "오늘 기준으로"} ${list.map((i: { name: string; summary: string; reason: string | null }) => `${i.name} 배는 ${label[i.summary]}${i.reason ? `(${i.reason})` : ""}`).join(", ")}이에요.${date !== today ? " 다른 날 배편은 아직 알 수 없어요." : ""} 출발 전 터미널에 한 번 더 확인하세요.${demoNote(f)}`;
+        body = `${date === today ? "오늘" : "오늘 기준으로"} ${list.map((i: { name: string; summary: string; reason: string | null }) => `${i.name} 배는 ${label[i.summary]}${i.reason ? `(${i.reason})` : ""}`).join(", ")}이에요.${date !== today ? " 다른 날 배편은 아직 알 수 없어요." : ""} 출발 전 터미널에 한 번 더 확인하세요.${warnNote}${demoNote(f)}`;
       }
     } else if (seaTopic === "air") {
       const a = out.air;
@@ -144,17 +147,13 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
         body = `${out.tide.station} 기준 ${dayLabel} 만조(물이 가장 많이 들어올 때)는 ${hi}, 간조(가장 많이 빠질 때)는 ${lo}예요. 갯바위나 바다 산책은 밀물 시각을 피하세요.${demoNote(out.tide)}`;
       }
     }
-    finish(body);
-    return;
+    answers.push(body);
   }
 
   if (RE.clean.test(text)) {
     const out = parse(await tool("find_cleanhouse", placeArg));
-    finish(`${out.place} 근처 클린하우스는 아래 '지도' 탭에서 카카오 지도로 바로 찾아볼 수 있어요(반경 500m, 위치는 저장하지 않아요). 지금 기준으로 낼 수 있는 건 ${out.today_allowed.join(", ")}예요. ${out.exceptions}`);
-    return;
-  }
-
-  if (RE.waste.test(text)) {
+    answers.push(`${out.place} 근처 클린하우스는 아래 '지도' 탭에서 카카오 지도로 바로 찾아볼 수 있어요(반경 500m, 위치는 저장하지 않아요). 지금 기준으로 낼 수 있는 건 ${out.today_allowed.join(", ")}예요. ${out.exceptions}`);
+  } else if (RE.waste.test(text)) {
     const date = targetDate(text, today);
     const isToday = date === today;
     const out = parse(await tool("get_waste_rules", isToday ? {} : { date }));
@@ -180,8 +179,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       const uv = ((out.unverified_items ?? []) as { item: string }[]).map((u) => u.item).filter((n) => (item ? n === item : out.allowed.includes(n)));
       if (uv.length) body += ` ${uv.join(", ")} 요일은 도청 요일표에 따로 없어 플라스틱류와 같은 날로 안내한 거라, 공식으로 확인하지 못한 정보예요. 클린하우스 안내판도 함께 봐 주세요.`;
     }
-    finish(body);
-    return;
+    answers.push(body);
   }
 
   if (RE.market.test(text)) {
@@ -195,10 +193,8 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     else if (/오늘/.test(text)) end = today;
     const out = parse(await tool("get_markets", { start_date: start, end_date: end }));
     const open = (out.days as { date: string; weekday: string; markets: { name: string; days: string; verified: boolean }[] }[]).filter((d) => d.markets.length);
-    if (!open.length) {
-      finish(`${formatMonthDay(start)}~${formatMonthDay(end)}에는 자료에 있는 오일장이 열리지 않아요.`);
-      return;
-    }
+    if (!open.length) answers.push(`${formatMonthDay(start)}~${formatMonthDay(end)}에는 자료에 있는 오일장이 열리지 않아요.`);
+    else {
     const lines = open.map((d) => `${formatMonthDay(d.date)}(${d.weekday}) ${d.markets.map((m) => m.name + (m.verified ? "" : "(확인 필요)")).join(", ")}`);
     let body = `${lines.join(" / ")}이 열려요.`;
     if (/추천|어디|갈 ?만/.test(text)) {
@@ -207,21 +203,22 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
       body += ` 처음이라면 ${formatMonthDay(pick.date)}(${pick.weekday}) ${josa(pick.name, "을", "를")} 추천해요${pick.verified ? " — 장날이 여러 출처로 확인된 곳이에요" : " — 다만 장날은 확인이 필요해요"}.`;
     }
     body += " 명절 전후에는 쉬거나 날짜가 바뀔 수 있어요.";
-    finish(body);
-    return;
+    answers.push(body);
+    }
   }
 
-  if (RE.weather.test(text)) {
+  // "강풍주의보"처럼 특보 이름 속 낱말은 날씨 질문으로 보지 않는다(특보 답에서 다룬다).
+  const weatherText = text.replace(/(강풍|풍랑|호우|대설|한파|건조|폭염|태풍)\s*(주의보|경보|특보)/g, "");
+  if (RE.weather.test(weatherText)) {
     const date = targetDate(text, today);
-    if (RE.commute.test(text) && !RE.time.test(text)) {
+    // 시각을 되묻는 건 바람만 물었을 때. 다른 주제와 섞이면 하루 전체 바람으로 답한다.
+    if (RE.commute.test(text) && !RE.time.test(text) && answers.length === 0) {
       say(`${date === today ? "오늘" : formatMonthDay(date)} 몇 시쯤 나가세요? 시간에 맞춰 바람을 봐 드릴게요.`);
       return;
     }
     const out = parse(await tool("get_weather", { ...placeArg, days: Math.min(7, Math.max(2, (date === today ? 0 : 1) + 1)) }));
-    if (out.error) {
-      finish("지금은 날씨 자료를 받지 못해 판단이 어려워요. 잠시 뒤 다시 물어봐 주세요.");
-      return;
-    }
+    if (out.error) answers.push("지금은 날씨 자료를 받지 못해 판단이 어려워요. 잠시 뒤 다시 물어봐 주세요.");
+    else {
     const day = out.daily.find((d: { date: string }) => d.date === date) ?? out.daily[0];
     const tm = text.match(RE.time);
     const when = tm ? `${tm[1] ?? ""} ${tm[2]}시${tm[3] ? (tm[3] === "반" ? " 반" : ` ${tm[4]}분`) : ""}`.trim() : "";
@@ -233,11 +230,26 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     else judge = `바람은 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
     const feel = windFeel(wind);
     if (feel) judge += ` 이 정도면 ${feel.feel}.`;
-    finish(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
+    answers.push(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
+    }
+  }
+
+  if (answers.length) {
+    finish(dedupeNotes(answers.join(" ")));
     return;
   }
 
   say("저는 제주의 날씨·바람, 오늘 낼 수 있는 쓰레기, 오일장, 근처 클린하우스를 확인해 드릴 수 있어요. 예를 들어 \"내일 아침 8시에 나가는데 바람 괜찮아?\"처럼 물어봐 주세요.");
+}
+
+/** 여러 답을 이으면 "데모라 실제와 달라요" 같은 같은 안내가 반복되므로 마지막 한 번만 남긴다. */
+export function dedupeNotes(s: string) {
+  for (const note of [" 다만 지금 이 자료는 공공데이터 연결 전 데모라 실제와 달라요.", " 연결이 잠시 안 돼서 마지막으로 받은 자료예요."]) {
+    const last = s.lastIndexOf(note);
+    if (last < 0) continue;
+    s = s.slice(0, last).split(note).join("") + s.slice(last);
+  }
+  return s;
 }
 
 function canDispose(date: Ymd, itemLabel: string) {
