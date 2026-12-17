@@ -25,8 +25,9 @@ async function getJson(url: string, key: string): Promise<any> {
   try {
     json = JSON.parse(text);
   } catch {
-    if (/SERVICE_KEY_IS_NOT_REGISTERED|<returnReasonCode>30</.test(text)) throw new ApiError("not registered", true);
-    throw new ApiError(`not json (HTTP ${res.status})`);
+    if (/SERVICE_KEY_IS_NOT_REGISTERED|<returnReasonCode>30</.test(text)) throw new ApiError("not registered", true, "30");
+    const code = text.match(/<returnReasonCode>(\d+)</)?.[1] ?? "";
+    throw new ApiError(`not json (HTTP ${res.status}${code ? ` code ${code}` : ""})`, false, code);
   }
   return json;
 }
@@ -68,7 +69,9 @@ async function part<T>(o: PartOpts<T>): Promise<Part<T>> {
     if (hit && t - hit.at < STALE_MAX) {
       return { ...base, status: "stale", data: hit.data as T, fetchedAt: new Date(hit.at).toISOString(), notice: "연결이 잠시 안 돼서 마지막으로 받은 자료예요." };
     }
-    return { ...base, status: "error", data: null, fetchedAt: null, notice: "자료를 불러오지 못했어요." };
+    const code = err instanceof ApiError ? err.code : "";
+    const why = code === "05" ? "제공기관 서버에 연결되지 않아요(공공데이터포털 코드 05)" : code ? `공공데이터포털 오류(코드 ${code})` : "";
+    return { ...base, status: "error", data: null, fetchedAt: null, notice: why ? `자료를 불러오지 못했어요: ${why}.` : "자료를 불러오지 못했어요." };
   }
 }
 

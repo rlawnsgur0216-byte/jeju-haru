@@ -8,6 +8,8 @@ export class ApiError extends Error {
     message: string,
     /** 승인 전·등록 안 된 키면 true(데모로 보여 준다) */
     public notApproved = false,
+    /** 공공데이터포털 오류 코드(예: "05" 제공기관 서버 연결 실패). 화면 안내에 쓴다 */
+    public code = "",
   ) {
     super(message);
   }
@@ -18,7 +20,7 @@ export function itemsOf(json: any): any[] {
   const gw = json?.OpenAPI_ServiceResponse?.cmmMsgHeader;
   if (gw) {
     const code = String(gw.returnReasonCode ?? "");
-    throw new ApiError(`gateway ${code} ${gw.errMsg ?? ""}`.trim(), code === "30" || code === "20" || code === "31");
+    throw new ApiError(`gateway ${code} ${gw.errMsg ?? ""}`.trim(), code === "30" || code === "20" || code === "31", code);
   }
   const root = json?.response ?? json;
   const code = String(root?.header?.resultCode ?? "");
