@@ -1,0 +1,67 @@
+import { BackLink } from "@/components/BackLink";
+import { Card, PageHeader } from "@/components/ui";
+
+export const metadata = { title: "개인정보 처리방침" };
+
+// 후기(커뮤니티) 기능에서 다루는 개인정보. 실제 저장 구조: supabase/migrations/001_community.sql
+const ROWS: { h: string; body: React.ReactNode }[] = [
+  {
+    h: "모으는 정보",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>카카오 로그인으로 받는 것: 카카오 회원번호, 닉네임</li>
+        <li>내가 쓴 것: 추천 글, 고른 행사·오일장 이름, 직접 적은 장소 이름, 다녀온 날(선택), 신고 기록</li>
+        <li>로그인 기록: 로그인 시각과 접속 IP(로그인 서비스가 보안을 위해 남김)</li>
+      </ul>
+    ),
+  },
+  {
+    h: "모으지 않는 정보",
+    body: "이메일, 전화번호, 프로필 사진, 위치(좌표), 물어보기 대화 내용은 저장하지 않아요. '내 위치로 찾기'는 가까운 동네를 고르는 데만 쓰고 서버에 보내지 않아요.",
+  },
+  { h: "쓰는 곳", body: "추천 글에 작성자 닉네임을 보여 주고, 같은 사람이 글을 너무 많이 올리거나 신고를 반복하지 않게 막는 데만 써요." },
+  {
+    h: "보관 기간",
+    body: "탈퇴할 때까지 보관해요. '내 정보 > 탈퇴하기'를 누르면 계정, 닉네임, 글, 신고 기록이 그 자리에서 모두 지워지고 되돌릴 수 없어요.",
+  },
+  {
+    h: "맡기는 곳(처리 위탁·국외 이전)",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Supabase Inc.: 로그인과 글 저장. 서버 위치 싱가포르(아시아 태평양). 위 &lsquo;모으는 정보&rsquo; 전부를 인터넷으로 보관해요.</li>
+        <li>Vercel Inc.: 앱 화면 제공(호스팅). 글을 따로 저장하지 않아요.</li>
+        <li>카카오: 로그인 확인. 카카오 연결은 카카오톡 설정 &gt; 카카오계정 &gt; 연결된 서비스 관리에서 끊을 수 있어요.</li>
+      </ul>
+    ),
+  },
+  {
+    h: "내 권리",
+    body: "언제든 '내 정보'에서 닉네임을 바꾸거나 글을 고치고 지울 수 있고, 탈퇴로 모든 정보를 지울 수 있어요. 로그인하지 않아도 후기 읽기와 앱의 다른 기능은 그대로 쓸 수 있어요.",
+  },
+  {
+    h: "만 14세 미만",
+    body: "만 14세 미만은 후기 쓰기(로그인)를 하지 말아 주세요.",
+  },
+];
+
+export default function Page() {
+  return (
+    <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
+      <div className="pt-3">
+        <BackLink fallback="/events?tab=reviews" />
+      </div>
+      <PageHeader eyebrow="제주 하루 · 후기 기능" title="개인정보 처리방침" />
+      <Card className="px-5 py-2">
+        <dl className="divide-y divide-line">
+          {ROWS.map((r) => (
+            <div key={r.h} className="py-4">
+              <dt className="text-heading text-ink-primary">{r.h}</dt>
+              <dd className="mt-1 text-body text-ink-secondary">{r.body}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      <p className="mt-2 px-1 text-caption text-ink-secondary">시행일 2026년 12월 18일. 바뀌면 이 화면에서 알려 드려요.</p>
+    </main>
+  );
+}

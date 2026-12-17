@@ -11,6 +11,9 @@ const ROUTES = [
   ["market", "/market"],
   ["market-detail", "/market/jeju-minsok"],
   ["events", "/events"],
+  ["reviews", "/events?tab=reviews"],
+  ["me", "/me"],
+  ["privacy", "/privacy"],
   ["map", "/map"],
   ["ask", "/ask"],
   ["offline", "/offline"],
@@ -32,7 +35,23 @@ async function fixClock(page: Page) {
     if (u.pathname.endsWith("/events")) u.searchParams.set("today", "2026-12-16");
     return route.continue({ url: u.toString() });
   });
+  // 후기(Supabase)는 실제 서버 대신 빈 목록으로: 화면이 늘 같게
+  await page.route(/supabase\.co\/rest\/v1\//, (route) => route.fulfill({ json: [] }));
 }
+
+const SAMPLE_POST = {
+  id: "11111111-1111-1111-1111-111111111111",
+  user_id: "22222222-2222-2222-2222-222222222222",
+  body: "아침 일찍 가니 붐비지 않았어요.\n귤이 싸요.",
+  tag_type: "market",
+  tag_ref: "jeju-minsok",
+  tag_name: "제주민속오일시장",
+  visited_on: "2026-12-12",
+  hidden: false,
+  created_at: "2026-12-16T00:00:00Z",
+  updated_at: "2026-12-16T00:00:00Z",
+  author: { nickname: "귤밭산책" },
+};
 
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
@@ -294,6 +313,48 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByRole("region", { name: /이번 주에 시작/ }).getByText(/데모 행사 2/)).toBeVisible();
     await expect(page.getByRole("region", { name: /그 뒤에 시작/ }).getByText(/데모 행사 4/)).toBeVisible();
     await expect(page.getByText("데모", { exact: true }).first()).toBeVisible();
+  });
+
+  test("행사 탭 '후기': 전환, 로그인 안내, 글 목록·종류 거르기, 개인정보 처리방침", async ({ page }) => {
+    await fixClock(page);
+    const asked: string[] = [];
+    await page.route(/supabase\.co\/rest\/v1\/posts/, (route) => {
+      asked.push(route.request().url());
+      const url = route.request().url();
+      return route.fulfill({ json: url.includes("tag_type=eq.place") ? [] : [SAMPLE_POST] });
+    });
+    await page.goto("/events");
+    await settle(page);
+    await page.getByRole("tab", { name: "후기" }).click();
+    await expect(page).toHaveURL(/\/events\?tab=reviews$/);
+    await expect(page.getByRole("tab", { name: "후기" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: "카카오로 로그인" })).toBeVisible();
+    // 로그인 전에는 글쓰기·신고 버튼이 없다
+    await expect(page.getByRole("button", { name: /추천 쓰기/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /신고/ })).toHaveCount(0);
+    const post = page.getByRole("article").first();
+    await expect(post.getByText("귤이 싸요.")).toBeVisible();
+    await expect(post.getByText(/귤밭산책/)).toBeVisible();
+    await expect(post.getByText(/12월 12일 다녀옴/)).toBeVisible();
+    await expect(post.getByRole("link", { name: /제주민속오일시장 장날 보기/ })).toHaveAttribute("href", "/market/jeju-minsok");
+    await page.getByRole("button", { name: "장소" }).click();
+    await expect(page.getByText("장소 추천이 아직 없어요.")).toBeVisible();
+    expect(asked.some((u) => u.includes("tag_type=eq.place"))).toBe(true);
+    await page.getByRole("tab", { name: "행사" }).click();
+    await expect(page).toHaveURL(/\/events$/);
+    await page.goto("/privacy");
+    await expect(page.getByRole("heading", { name: "개인정보 처리방침", level: 1 })).toBeVisible();
+    await expect(page.getByText(/싱가포르/)).toBeVisible();
+  });
+
+  test("후기 서버가 안 되면 오류와 다시 시도", async ({ page }) => {
+    await fixClock(page);
+    await page.route(/supabase\.co\/rest\/v1\/posts/, (route) => route.abort());
+    await page.goto("/events?tab=reviews");
+    await settle(page);
+    // 연결 오류는 라이브러리가 3번(약 7초) 다시 시도한 뒤 오류를 보여 준다
+    await expect(page.getByText("추천 글을 불러오지 못했어요")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "다시 시도" })).toBeVisible();
   });
 
   test("API가 느리면 돌아가는 아이콘과 '불러오는 중' 글자", async ({ page }) => {
