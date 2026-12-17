@@ -39,6 +39,18 @@ const ROWS: { h: string; body: React.ReactNode }[] = [
     body: "언제든 '내 정보'에서 닉네임을 바꾸거나 글을 고치고 지울 수 있고, 탈퇴로 모든 정보를 지울 수 있어요. 로그인하지 않아도 후기 읽기와 앱의 다른 기능은 그대로 쓸 수 있어요.",
   },
   {
+    h: "문의·운영",
+    body: (
+      <>
+        운영: 제주 하루 개발자(제주대 청년도약 AI 부트캠프 개인 프로젝트). 개인정보 문의·삭제 요청·글 신고 문의는{" "}
+        <a href="https://github.com/rlawnsgur0216-byte/jeju-haru/issues" target="_blank" rel="noopener noreferrer" className="font-medium text-sea underline underline-offset-2">
+          GitHub 문의 게시판
+        </a>
+        에 남겨 주세요. 게시판 글은 누구나 볼 수 있으니 이메일·전화번호 같은 개인정보는 적지 말고, 닉네임과 글 내용만 적어 주세요. 탈퇴는 문의 없이 &lsquo;내 정보&rsquo;에서 바로 할 수 있어요.
+      </>
+    ),
+  },
+  {
     h: "만 14세 미만",
     body: "만 14세 미만은 후기 쓰기(로그인)를 하지 말아 주세요.",
   },

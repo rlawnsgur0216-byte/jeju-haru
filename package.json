@@ -17,7 +17,8 @@
     "design:compare": "node scripts/compare-design.mjs",
     "check": "npm run typecheck && npm run test",
     "secrets:check": "node scripts/check-secrets.mjs",
-    "prepare": "node scripts/setup-hooks.mjs"
+    "prepare": "node scripts/setup-hooks.mjs",
+    "audit:screens": "node scripts/audit-screens.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
