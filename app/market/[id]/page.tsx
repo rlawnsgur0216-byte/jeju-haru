@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ExternalLink, Store } from "lucide-react";
+import { ExternalLink, Store } from "lucide-react";
+import { BackLink } from "@/components/BackLink";
 import { marketById, marketData, daysLabel } from "@/lib/markets";
 import { Card, IconTile, VerifyChip } from "@/components/ui";
 import { UpcomingDates } from "./UpcomingDates";
@@ -22,9 +22,7 @@ export default async function MarketDetail({ params }: { params: Promise<{ id: s
   return (
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <div className="pt-3">
-        <Link href="/market" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-body text-sea">
-          <ChevronLeft size={20} strokeWidth={1.75} aria-hidden /> 장터 달력
-        </Link>
+        <BackLink fallback="/market" />
       </div>
       <header className="flex items-center gap-3 pt-2 pb-4">
         <IconTile icon={Store} size={44} />
