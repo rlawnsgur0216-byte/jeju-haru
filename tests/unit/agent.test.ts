@@ -143,7 +143,7 @@ describe("바다·하늘 질문(데모 모드)", () => {
   });
   it("바람 답에 체감 설명이 붙는다", async () => {
     const r = await ask([{ role: "user", content: "오늘 오후 3시에 오름 가려는데 바람 어때?" }]);
-    expect(r.text).toMatch(/이 정도면 .+요\./);
+    expect(r.text).toMatch(/몸으로 느끼기엔 .+ 정도예요\./);
   });
   it("배출 질문은 배편으로 오해하지 않는다", async () => {
     const r = await ask([{ role: "user", content: "오늘 배출 뭐 해?" }]);

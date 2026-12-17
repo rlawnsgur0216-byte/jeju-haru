@@ -229,7 +229,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     else if (wind >= 10) judge = `바람이 초속 ${Math.round(wind)}m까지 불 수 있어요. ${when ? `${when}에 나가신다면 ` : ""}평소보다 조심하고 해안도로보다는 안쪽 길이 나아요.`;
     else judge = `바람은 초속 ${Math.round(wind)}m 정도로 크게 걱정할 수준은 아닌 예보예요.`;
     const feel = windFeel(wind);
-    if (feel) judge += ` 이 정도면 ${feel.feel}.`;
+    if (feel) judge += ` 몸으로 느끼기엔 ${feel.feel}.`;
     answers.push(`${out.place} ${date === today ? "오늘" : `${formatMonthDay(date)}(${day.weekday})`}은 ${day.cond}, 최고 ${day.tmax ?? "?"}° 최저 ${day.tmin ?? "?"}° 예보예요. ${judge}${day.pop >= 60 ? ` 강수확률이 ${day.pop}%라 우산을 챙기세요.` : ""}${out.mode === "demo" ? " 지금 보시는 날씨는 데모 자료라 실제와 달라요." : ""}`);
     }
   }

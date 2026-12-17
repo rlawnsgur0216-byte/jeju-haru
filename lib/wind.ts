@@ -16,7 +16,7 @@ const Schema = z.object({
 export const windScale = Schema.parse(raw);
 
 export interface WindFeel {
-  /** "모자가 날아갈 수 있는 수준이에요" 같은 한 줄 */
+  /** "모자가 날아갈 수 있는 정도예요" 같은 한 줄 */
   feel: string;
   beaufort: string;
   /** 기상청 강풍 특보 기준에 닿는지(육상 평균풍속 기준) */
