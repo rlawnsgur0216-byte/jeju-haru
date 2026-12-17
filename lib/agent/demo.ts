@@ -163,7 +163,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
 
   if (RE.clean.test(text)) {
     const out = parse(await tool("find_cleanhouse", placeArg));
-    answers.push(`${out.place} 근처 클린하우스는 아래 '지도' 탭에서 카카오 지도로 바로 찾아볼 수 있어요(반경 500m, 위치는 저장하지 않아요). 지금 기준으로 낼 수 있는 건 ${out.today_allowed.join(", ")}예요. ${out.exceptions}`);
+    answers.push(`${out.place} 근처 클린하우스는 '오늘' 화면 '오늘 배출'의 '클린하우스 위치'를 누르면 카카오 지도로 찾아볼 수 있어요(반경 500m, 위치는 저장하지 않아요). 지금 기준으로 낼 수 있는 건 ${out.today_allowed.join(", ")}예요. ${out.exceptions}`);
   } else if (RE.waste.test(text)) {
     const date = targetDate(text, today);
     const isToday = date === today;

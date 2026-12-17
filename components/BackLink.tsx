@@ -17,7 +17,8 @@ export function useTrackMoves() {
   }, [path]);
 }
 
-export function BackLink({ fallback, label = "뒤로" }: { fallback: string; label?: string }) {
+/** iconOnly: 지도 위 알약처럼 좁은 곳에서는 화살표만(읽기 이름은 label) */
+export function BackLink({ fallback, label = "뒤로", iconOnly = false }: { fallback: string; label?: string; iconOnly?: boolean }) {
   const router = useRouter();
   return (
     <Link
@@ -28,9 +29,10 @@ export function BackLink({ fallback, label = "뒤로" }: { fallback: string; lab
           router.back();
         }
       }}
-      className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-body text-sea"
+      aria-label={iconOnly ? label : undefined}
+      className={iconOnly ? "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sea" : "-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-body text-sea"}
     >
-      <ChevronLeft size={20} strokeWidth={1.75} aria-hidden /> {label}
+      <ChevronLeft size={iconOnly ? 22 : 20} strokeWidth={1.75} aria-hidden /> {iconOnly ? null : label}
     </Link>
   );
 }

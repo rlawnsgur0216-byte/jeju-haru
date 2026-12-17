@@ -23,7 +23,7 @@ export function demoEvents(from: Ymd, to: Ymd): JejuEvent[] {
     tel: null,
     link: conf.detail_link + encodeURIComponent("제주 축제"),
   });
-  return [mk(1, -2, 4), mk(2, 2, 1), mk(3, 6, 2)].filter((e) => e.end >= from && e.start <= to);
+  return [mk(1, -2, 4), mk(2, 2, 1), mk(3, 6, 2), mk(4, 12, 3), mk(5, 20, 0)].filter((e) => e.end >= from && e.start <= to);
 }
 
 async function fetchLive(key: string, from: Ymd, to: Ymd): Promise<JejuEvent[]> {

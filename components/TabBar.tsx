@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, CalendarRange, Store, MapPin, Sparkles } from "lucide-react";
+import { House, CalendarRange, Store, PartyPopper, Sparkles } from "lucide-react";
 
 const TABS = [
   { href: "/", label: "오늘", icon: House },
   { href: "/week", label: "주간", icon: CalendarRange },
   { href: "/market", label: "장터", icon: Store },
-  { href: "/map", label: "지도", icon: MapPin },
+  { href: "/events", label: "행사", icon: PartyPopper },
   { href: "/ask", label: "물어보기", icon: Sparkles },
 ] as const;
 

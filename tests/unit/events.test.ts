@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { eventBadge, eventItems, ongoingEvents, parseEvents, upcomingEvents } from "@/lib/events/parse";
+import { thisWeekEvents } from "@/components/EventsCard";
 import { getEvents } from "@/lib/events/service";
 
 const LINK = "https://korean.visitkorea.or.kr/search/search_list.do?keyword=";
@@ -62,7 +63,7 @@ describe("키가 없으면 데모", () => {
     expect(d.mode).toBe("demo");
     expect(d.verified).toBe(false);
     expect(d.from).toBe("2026-12-17");
-    expect(d.to).toBe("2026-12-30");
+    expect(d.to).toBe("2027-01-15"); // 앞으로 30일(연말 넘김)
     expect(d.events.length > 0).toBe(true);
     expect(d.events.every((e) => e.title.includes("실제 행사 아님"))).toBe(true);
   });
@@ -86,5 +87,13 @@ describe("오늘 진행 중 / 다가오는 행사 나누기", () => {
   it("두 목록이 겹치지 않음", () => {
     const now = ongoingEvents(list, t);
     expect(upcomingEvents(list, t).some((e) => now.includes(e))).toBe(false);
+  });
+});
+
+describe("주간 카드: 이번 주(내일~6일 뒤)에 시작하는 행사만", () => {
+  const mk = (title: string, start: string, end = start) => ({ id: title, title, start, end, addr: null, tel: null, link: "" });
+  it("오늘 시작·진행 중은 빼고, 7일째부터는 행사 탭으로(연말 경계)", () => {
+    const list = [mk("진행", "2026-12-20", "2027-01-02"), mk("오늘", "2026-12-28"), mk("내일", "2026-12-29"), mk("엿새 뒤", "2027-01-03"), mk("이레 뒤", "2027-01-04")];
+    expect(thisWeekEvents(list, "2026-12-28").map((e) => e.title)).toEqual(["내일", "엿새 뒤"]);
   });
 });

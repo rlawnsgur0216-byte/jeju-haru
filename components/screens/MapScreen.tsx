@@ -1,5 +1,5 @@
 "use client";
-// 클린하우스 지도. 카카오 지도 JavaScript SDK로 사용자가 열 때마다 실시간 검색한다.
+// 클린하우스 지도(오늘 화면 "오늘 배출"의 "클린하우스 위치"에서 들어오는 하위 화면, 탭바에는 없음). 카카오 지도 JavaScript SDK로 사용자가 열 때마다 실시간 검색한다.
 // 카카오 응답(좌표·주소·장소 ID)은 이 화면의 메모리(React state)에만 두고
 // 파일·localStorage·서버 어디에도 저장하거나 캐시하지 않는다.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
 import { Chip, IconTile, LoadingBlock, Notice, RefreshButton, SpinRing } from "../ui";
 import { PlacePicker } from "../PlacePicker";
+import { BackLink } from "../BackLink";
 import { useNow } from "../hooks";
 import { KAKAO_KEY, loadKakao } from "../kakao/loadKakao";
 import { dedupeSpotsByPlace, shortAddr } from "@/lib/spots";
@@ -214,8 +215,8 @@ export function MapScreen() {
 
       {/* 위쪽 검색 알약 */}
       <div className="absolute inset-x-0 top-0 z-10 px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <div className="flex items-center gap-3 rounded-full bg-bg-raised py-2 pr-2 pl-4 shadow-float">
-          <MapPin size={20} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
+        <div className="flex items-center gap-2 rounded-full bg-bg-raised py-2 pr-2 pl-1 shadow-float">
+          <BackLink fallback="/" label="오늘 화면으로 돌아가기" iconOnly />
           <div className="min-w-0 flex-1">
             <p className="truncate text-body font-medium">{geo === "granted" ? "내 위치" : `${place.name} 기준`}</p>
             <p className="text-caption text-ink-secondary">{radius > RADIUS ? `500m 안에 없어 ${radius / 1000}km까지 넓혀 찾았어요` : `클린하우스 반경 ${RADIUS}m`}</p>

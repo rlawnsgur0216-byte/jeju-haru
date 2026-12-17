@@ -1,27 +1,80 @@
 "use client";
-// 제주 행사: 한국관광공사 행사정보(제주 전체).
-// 오늘 화면(variant "now")은 지금 열리고 있는 행사, 주간 화면(variant "upcoming")은 내일 이후 새로 시작하는 행사만 보여 줘 두 화면이 겹치지 않게 한다.
-// 누르면 '대한민국 구석구석'에서 자세히 본다.
+// 제주 행사: 한국관광공사 행사정보(제주 전체, 앞으로 30일).
+// 오늘 화면(variant "now")은 지금 열리고 있는 행사, 주간 화면(variant "week")은 이번 주(내일~6일 뒤)에 새로 시작하는 행사만 보여 줘 겹치지 않게 한다.
+// 전체 목록은 행사 탭(/events). 누르면 '대한민국 구석구석'에서 자세히 본다.
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarHeart, ExternalLink, MapPin, PartyPopper } from "lucide-react";
-import { dayOfWeek, formatMonthDay, formatRange, WEEKDAYS, type Ymd } from "@/lib/date";
+import { addDays, dayOfWeek, formatMonthDay, formatRange, WEEKDAYS, type Ymd } from "@/lib/date";
 import { eventBadge, ongoingEvents, upcomingEvents } from "@/lib/events/parse";
+import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
 
-type Variant = "now" | "upcoming";
+type Variant = "now" | "week";
 
 const TEXT: Record<Variant, { title: string; empty: string; show: number }> = {
   now: { title: "지금 열리는 제주 행사", empty: "오늘 진행 중인 제주 행사가 없어요.", show: 3 },
-  upcoming: { title: "다가오는 제주 행사", empty: "앞으로 2주 안에 새로 시작하는 제주 행사가 없어요.", show: 4 },
+  week: { title: "다가오는 제주 행사", empty: "이번 주에 새로 시작하는 제주 행사가 없어요.", show: 4 },
 };
 
 function dateText(start: Ymd, end: Ymd) {
   return start === end ? `${formatMonthDay(start)}(${WEEKDAYS[dayOfWeek(start)]})` : formatRange(start, end);
 }
 
-export function EventsCard({ today, enabled = true, variant = "upcoming", className = "mt-5" }: { today: Ymd; enabled?: boolean; variant?: Variant; className?: string }) {
+/** 이번 주(내일~6일 뒤)에 시작하는 행사 */
+export function thisWeekEvents(list: JejuEvent[], today: Ymd) {
+  const last = addDays(today, 6);
+  return upcomingEvents(list, today).filter((e) => e.start <= last);
+}
+
+/** 행사 한 줄: 제목·날짜·주소와 날짜 배지, 누르면 대한민국 구석구석(새 창) */
+export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
+  const b = eventBadge(e, today);
+  return (
+    <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-start gap-3 py-2.5">
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-medium">{e.title}</span>
+        <span className="block font-num text-caption text-ink-secondary">{dateText(e.start, e.end)}</span>
+        {e.addr && (
+          <span className="mt-0.5 flex items-center gap-1 text-caption text-ink-secondary">
+            <MapPin size={14} strokeWidth={1.75} className="shrink-0" aria-hidden />
+            <span className="truncate">{e.addr}</span>
+          </span>
+        )}
+      </span>
+      <Chip tone={b.tone}>{b.label}</Chip>
+      <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
+      <span className="sr-only">대한민국 구석구석에서 자세히 보기(새 창)</span>
+    </a>
+  );
+}
+
+/** 데모·확인 필요·이전 자료 표시 */
+export function EventsStatusChips({ data, stale }: { data: EventsPayload | null; stale: boolean }) {
+  return (
+    <>
+      {data?.mode === "demo" && <DemoChip />}
+      {data?.mode === "live" && !data.verified && <Chip tone="warn">확인 필요</Chip>}
+      {stale && <Chip tone="warn">이전 자료</Chip>}
+    </>
+  );
+}
+
+/** 출처와 확인 시각 */
+export function EventsSource({ data }: { data: EventsPayload }) {
+  const at = new Date(data.fetchedAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
+  return (
+    <p className="mt-1 text-caption text-ink-secondary">
+      <a href={data.source.url} target="_blank" rel="noopener noreferrer" className="underline">
+        {data.source.name}
+      </a>{" "}
+      · 오늘 {at} 확인 · 일정은 바뀔 수 있으니 공식 안내를 확인하세요.
+    </p>
+  );
+}
+
+export function EventsCard({ today, enabled = true, variant, className = "mt-5" }: { today: Ymd; enabled?: boolean; variant: Variant; className?: string }) {
   const ev = useEvents(enabled);
   const [all, setAll] = useState(false);
   const t = TEXT[variant];
@@ -40,9 +93,7 @@ export function EventsCard({ today, enabled = true, variant = "upcoming", classN
         {t.title}
       </h2>
       <span className="flex items-center gap-1">
-        {ev.data?.mode === "demo" && <DemoChip />}
-        {ev.data?.mode === "live" && !ev.data.verified && <Chip tone="warn">확인 필요</Chip>}
-        {ev.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
+        <EventsStatusChips data={ev.data} stale={ev.status === "stale"} />
         <RefreshButton label="제주 행사" busy={ev.refreshing} onClick={ev.retry} className="-my-2" />
       </span>
     </div>
@@ -57,10 +108,10 @@ export function EventsCard({ today, enabled = true, variant = "upcoming", classN
     );
 
   const d = ev.data;
-  const events = variant === "now" ? ongoingEvents(d.events, today) : upcomingEvents(d.events, today);
-  const others = variant === "now" ? upcomingEvents(d.events, today) : ongoingEvents(d.events, today);
+  const events = variant === "now" ? ongoingEvents(d.events, today) : thisWeekEvents(d.events, today);
+  // 이 카드에 안 나온 나머지(오늘 화면이면 다가오는 행사, 주간이면 진행 중·다음 주 이후 행사)는 행사 탭에서
+  const rest = d.events.length - events.length;
   const list = all ? events : events.slice(0, t.show);
-  const at = new Date(d.fetchedAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
   return (
     <Card className={`${className} px-5 py-4`} aria-labelledby={titleId}>
       {title}
@@ -69,28 +120,11 @@ export function EventsCard({ today, enabled = true, variant = "upcoming", classN
         <p className="mt-2 text-body text-ink-secondary">{t.empty}</p>
       ) : (
         <ul className="mt-2 divide-y divide-line">
-          {list.map((e) => {
-            const b = eventBadge(e, today);
-            return (
-              <li key={e.id}>
-                <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-start gap-3 py-2.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-body font-medium">{e.title}</span>
-                    <span className="block font-num text-caption text-ink-secondary">{dateText(e.start, e.end)}</span>
-                    {e.addr && (
-                      <span className="mt-0.5 flex items-center gap-1 text-caption text-ink-secondary">
-                        <MapPin size={14} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                        <span className="truncate">{e.addr}</span>
-                      </span>
-                    )}
-                  </span>
-                  <Chip tone={b.tone}>{b.label}</Chip>
-                  <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
-                  <span className="sr-only">대한민국 구석구석에서 자세히 보기(새 창)</span>
-                </a>
-              </li>
-            );
-          })}
+          {list.map((e) => (
+            <li key={e.id}>
+              <EventRow e={e} today={today} />
+            </li>
+          ))}
         </ul>
       )}
       {events.length > t.show && (
@@ -98,19 +132,12 @@ export function EventsCard({ today, enabled = true, variant = "upcoming", classN
           {all ? "접기" : `${events.length - t.show}개 더 보기`}
         </button>
       )}
-      {others.length > 0 && (
-        <Link href={variant === "now" ? "/week" : "/"} className="flex min-h-11 items-center text-caption font-medium text-sea">
-          {variant === "now"
-            ? `곧 시작하는 행사 ${others.length}개 · 주간에서 보기`
-            : `지금 진행 중인 행사 ${others.length}개는 오늘 화면에서 보기`}
+      {rest > 0 && (
+        <Link href="/events" className="flex min-h-11 items-center text-caption font-medium text-sea">
+          {variant === "now" ? `다가오는 행사 ${rest}개 · 행사 탭에서 보기` : `다른 행사 ${rest}개 · 행사 탭에서 전체 보기`}
         </Link>
       )}
-      <p className="mt-1 text-caption text-ink-secondary">
-        <a href={d.source.url} target="_blank" rel="noopener noreferrer" className="underline">
-          {d.source.name}
-        </a>{" "}
-        · 오늘 {at} 확인 · 일정은 바뀔 수 있으니 공식 안내를 확인하세요.
-      </p>
+      <EventsSource data={d} />
     </Card>
   );
 }

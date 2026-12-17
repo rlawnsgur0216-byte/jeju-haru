@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Check, Sparkles, Store, Trash2, Wind, X } from "lucide-react";
+import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { formatLong, formatClock, formatMonthDay, kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel } from "@/lib/markets";
@@ -37,8 +37,8 @@ export function TodayScreen() {
       {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
       {now ? <MarketCard now={now} place={place} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
       {now ? <EventsCard variant="now" today={kst(now).ymd} enabled={ready} className="" /> : <LoadingBlock label="제주 행사 불러오는 중…" className="h-[132px] rounded-r20" />}
-      <SeaCard sea={sea} onRetry={sea.retry} />
       <OutingToday place={place} weather={weather} sea={sea} now={now} />
+      <SeaCard sea={sea} onRetry={sea.retry} />
     </main>
   );
 }
@@ -152,7 +152,12 @@ function WasteCard({ now }: { now: Date }) {
         <h2 id="waste-title" className="flex items-center gap-2 text-heading">
           <Trash2 size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 배출
         </h2>
-        {w.rule && !w.rule.verified && <VerifyChip verified={false} />}
+        <span className="flex items-center gap-1">
+          {w.rule && !w.rule.verified && <VerifyChip verified={false} />}
+          <Link href="/map" className="-my-2 -mr-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-caption font-medium text-sea">
+            <MapPin size={16} strokeWidth={1.75} aria-hidden /> 클린하우스 위치
+          </Link>
+        </span>
       </div>
       {!w.rule ? (
         <p className="mt-2 text-caption text-ink-secondary">이 날짜에 맞는 배출 규칙이 없어요. 확인 필요.</p>
@@ -160,7 +165,7 @@ function WasteCard({ now }: { now: Date }) {
         <>
           {d.status !== "open" && <p className="mt-1 text-caption text-ink-secondary">{status}</p>}
           <div className="mt-2.5 flex items-start gap-2">
-            <Check size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ok" aria-label="낼 수 있어요" />
+            <Check size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ok" aria-label="오늘 낼 수 있어요" />
             <ul className="flex flex-wrap gap-1.5">
               {w.homeAllowedChips.map((c) => (
                 <li key={c}>
@@ -169,17 +174,7 @@ function WasteCard({ now }: { now: Date }) {
               ))}
             </ul>
           </div>
-          <div className="mt-2 flex items-start gap-2">
-            <X size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-risk" aria-label="오늘은 안 돼요" />
-            <ul className="flex flex-wrap gap-1.5">
-              {w.notAllowedChips.map((c) => (
-                <li key={c}>
-                  <Chip tone="risk">{c}</Chip>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {w.unverifiedChips.some((c) => w.homeAllowedChips.includes(c) || w.notAllowedChips.includes(c)) ? (
+          {w.unverifiedChips.some((c) => w.homeAllowedChips.includes(c)) ? (
             <p className="mt-2 text-caption text-ink-secondary">{w.unverifiedChips.join("·")} 요일은 확인 필요(도청 요일표에 따로 없음)</p>
           ) : w.rule?.pet_note && w.homeAllowedChips.includes("페트병") ? (
             <p className="mt-2 text-caption text-ink-secondary">투명 페트병은 플라스틱과 같은 날, 전용 수거함에 따로 넣어요</p>

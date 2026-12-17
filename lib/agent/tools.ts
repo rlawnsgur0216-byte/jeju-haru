@@ -82,7 +82,7 @@ export const TOOL_DEFS = [
   },
   {
     name: "find_cleanhouse",
-    description: "동네 근처 클린하우스 찾기. 위치 정보는 카카오 지도 정책상 서버에서 검색·저장하지 않으므로, 지도 화면 안내와 오늘 배출 가능 품목을 돌려준다.",
+    description: "동네 근처 클린하우스 찾기. 위치 정보는 카카오 지도 정책상 서버에서 검색·저장하지 않으므로, 클린하우스 위치 화면 안내와 오늘 배출 가능 품목을 돌려준다.",
     input_schema: {
       type: "object" as const,
       properties: { place: { type: "string", description: "동네 이름" } },
@@ -266,11 +266,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
       const w = wasteForDate(disposalNow(ctx.now).date, place.city as Region);
       return {
         ok: true,
-        summary: `클린하우스 · ${place.name}는 지도 탭에서 실시간 검색`,
-        source: "카카오 지도(지도 탭에서 실시간)",
+        summary: `클린하우스 · ${place.name}는 클린하우스 위치 화면에서 실시간 검색`,
+        source: "카카오 지도(클린하우스 위치 화면에서 실시간)",
         content: JSON.stringify({
           place: place.name,
-          how: "지도 탭(/map)을 열면 카카오 지도에서 반경 500m 클린하우스와 재활용도움센터를 거리순으로 보여 준다. 위치는 저장하지 않는다.",
+          how: "오늘 화면의 \"오늘 배출\" 카드에서 \"클린하우스 위치\"(/map)를 누르면 카카오 지도에서 반경 500m 클린하우스와 재활용도움센터를 거리순으로 보여 준다. 위치는 저장하지 않는다.",
           today_allowed: w.allowed.map((i) => i.label),
           hours: w.rule?.hours.note,
           exceptions: w.rule?.exceptions,

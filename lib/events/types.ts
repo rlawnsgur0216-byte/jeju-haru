@@ -14,7 +14,7 @@ export interface JejuEvent {
 
 export interface EventsPayload {
   mode: "live" | "demo";
-  /** 오늘부터 days_ahead일 안에 열리거나 진행 중인 행사(시작일 순) */
+  /** 오늘부터 days_ahead(30)일 안에 열리거나 진행 중인 행사(시작일 순) */
   events: JejuEvent[];
   from: Ymd;
   to: Ymd;

@@ -10,6 +10,7 @@ const ROUTES = [
   ["week", "/week"],
   ["market", "/market"],
   ["market-detail", "/market/jeju-minsok"],
+  ["events", "/events"],
   ["map", "/map"],
   ["ask", "/ask"],
   ["offline", "/offline"],
@@ -28,6 +29,7 @@ async function fixClock(page: Page) {
   await page.route(/\/api\/(sea|events)\?/, (route) => {
     const u = new URL(route.request().url());
     if (!u.searchParams.has("simulate")) u.searchParams.set("simulate", "demo");
+    if (u.pathname.endsWith("/events")) u.searchParams.set("today", "2026-12-16");
     return route.continue({ url: u.toString() });
   });
 }
@@ -113,7 +115,7 @@ test.describe("390px 첫 화면", () => {
 
   test("모든 화면: 맨 아래 내용이 탭바에 가리지 않음", async ({ page }) => {
     await fixClock(page);
-    for (const path of ["/", "/week", "/market", "/market/jeju-minsok"]) {
+    for (const path of ["/", "/week", "/events", "/market", "/market/jeju-minsok"]) {
       await page.goto(path);
       await settle(page);
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -201,17 +203,22 @@ test.describe("바다·하늘 정보", () => {
     await page.screenshot({ path: `${SHOTS}/390-today-sea.png`, fullPage: true });
   });
 
-  test("주간: 날짜를 누르면 그날 날씨·배출·열리는 장이 보이고, 바람 단위(m/s) 안내가 있음", async ({ page }) => {
+  test("주간: 이번 주 정보만(날짜 상세 없음), 배출 요일표·오일장, 바람 단위(m/s) 안내", async ({ page }) => {
     await fixClock(page);
     await page.goto("/week");
     await settle(page);
-    const fri = page.getByRole("button", { name: /12월 18일 금요일/ });
-    await expect(fri).toBeVisible();
-    await fri.click();
-    await expect(fri).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("heading", { name: /12월 18일\(금\)/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "배출", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "열리는 장", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /12월 18일 금요일/ })).toHaveCount(0);
+    await expect(page.getByText(/12월 18일 금요일/)).toBeAttached(); // 날씨 칸은 읽기 전용
+    const waste = page.getByRole("region", { name: "이번 주 배출" });
+    await expect(waste.getByRole("table")).toBeVisible();
+    await expect(waste.getByRole("rowheader", { name: "종이" })).toBeVisible();
+    await expect(waste.getByText(/매일 낼 수 있어요: .*일반·음식물/)).toBeVisible();
+    // 12/16(수)는 플라스틱 되는 날, 12/17(목)은 종이 되는 날
+    const plastic = waste.getByRole("row", { name: /플라스틱/ });
+    await expect(plastic.getByRole("cell").nth(0).getByLabel("낼 수 있어요")).toBeVisible();
+    const market = page.getByRole("region", { name: "이번 주 오일장" });
+    await expect(market.getByRole("listitem")).toHaveCount(7);
+    await expect(market.getByRole("link", { name: /제주민속오일시장/ }).first()).toBeVisible();
     await expect(page.getByText(/초속 m\/s/)).toBeVisible();
     await expect(page.getByText(/^일출 /)).toHaveCount(0);
   });
@@ -226,9 +233,15 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText(/물높이 차 \d+cm/).first()).toBeVisible();
     // 제주 행사(키가 없는 시험 환경은 데모): 주간은 새로 시작하는 행사만(진행 중인 데모 행사 1은 오늘 화면에)
     await expect(page.getByRole("heading", { name: "다가오는 제주 행사" })).toBeVisible();
-    await expect(page.getByText(/데모 행사 2/)).toBeVisible();
-    await expect(page.getByText(/데모 행사 1 /)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /지금 진행 중인 행사 1개/ })).toBeVisible();
+    const ev = page.getByRole("region", { name: "다가오는 제주 행사" });
+    await expect(ev.getByText(/데모 행사 2/)).toBeVisible();
+    await expect(ev.getByText(/데모 행사 3/)).toBeVisible();
+    await expect(ev.getByText(/데모 행사 1 /)).toHaveCount(0); // 진행 중은 오늘 화면에
+    await expect(ev.getByText(/데모 행사 4/)).toHaveCount(0); // 다음 주 이후는 행사 탭에
+    await expect(ev.getByRole("link", { name: /행사 탭에서 전체 보기/ })).toHaveAttribute("href", "/events");
+    // 순서: 날씨 → 나들이 → 배출 → 오일장 → 행사 → 물때
+    const ys = await Promise.all(["이번 주 나들이", "이번 주 배출", "이번 주 오일장", "다가오는 제주 행사", "이번 주 물때"].map(async (n) => (await page.getByRole("heading", { name: n }).boundingBox())!.y));
+    expect([...ys].sort((x, y) => x - y)).toEqual(ys);
     await expect(page.getByRole("heading", { name: "다가오는 특보" })).toHaveCount(0);
     await page.goto("/week?simulate=warn");
     await settle(page);
@@ -236,7 +249,7 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("풍랑 예비특보")).toBeVisible();
   });
 
-  test("오늘: 지금 열리는 제주 행사 카드(진행 중 배지, 곧 시작하는 행사는 주간으로)", async ({ page }) => {
+  test("오늘: 지금 열리는 제주 행사 카드(진행 중 배지, 다가오는 행사는 행사 탭으로)", async ({ page }) => {
     await fixClock(page);
     await page.goto("/");
     await settle(page);
@@ -245,7 +258,42 @@ test.describe("바다·하늘 정보", () => {
     await expect(card.getByText(/데모 행사 1/)).toBeVisible();
     await expect(card.getByText("진행 중")).toBeVisible();
     await expect(card.getByText(/데모 행사 2/)).toHaveCount(0);
-    await expect(card.getByRole("link", { name: /곧 시작하는 행사 2개/ })).toHaveAttribute("href", "/week");
+    await expect(card.getByRole("link", { name: /다가오는 행사 4개/ })).toHaveAttribute("href", "/events");
+  });
+
+  test("오늘: 카드 순서(날씨→배출→장→행사→가기 좋은 곳→바다), 배출은 낼 수 있는 것만 + 클린하우스 위치", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/");
+    await settle(page);
+    const ys = await Promise.all(["오늘 배출", "오늘 열리는 장", "지금 열리는 제주 행사", "오늘 가기 좋은 곳", "오늘 바다"].map(async (n) => (await page.getByRole("heading", { name: n }).boundingBox())!.y));
+    expect([...ys].sort((x, y) => x - y)).toEqual(ys);
+    const waste = page.getByRole("region", { name: "오늘 배출" });
+    await expect(waste.getByText("플라스틱", { exact: true })).toBeVisible(); // 12/16(수) 되는 날
+    await expect(waste.getByText("종이")).toHaveCount(0); // 안 되는 품목은 아예 안 보임
+    await expect(waste.getByLabel("오늘은 안 돼요")).toHaveCount(0);
+    await waste.getByRole("link", { name: /클린하우스 위치/ }).click();
+    await expect(page).toHaveURL(/\/map$/);
+    await expect(page.getByRole("heading", { name: "가까운 클린하우스" })).toBeVisible();
+    // 개발 모드 표시(N 동그라미)가 왼쪽 위를 덮어 키보드로 누른다(배포 화면엔 없음)
+    await page.getByRole("link", { name: "오늘 화면으로 돌아가기" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("탭바: 지도 대신 행사 탭, 행사 화면은 지금·이번 주·그 뒤로 나눔", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/");
+    await settle(page);
+    const nav = page.getByRole("navigation", { name: "주요 화면" });
+    await expect(nav.getByRole("link", { name: "지도" })).toHaveCount(0);
+    await nav.getByRole("link", { name: "행사" }).click();
+    await expect(page).toHaveURL(/\/events$/);
+    await settle(page);
+    await expect(page.getByRole("heading", { name: "제주 행사", level: 1 })).toBeVisible();
+    await expect(page.getByRole("region", { name: /지금 열리는 행사/ }).getByText(/데모 행사 1/)).toBeVisible();
+    await expect(page.getByRole("region", { name: /이번 주에 시작/ }).getByText(/데모 행사 2/)).toBeVisible();
+    await expect(page.getByRole("region", { name: /그 뒤에 시작/ }).getByText(/데모 행사 4/)).toBeVisible();
+    await expect(page.getByText("데모", { exact: true }).first()).toBeVisible();
   });
 
   test("API가 느리면 돌아가는 아이콘과 '불러오는 중' 글자", async ({ page }) => {
