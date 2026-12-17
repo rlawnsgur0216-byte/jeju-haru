@@ -172,7 +172,7 @@ export function MapScreen() {
       const el = document.createElement("button");
       el.type = "button";
       el.dataset.pin = "";
-      el.setAttribute("aria-label", `${s.name}, ${s.distance}미터`);
+      el.setAttribute("aria-label", `${s.name}${s.addr ? ` (${s.addr})` : ""}, ${s.distance}미터`);
       // 보이는 핀은 32px이어도 누르는 영역은 44px 이상(바깥 여백으로 넓힘, 가운데 기준이라 위치는 그대로)
       el.style.cssText = `background:none;border:0;padding:${s.id === selected ? 0 : 6}px;cursor:pointer`;
       el.innerHTML = pinHtml(s.id === selected, s.kind);
