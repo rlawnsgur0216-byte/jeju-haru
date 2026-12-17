@@ -13,6 +13,9 @@ import type { AirData, Part, SeaPayload, SourceInfo, SunDay, TideData, WarningDa
 const MIN = 60 * 1000;
 const STALE_MAX = 24 * 60 * MIN;
 const cache = new Map<string, { at: number; data: unknown }>();
+/** 제공 기관이 안 될 때 매번 8초씩 기다리지 않게, 실패한 자료는 잠깐 다시 부르지 않는다(그동안은 마지막 자료나 오류를 바로 보여 줌). */
+export const FAIL_COOLDOWN = 2 * MIN;
+const failed = new Map<string, { until: number; notice: string }>();
 
 const src = (c: { source_name: string; source_url: string; license: string }): SourceInfo => ({ name: c.source_name, url: c.source_url, license: c.license });
 const compact = (ymd: Ymd) => ymd.replaceAll("-", "");
@@ -57,8 +60,16 @@ async function part<T>(o: PartOpts<T>): Promise<Part<T>> {
   const hit = cache.get(o.cacheKey);
   const t = o.now.getTime();
   if (hit && t - hit.at < o.ttl) return { ...base, status: "live", data: hit.data as T, fetchedAt: new Date(hit.at).toISOString() };
+  const down = failed.get(o.cacheKey);
+  if (down && t < down.until) {
+    if (hit && t - hit.at < STALE_MAX) {
+      return { ...base, status: "stale", data: hit.data as T, fetchedAt: new Date(hit.at).toISOString(), notice: "연결이 잠시 안 돼서 마지막으로 받은 자료예요." };
+    }
+    return { ...base, status: "error", data: null, fetchedAt: null, notice: down.notice };
+  }
   try {
     const data = await o.fetcher(o.key);
+    failed.delete(o.cacheKey);
     cache.set(o.cacheKey, { at: t, data });
     return { ...base, status: "live", data, fetchedAt: o.now.toISOString() };
   } catch (err) {
@@ -67,13 +78,16 @@ async function part<T>(o: PartOpts<T>): Promise<Part<T>> {
     }
     console.error(`[sea] ${o.cacheKey} 실패:`, err instanceof Error ? err.message : "unknown");
     if (hit && t - hit.at < STALE_MAX) {
+      failed.set(o.cacheKey, { until: t + FAIL_COOLDOWN, notice: "자료를 불러오지 못했어요." });
       return { ...base, status: "stale", data: hit.data as T, fetchedAt: new Date(hit.at).toISOString(), notice: "연결이 잠시 안 돼서 마지막으로 받은 자료예요." };
     }
     const code = err instanceof ApiError ? err.code : "";
     // 원인을 알 수 있게 오류 종류만 붙인다(키·주소는 넣지 않음).
     const kind = err instanceof ApiError ? err.message.replace(/serviceKey=[^&\s]*/g, "") : err instanceof Error ? `${err.name}${err.cause instanceof Error ? ` ${err.cause.name}` : ""}` : "unknown";
     const why = code === "05" ? "제공기관 서버에 연결되지 않아요(공공데이터포털 코드 05)" : code === "22" ? "오늘 조회 한도를 넘었어요(공공데이터포털 코드 22, 자정에 다시 풀려요)" : code ? `공공데이터포털 오류(코드 ${code})` : `연결 오류(${kind.slice(0, 60)})`;
-    return { ...base, status: "error", data: null, fetchedAt: null, notice: why ? `자료를 불러오지 못했어요: ${why}.` : "자료를 불러오지 못했어요." };
+    const notice = why ? `자료를 불러오지 못했어요: ${why}.` : "자료를 불러오지 못했어요.";
+    failed.set(o.cacheKey, { until: t + FAIL_COOLDOWN, notice });
+    return { ...base, status: "error", data: null, fetchedAt: null, notice };
   }
 }
 

@@ -158,6 +158,21 @@ describe("서비스: 키 없음·실패", () => {
     expect(b.warnings.status).toBe("stale");
     expect(b.warnings.data!.items[0].name).toBe("강풍주의보");
   });
+  it("실패한 자료는 2분 동안 다시 부르지 않고 바로 오류(매번 8초씩 기다리지 않게)", async () => {
+    vi.stubEnv("DATA_GO_KR_SERVICE_KEY", "test-key");
+    const down = vi.fn(async () => { throw new Error("timeout"); });
+    vi.stubGlobal("fetch", down);
+    const { getSea } = await import("@/lib/sea/service");
+    const a = await getSea(placeById("seongsan")!, { now: new Date("2026-12-16T05:00:00Z") });
+    expect(a.air.status).toBe("error");
+    const calls = down.mock.calls.length;
+    const b = await getSea(placeById("seongsan")!, { now: new Date("2026-12-16T05:01:00Z") });
+    expect(down.mock.calls.length).toBe(calls);
+    expect(b.air.status).toBe("error");
+    expect(b.air.notice).toContain("불러오지 못했어요");
+    await getSea(placeById("seongsan")!, { now: new Date("2026-12-16T05:03:00Z") });
+    expect(down.mock.calls.length).toBeGreaterThan(calls);
+  });
 });
 
 // 2026-12-16 활용신청 승인 뒤 받은 실제 응답 모양(값은 줄임)
