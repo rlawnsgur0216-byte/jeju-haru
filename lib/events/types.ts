@@ -8,8 +8,10 @@ export interface JejuEvent {
   /** "제주시 ○○로 1" 같은 주소(없으면 null) */
   addr: string | null;
   tel: string | null;
-  /** 한국관광공사 '대한민국 구석구석' 검색 주소 */
+  /** 자세히 보기 주소(관광공사 검색 또는 제공기관 주소) */
   link: string;
+  /** 공연·전시 같은 분류(문화정보 자료만, 관광공사 행사는 비움) */
+  kind?: string;
 }
 
 export interface EventsPayload {
@@ -24,4 +26,6 @@ export interface EventsPayload {
   verified: boolean;
   stale?: boolean;
   notice?: string;
+  /** 함께 받은 다른 출처(공연·전시). pending = 활용신청 승인 전 */
+  extra?: { name: string; url: string; status: "live" | "pending" | "error"; count: number; verified: boolean }[];
 }

@@ -7,6 +7,7 @@ import { AskBar, PENDING_QUESTION_KEY } from "@/components/AskBar";
 import { usePlace } from "@/components/PlaceProvider";
 import { useOnline } from "@/components/hooks";
 import { CircleButton, DemoChip, PageHeader, SpinRing } from "@/components/ui";
+import { BackLink } from "@/components/BackLink";
 import { formatClock, kst } from "@/lib/date";
 import type { AgentEvent, AgentMode, ChatTurn } from "@/lib/agent/types";
 import { LIMITS } from "@/lib/agent/types";
@@ -21,7 +22,7 @@ type Msg =
   | { id: number; role: "user"; text: string }
   | { id: number; role: "assistant"; text: string; tools: ToolLine[]; status: "streaming" | "done" | "error"; error?: string; at: string; retryOf?: number; spots?: { placeId: string; mode: "indoor" | "outdoor" } };
 
-const SUGGESTIONS = ["내일 아침 바람 괜찮아?", "오늘 페트병 버려도 돼?", "이번 주말 장날 알려줘"];
+const SUGGESTIONS = ["내일 아침 바람 괜찮아?", "이번 주 제주 행사 알려줘", "오늘 페트병 버려도 돼?", "고기국수 맛있게 먹는 법"];
 
 // 대화는 이 화면의 메모리에만 있다. 서버·브라우저 저장소에 남기지 않는다.
 export function AskScreen() {
@@ -160,13 +161,16 @@ export function AskScreen() {
 
   return (
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(68px+max(env(safe-area-inset-bottom),16px)+176px)]">
+      <div className="pt-2">
+        <BackLink fallback="/search" />
+      </div>
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-1.5">
             제주 ᄒᆞ루 Agent {mode === "demo" && <DemoChip />}
           </span>
         }
-        title="물어보기"
+        title="AI에게 물어보기"
         right={
           <CircleButton label="이번 대화의 질문 목록" onClick={() => setHistoryOpen((v) => !v)}>
             <History size={20} strokeWidth={1.75} aria-hidden />
@@ -258,10 +262,10 @@ function Intro({ placeName, demo }: { placeName: string; demo: boolean }) {
   return (
     <section className="rounded-r20 border border-line bg-bg-raised p-5">
       <p className="flex items-center gap-2 text-heading text-ink-primary">
-        <Sparkles size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 제주, 무엇이든 물어보세요
+        <Sparkles size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 무엇이든 물어보세요
       </p>
       <p className="mt-2 text-body text-ink-secondary">
-        날씨·바람, 배출 요일, 오일장, 근처 클린하우스를 직접 확인하고 답해요. 지금은 <strong className="font-semibold text-ink-primary">{placeName}</strong> 기준이에요.
+        날씨·바람, 배출 요일, 오일장, 제주 행사, 근처 클린하우스는 실제 자료를 확인하고 답해요(지금은 <strong className="font-semibold text-ink-primary">{placeName}</strong> 기준). 여행 팁·음식·상식 같은 다른 질문도 편하게 물어보세요.
       </p>
       {demo && <p className="mt-3 rounded-r12 bg-citrus-soft px-3 py-2 text-caption text-citrus-ink">AI 키가 연결되지 않아 데모 모드예요. 문장은 정해진 규칙으로 만들지만, 날씨·배출·장터·바다 자료는 아래 출처의 실제 자료로 답해요.</p>}
     </section>
@@ -304,6 +308,11 @@ function AgentMessage({ m, onRetry }: { m: Extract<Msg, { role: "assistant" }>; 
       {m.text && (
         <div className="rounded-r20 rounded-tl-r6 border border-line bg-bg-raised px-4 py-3">
           <p className="text-body whitespace-pre-wrap text-ink-primary">{m.text}</p>
+          {m.status === "done" && m.tools.length === 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
+              <span className="inline-flex items-center rounded-full bg-bg-sunken px-2.5 py-1 text-label text-ink-secondary">AI 일반 지식 · 최신 정보는 공식 안내로 확인</span>
+            </div>
+          )}
           {m.status !== "streaming" && sources.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5 border-t border-line pt-3">
               {sources.map((s) => (

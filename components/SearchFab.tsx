@@ -1,0 +1,94 @@
+"use client";
+// 떠 있는 돋보기 버튼: 누르면 검색 화면(/search: 장소·클린하우스·오일장·행사 찾기 + AI에게 묻기).
+// 끌어서 원하는 곳으로 옮길 수 있고, 놓은 자리는 이 기기에만 기억한다(위치 정보 아님, 화면 좌표).
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search } from "lucide-react";
+
+const KEY = "jh.searchFab";
+const SIZE = 56;
+const MARGIN = 12;
+const TABBAR = 84;
+const HIDE_ON = ["/search", "/ask", "/map", "/offline"];
+
+type Pos = { x: number; y: number };
+
+function clamp(p: Pos): Pos {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return {
+    x: Math.min(Math.max(MARGIN, p.x), w - SIZE - MARGIN),
+    y: Math.min(Math.max(MARGIN + 40, p.y), h - SIZE - TABBAR - MARGIN),
+  };
+}
+
+/** 기본 자리: 화면 오른쪽 아래, 탭바 바로 위(넓은 화면에서는 가운데 430px 앱 칸 안쪽) */
+function defaultPos(): Pos {
+  const w = window.innerWidth;
+  const right = w > 430 ? (w + 430) / 2 : w;
+  return clamp({ x: right - SIZE - 16, y: window.innerHeight - TABBAR - SIZE - 20 });
+}
+
+export function SearchFab() {
+  const path = usePathname();
+  const router = useRouter();
+  const [pos, setPos] = useState<Pos | null>(null);
+  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
+
+  useEffect(() => {
+    let p: Pos | null = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
+      if (saved && typeof saved.x === "number" && typeof saved.y === "number") p = clamp(saved);
+    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 브라우저 화면 크기를 알아야 자리를 정할 수 있다
+    setPos(p ?? defaultPos());
+    const onResize = () => setPos((q) => (q ? clamp(q) : q));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  if (!pos || HIDE_ON.some((h) => path.startsWith(h))) return null;
+
+  return (
+    <button
+      type="button"
+      aria-label="검색하거나 AI에게 물어보기"
+      title="검색 · AI에게 물어보기 (끌어서 옮길 수 있어요)"
+      className="fixed z-40 flex touch-none items-center justify-center rounded-full bg-deep text-on-deep shadow-card outline-offset-2 select-none active:scale-95"
+      style={{ left: pos.x, top: pos.y, width: SIZE, height: SIZE }}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        justDragged.current = false;
+        drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, sx: e.clientX, sy: e.clientY, moved: false };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return;
+        d.moved = true;
+        setPos(clamp({ x: e.clientX - d.dx, y: e.clientY - d.dy }));
+      }}
+      onPointerUp={() => {
+        const d = drag.current;
+        drag.current = null;
+        if (!d?.moved) return;
+        justDragged.current = true; // 바로 뒤따르는 click은 무시
+        try {
+          localStorage.setItem(KEY, JSON.stringify(pos));
+        } catch {}
+      }}
+      onPointerCancel={() => (drag.current = null)}
+      onClick={() => {
+        if (justDragged.current) {
+          justDragged.current = false;
+          return;
+        }
+        router.push("/search");
+      }}
+    >
+      <Search size={26} strokeWidth={2} aria-hidden />
+    </button>
+  );
+}

@@ -11,7 +11,8 @@ const ROUTES = [
   ["market", "/market"],
   ["market-detail", "/market/jeju-minsok"],
   ["events", "/events"],
-  ["reviews", "/events?tab=reviews"],
+  ["community", "/community"],
+  ["search", "/search"],
   ["me", "/me"],
   ["privacy", "/privacy"],
   ["map", "/map"],
@@ -48,6 +49,8 @@ const SAMPLE_POST = {
   tag_name: "제주민속오일시장",
   visited_on: "2026-12-12",
   hidden: false,
+  visibility: "public",
+  photos: [],
   created_at: "2026-12-16T00:00:00Z",
   updated_at: "2026-12-16T00:00:00Z",
   author: { nickname: "귤밭산책" },
@@ -168,7 +171,7 @@ test.describe("390px 첫 화면", () => {
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press("Tab");
       const label = await page.evaluate(() => document.activeElement?.textContent?.trim());
-      if (label === "장터") break;
+      if (label === "장·행사") break;
     }
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/market$/);
@@ -258,8 +261,8 @@ test.describe("바다·하늘 정보", () => {
     await expect(ev.getByText(/데모 행사 1 /)).toHaveCount(0); // 진행 중은 오늘 화면에
     await expect(ev.getByText(/데모 행사 4/)).toHaveCount(0); // 다음 주 이후는 행사 탭에
     await expect(ev.getByRole("link", { name: /행사 탭에서 전체 보기/ })).toHaveAttribute("href", "/events");
-    // 순서: 날씨 → 나들이 → 배출 → 오일장 → 행사 → 물때
-    const ys = await Promise.all(["이번 주 나들이", "이번 주 배출", "이번 주 오일장", "다가오는 제주 행사", "이번 주 물때"].map(async (n) => (await page.getByRole("heading", { name: n }).boundingBox())!.y));
+    // 순서(2026-12-18 사용자 결정): 날씨 → 배출 → 행사 → 오일장 → 나들이 → 물때
+    const ys = await Promise.all(["이번 주 배출", "다가오는 제주 행사", "이번 주 오일장", "이번 주 나들이", "이번 주 물때"].map(async (n) => (await page.getByRole("heading", { name: n }).boundingBox())!.y));
     expect([...ys].sort((x, y) => x - y)).toEqual(ys);
     await expect(page.getByRole("heading", { name: "다가오는 특보" })).toHaveCount(0);
     await page.goto("/week?simulate=warn");
@@ -299,14 +302,17 @@ test.describe("바다·하늘 정보", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("탭바: 지도 대신 행사 탭, 행사 화면은 지금·이번 주·그 뒤로 나눔", async ({ page }) => {
+  test("탭바: 오늘·주간·장·행사·커뮤니티·내 정보, 장·행사 안에서 오일장↔행사 전환", async ({ page }) => {
     await fixClock(page);
     await page.goto("/");
     await settle(page);
     const nav = page.getByRole("navigation", { name: "주요 화면" });
-    await expect(nav.getByRole("link", { name: "지도" })).toHaveCount(0);
-    await nav.getByRole("link", { name: "행사" }).click();
+    await expect(nav.getByRole("link")).toHaveText(["오늘", "주간", "장·행사", "커뮤니티", "내 정보"]);
+    await nav.getByRole("link", { name: "장·행사" }).click();
+    await expect(page).toHaveURL(/\/market$/);
+    await page.getByRole("link", { name: "행사·공연·전시" }).click();
     await expect(page).toHaveURL(/\/events$/);
+    await expect(nav.getByRole("link", { name: "장·행사" })).toHaveAttribute("aria-current", "page");
     await settle(page);
     await expect(page.getByRole("heading", { name: "제주 행사", level: 1 })).toBeVisible();
     await expect(page.getByRole("region", { name: /지금 열리는 행사/ }).getByText(/데모 행사 1/)).toBeVisible();
@@ -315,7 +321,7 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("데모", { exact: true }).first()).toBeVisible();
   });
 
-  test("행사 탭 '후기': 전환, 로그인 안내, 글 목록·종류 거르기, 개인정보 처리방침", async ({ page }) => {
+  test("커뮤니티: 공유 글·예시 글, 종류 거르기, 옛 후기 주소는 커뮤니티로", async ({ page }) => {
     await fixClock(page);
     const asked: string[] = [];
     await page.route(/supabase\.co\/rest\/v1\/posts/, (route) => {
@@ -323,38 +329,42 @@ test.describe("바다·하늘 정보", () => {
       const url = route.request().url();
       return route.fulfill({ json: url.includes("tag_type=eq.place") ? [] : [SAMPLE_POST] });
     });
-    await page.goto("/events");
+    await page.goto("/events?tab=reviews");
+    await expect(page).toHaveURL(/\/community$/);
     await settle(page);
-    await page.getByRole("tab", { name: "후기" }).click();
-    await expect(page).toHaveURL(/\/events\?tab=reviews$/);
-    await expect(page.getByRole("tab", { name: "후기" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("button", { name: "카카오로 로그인" })).toBeVisible();
-    // 로그인 전에는 글쓰기·신고 버튼이 없다
-    await expect(page.getByRole("button", { name: /추천 쓰기/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /신고/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "커뮤니티", level: 1 })).toBeVisible();
+    expect(asked.some((u) => u.includes("visibility=eq.public"))).toBe(true); // 공개 글만 요청
+    await expect(page.getByRole("button", { name: /신고/ })).toHaveCount(0); // 로그인 전에는 신고 없음
     const post = page.getByRole("article").first();
     await expect(post.getByText("귤이 싸요.")).toBeVisible();
     await expect(post.getByText(/귤밭산책/)).toBeVisible();
-    await expect(post.getByText(/12월 12일 다녀옴/)).toBeVisible();
-    await expect(post.getByRole("link", { name: /제주민속오일시장 장날 보기/ })).toHaveAttribute("href", "/market/jeju-minsok");
+    await expect(post.getByRole("link", { name: /제주민속오일시장/ })).toHaveAttribute("href", "/market/jeju-minsok");
+    await expect(page.getByText(/예시 글 · 실제 사용자 글이 아니에요/)).toBeVisible();
     await page.getByRole("button", { name: "장소" }).click();
-    await expect(page.getByText("장소 추천이 아직 없어요.")).toBeVisible();
+    await expect(page.getByText("장소 글이 아직 없어요")).toBeVisible();
     expect(asked.some((u) => u.includes("tag_type=eq.place"))).toBe(true);
-    await page.getByRole("tab", { name: "행사" }).click();
-    await expect(page).toHaveURL(/\/events$/);
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { name: "개인정보 처리방침", level: 1 })).toBeVisible();
-    await expect(page.getByText(/싱가포르/)).toBeVisible();
+    await expect(page.getByText(/위치정보\(GPS\)/)).toBeVisible();
   });
 
-  test("후기 서버가 안 되면 오류와 다시 시도", async ({ page }) => {
+  test("커뮤니티 서버가 안 되면 오류와 다시 시도", async ({ page }) => {
     await fixClock(page);
     await page.route(/supabase\.co\/rest\/v1\/posts/, (route) => route.abort());
-    await page.goto("/events?tab=reviews");
+    await page.goto("/community");
     await settle(page);
-    // 연결 오류는 라이브러리가 3번(약 7초) 다시 시도한 뒤 오류를 보여 준다
-    await expect(page.getByText("추천 글을 불러오지 못했어요")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("공유된 글을 불러오지 못했어요")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("button", { name: "다시 시도" })).toBeVisible();
+  });
+
+  test("돋보기 버튼: 검색 화면이 열리고 질문을 AI에게 넘길 수 있음", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/");
+    await settle(page);
+    await page.getByRole("button", { name: "검색하거나 AI에게 물어보기" }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await page.locator("input").first().fill("동문시장");
+    await expect(page.getByText(/동문시장.*물어보기/).first()).toBeVisible();
   });
 
   test("API가 느리면 돌아가는 아이콘과 '불러오는 중' 글자", async ({ page }) => {

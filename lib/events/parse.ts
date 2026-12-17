@@ -50,6 +50,20 @@ export function parseEvents(raw: any[], from: Ymd, to: Ymd, linkBase: string): J
   return out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
 }
 
+/** 두 출처 합치기: 제목이 같은(띄어쓰기·괄호 무시) 행사는 먼저 온 것(관광공사)만 남기고 시작일 순으로. */
+export function mergeEvents(primary: JejuEvent[], extra: JejuEvent[]): JejuEvent[] {
+  const key = (t: string) => t.replace(/\s|\(.*?\)|\[.*?\]/g, "").toLowerCase();
+  const seen = new Set(primary.map((e) => key(e.title)));
+  const out = [...primary];
+  for (const e of extra) {
+    const k = key(e.title);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(e);
+  }
+  return out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
+}
+
 /** 행사 날짜 배지: 진행 중 / 오늘까지 / 오늘 시작 / D-3 */
 export function eventBadge(e: Pick<JejuEvent, "start" | "end">, today: Ymd): { label: string; tone: "ok" | "sea" | "neutral" } {
   if (e.start <= today && today <= e.end) {

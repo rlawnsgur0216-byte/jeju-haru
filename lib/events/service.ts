@@ -1,8 +1,11 @@
-// 제주 행사: 서버에서만 한국관광공사 API를 부른다. 키가 없거나 활용신청 승인 전이면 "데모"로 보여 준다.
+// 제주 행사: 서버에서만 한국관광공사 API(축제·행사)와 한국문화정보원 API(공연·전시)를 함께 부른다.
+// 관광공사 자료가 기본이고, 문화정보는 승인 전·오류여도 관광공사 목록만으로 보여 준다(사용자에게 상태 표시).
+// 키가 없거나 관광공사 활용신청 승인 전이면 "데모"로 보여 준다.
 import conf from "@/data/events-source.json";
 import { addDays, kst, type Ymd } from "../date";
 import { ApiError } from "../sea/parse";
-import { eventItems, parseEvents } from "./parse";
+import { eventItems, mergeEvents, parseEvents } from "./parse";
+import { cultureSource, fetchCulture } from "./culture";
 import type { EventsPayload, JejuEvent } from "./types";
 
 const TTL = 60 * 60 * 1000; // 1시간
@@ -77,8 +80,19 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
   if (!key) return demo();
   if (last && last.day === from && now.getTime() - last.at < TTL) return last.data;
   try {
-    const events = await fetchLive(key, from, to);
-    const data: EventsPayload = { ...base, mode: "live", events, verified: conf.verified };
+    const [tour, culture] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to)]);
+    if (tour.status === "rejected") throw tour.reason;
+    const extraStatus = culture.status === "fulfilled" ? "live" : culture.reason instanceof ApiError && culture.reason.notApproved ? "pending" : "error";
+    if (culture.status === "rejected" && extraStatus === "error") console.warn("[events] 문화정보 실패:", culture.reason instanceof Error ? culture.reason.message : "");
+    const extraList = culture.status === "fulfilled" ? culture.value : [];
+    const events = mergeEvents(tour.value, extraList);
+    const data: EventsPayload = {
+      ...base,
+      mode: "live",
+      events,
+      verified: conf.verified,
+      extra: [{ name: cultureSource.name, url: cultureSource.url, status: extraStatus, count: extraList.length, verified: cultureSource.verified }],
+    };
     last = { at: now.getTime(), day: from, data };
     return data;
   } catch (err) {

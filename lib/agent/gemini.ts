@@ -6,6 +6,7 @@ import { formatClock, formatLong, kst } from "../date";
 import { runTool, TOOL_DEFS, type ToolContext } from "./tools";
 import { LIMITS, type AgentEvent, type ChatTurn } from "./types";
 import { checkGrounding } from "./grounding";
+import { needsLiveData } from "./intent";
 
 /** 기본 모델(사용자 결정 2026-12-17): 가벼운 Flash-Lite. 3.8 Flash가 붐벼 자주 503·무응답이었다. AI_MODEL로 바꿀 수 있다. */
 export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
@@ -64,7 +65,7 @@ export function geminiKey() {
   return process.env.AI_API_KEY || process.env.GEMINI_API_KEY || "";
 }
 
-/** forceTool: 첫 차례에는 도구를 꼭 부르게 한다(기억으로 바로 답하는 환각 방지). */
+/** forceTool: 실시간 자료 질문이면 첫 차례에 도구를 꼭 부르게 한다(기억으로 날씨·요일을 지어내는 환각 방지). */
 async function call(model: string, contents: Content[], signal?: AbortSignal, forceTool = false, retried = false): Promise<GeminiResponse> {
   const timeout = AbortSignal.timeout(CALL_TIMEOUT_MS);
   let res: Response;
@@ -125,11 +126,13 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
   let toolEvidence: string[] = [];
   let usedTool = false;
   let reviewed = false;
+  // 마지막 사용자 질문이 날씨·배출·장터·행사 같은 실시간 자료 질문이면 도구를 꼭 먼저 부르게 한다. 일반 질문은 바로 답해도 된다.
+  const live = needsLiveData(turns.at(-1)?.content ?? "");
 
   for (let round = 0; round < LIMITS.maxToolRounds; round++) {
     let data: GeminiResponse;
     try {
-      data = await call(model, contents, signal, !usedTool);
+      data = await call(model, contents, signal, live && !usedTool);
     } catch (err) {
       const busy = err instanceof GeminiError && (err.status === 503 || err.status === 504 || err.status === 500);
       if (!busy || model === fallback) throw err;
@@ -145,7 +148,7 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
       continue;
     }
     if (data.promptFeedback?.blockReason) {
-      emit({ type: "error", message: "이 질문에는 답할 수 없어요. 날씨·배출·장터·클린하우스에 대해 물어봐 주세요." });
+      emit({ type: "error", message: "이 질문에는 답할 수 없어요. 다른 말로 물어봐 주세요." });
       return;
     }
     const cand = data.candidates?.[0];
@@ -154,8 +157,9 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
     const calls = parts.filter((p) => p.functionCall);
 
     if (calls.length === 0 && text && cand?.finishReason !== "MAX_TOKENS") {
-      // 답에 근거(도구 결과·사용자 말)에 없는 숫자·장소가 있으면 한 번 고쳐 쓰게 하고, 그래도 남으면 경고를 붙인다.
-      const g = checkGrounding(text, [...baseEvidence, ...toolEvidence]);
+      // 도구 자료로 답했으면: 근거(도구 결과·사용자 말)에 없는 숫자·장소가 있는지 보고 한 번 고쳐 쓰게 하고, 그래도 남으면 경고를 붙인다.
+      // 도구 없이 일반 지식으로 답한 경우는 화면이 "일반 지식" 표시를 붙인다(검사 대상 자료가 없음).
+      const g = usedTool ? checkGrounding(text, [...baseEvidence, ...toolEvidence]) : { ok: true, missing: [] as string[] };
       if (!g.ok && !reviewed) {
         reviewed = true;
         console.warn("[agent] 근거 없는 값 " + g.missing.length + "개 → 다시 쓰게 함");
@@ -174,7 +178,7 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
     if (calls.length === 0) {
       if (cand?.finishReason === "MAX_TOKENS") emit({ type: "error", message: "답이 너무 길어져 멈췄어요. 질문을 조금 좁혀 주세요." });
       else if (cand?.finishReason && !["STOP", "FINISH_REASON_UNSPECIFIED"].includes(cand.finishReason) && !text)
-        emit({ type: "error", message: "이 질문에는 답할 수 없어요. 날씨·배출·장터·클린하우스에 대해 물어봐 주세요." });
+        emit({ type: "error", message: "이 질문에는 답할 수 없어요. 다른 말로 물어봐 주세요." });
       else if (!text) emit({ type: "error", message: "답을 만들지 못했어요. 다시 물어봐 주세요." });
       return;
     }

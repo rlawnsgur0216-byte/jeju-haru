@@ -1,0 +1,59 @@
+{
+  "note": "커뮤니티 예시 글. 실제 사용자 글이 아니며 화면에 '예시'로 표시한다(가짜 계정을 만들지 않음). 글은 앱 개발자가 쓴 예시 문장, 사진은 위키미디어 공용의 자유 이용 사진(저작자·라이선스 표시, 크기만 줄임).",
+  "last_verified": "2026-12-18",
+  "verified": true,
+  "source_url": "https://commons.wikimedia.org/",
+  "posts": [
+    {
+      "id": "sample-market",
+      "tag_type": "market",
+      "tag_ref": "jeju-minsok",
+      "tag_name": "제주민속오일시장",
+      "body": "장날에 맞춰 다녀왔어요. 입구부터 사람이 많고, 안쪽에 식당이 모여 있는 곳이 있어서 장 보고 밥까지 먹기 좋았어요. 장바구니 꼭 챙겨 가세요!",
+      "photos": [
+        { "src": "/samples/market-1.jpg", "alt": "제주민속오일시장 입구", "author": "Grapesurgeon", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Jeju_City_Traditional_Five-Day_Market_02.jpg" },
+        { "src": "/samples/market-2.jpg", "alt": "오일시장 안 식당 골목", "author": "Grapesurgeon", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Jeju_City_Traditional_Five-Day_Market_07.jpg" }
+      ]
+    },
+    {
+      "id": "sample-seongsan",
+      "tag_type": "place",
+      "tag_ref": null,
+      "tag_name": "성산일출봉",
+      "body": "아침 일찍 올라가니 사람이 적어서 좋았어요. 계단이 꽤 많아서 편한 신발을 추천해요. 올라가는 길에 이런 바위도 보여요.",
+      "photos": [
+        { "src": "/samples/seongsan.jpg", "alt": "성산일출봉 오르는 길의 바위와 마을 풍경", "author": "Bernard Gagnon", "license": "CC0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Seongsan_Ilchulbong_03.jpg" }
+      ]
+    },
+    {
+      "id": "sample-tangerine",
+      "tag_type": "free",
+      "tag_ref": null,
+      "tag_name": null,
+      "body": "산책하다 만난 귤밭. 한 달 살기 하면서 제일 제주다운 풍경이에요. 겨울이 귤 제철이라 동네 곳곳이 주황색이에요.",
+      "photos": [
+        { "src": "/samples/hallabong.jpg", "alt": "귤이 가득 달린 귤나무", "author": "Matt Kieffer", "license": "CC BY-SA 2.0", "license_url": "https://creativecommons.org/licenses/by-sa/2.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Jeju_hallabong.jpg" }
+      ]
+    },
+    {
+      "id": "sample-olle",
+      "tag_type": "place",
+      "tag_ref": null,
+      "tag_name": "제주올레 16코스",
+      "body": "바다 바로 옆으로 걷는 길이라 기분이 좋아요. 그늘이 적어서 물은 꼭 챙기세요. 바람 센 날은 앱에서 바람부터 확인하고 나가요.",
+      "photos": [
+        { "src": "/samples/olle16.jpg", "alt": "바다 옆 해안 산책길", "author": "Jeju Olle Foundation", "license": "CC BY-SA 4.0", "license_url": "https://creativecommons.org/licenses/by-sa/4.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Jeju_Olle_Route_16.jpg" }
+      ]
+    },
+    {
+      "id": "sample-hyeopjae",
+      "tag_type": "place",
+      "tag_ref": null,
+      "tag_name": "협재해수욕장",
+      "body": "겨울 바다도 물빛이 정말 예뻐요. 수영은 못 해도 해변 따라 걷기만 해도 좋아요.",
+      "photos": [
+        { "src": "/samples/hyeopjae.jpg", "alt": "하늘에서 본 협재 해변과 바다", "author": "Naturehead", "license": "CC BY-SA 3.0", "license_url": "https://creativecommons.org/licenses/by-sa/3.0/", "source_url": "https://commons.wikimedia.org/wiki/File:Hyeopjae_Beach.jpg" }
+      ]
+    }
+  ]
+}

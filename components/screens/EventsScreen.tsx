@@ -1,9 +1,9 @@
 "use client";
 // 행사 탭: 앞으로 30일 제주 행사(한국관광공사 행사정보). 지금 열리는 행사 → 다가오는 행사(이번 주 / 그 뒤) 순.
-// 위쪽 '행사 | 후기' 전환: 후기는 다녀온 사람들의 추천(components/community/Reviews.tsx). 주소 ?tab=reviews
-import { useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Reviews } from "../community/Reviews";
+// 위쪽 '오일장 | 행사' 전환으로 장터와 한 탭. 다녀온 사람들의 글은 커뮤니티 탭으로 옮김(2026-12-18).
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { MarketEventsSwitch } from "../MarketEventsSwitch";
 import { CalendarHeart, PartyPopper } from "lucide-react";
 import { addDays, formatRange, kst, type Ymd } from "@/lib/date";
 import { ongoingEvents, upcomingEvents } from "@/lib/events/parse";
@@ -43,55 +43,21 @@ function Section({ id, icon: I, title, empty, events, today }: { id: string; ico
   );
 }
 
-function ViewToggle({ view, onChange }: { view: "events" | "reviews"; onChange: (v: "events" | "reviews") => void }) {
-  const items = [
-    { id: "events", label: "행사" },
-    { id: "reviews", label: "후기" },
-  ] as const;
-  return (
-    <div role="tablist" aria-label="행사 또는 후기 보기" className="grid grid-cols-2 gap-1 rounded-full bg-bg-sunken p-1">
-      {items.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={view === t.id}
-          onClick={() => onChange(t.id)}
-          className={`min-h-11 rounded-full text-body ${view === t.id ? "bg-bg-raised font-medium text-ink-primary shadow-card" : "text-ink-secondary"}`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function EventsScreen() {
   const now = useNow();
   const ev = useEvents(!!now);
   const params = useSearchParams();
   const router = useRouter();
-  const path = usePathname();
-  const view = params.get("tab") === "reviews" ? "reviews" : "events";
-  const loginError = params.get("login_error");
-  const setView = (v: "events" | "reviews") => router.replace(v === "reviews" ? `${path}?tab=reviews` : path, { scroll: false });
-
-  if (now && view === "reviews") {
-    return (
-      <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
-        {/* 행사 자료가 데모일 때는 가짜 행사를 고를 수 없게 빈 목록(행사 태그 대신 장소로 쓰도록 안내) */}
-        <PageHeader eyebrow="다녀온 사람들의 추천" title="제주 행사" />
-        <ViewToggle view={view} onChange={setView} />
-        <Reviews events={ev.data?.mode === "live" ? ev.data.events : []} today={kst(now).ymd} loginError={loginError} />
-      </main>
-    );
-  }
+  // 예전 주소(/events?tab=reviews)로 들어오면 커뮤니티로 보낸다
+  useEffect(() => {
+    if (params.get("tab") === "reviews") router.replace("/community");
+  }, [params, router]);
 
   if (!now || ev.status === "loading") {
     return (
       <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
         <PageHeader eyebrow=" " title="제주 행사" />
-        <ViewToggle view={view} onChange={setView} />
+        <MarketEventsSwitch current="events" />
         <LoadingBlock label="제주 행사 불러오는 중…" className="mt-3 h-[200px] rounded-r20" />
       </main>
     );
@@ -114,7 +80,7 @@ export function EventsScreen() {
     return (
       <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
         {header}
-        <ViewToggle view={view} onChange={setView} />
+        <MarketEventsSwitch current="events" />
         <Card className="mt-3">
           <ErrorState title="행사 정보를 불러오지 못했어요" body={ev.error} onRetry={ev.retry} />
         </Card>
@@ -128,7 +94,7 @@ export function EventsScreen() {
   return (
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       {header}
-      <ViewToggle view={view} onChange={setView} />
+      <MarketEventsSwitch current="events" />
       {(d.notice || ev.status === "stale") && <p className="mt-3 text-caption text-warn">{d.notice ?? ev.error}</p>}
       <Section id="ev-now" icon={PartyPopper} title="지금 열리는 행사" empty="오늘 진행 중인 행사가 없어요." events={ongoingEvents(d.events, today)} today={today} />
       <Section id="ev-week" icon={CalendarHeart} title="이번 주에 시작" empty="이번 주에 새로 시작하는 행사가 없어요." events={upcoming.filter((e) => e.start <= weekEnd)} today={today} />

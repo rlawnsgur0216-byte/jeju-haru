@@ -35,7 +35,10 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
     <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-start gap-3 py-2.5">
       <span className="min-w-0 flex-1">
         <span className="block text-body font-medium">{e.title}</span>
-        <span className="block font-num text-caption text-ink-secondary">{dateText(e.start, e.end)}</span>
+        <span className="block font-num text-caption text-ink-secondary">
+          {e.kind && <span className="font-sans">{e.kind} · </span>}
+          {dateText(e.start, e.end)}
+        </span>
         {e.addr && (
           <span className="mt-0.5 flex items-center gap-1 text-caption text-ink-secondary">
             <MapPin size={14} strokeWidth={1.75} className="shrink-0" aria-hidden />
@@ -45,7 +48,7 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
       </span>
       <Chip tone={b.tone}>{b.label}</Chip>
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
-      <span className="sr-only">대한민국 구석구석에서 자세히 보기(새 창)</span>
+      <span className="sr-only">자세히 보기(새 창)</span>
     </a>
   );
 }
@@ -70,6 +73,15 @@ export function EventsSource({ data }: { data: EventsPayload }) {
         {data.source.name}
       </a>{" "}
       · 오늘 {at} 확인 · 일정은 바뀔 수 있으니 공식 안내를 확인하세요.
+      {data.extra?.map((x) => (
+        <span key={x.name} className="block">
+          공연·전시:{" "}
+          <a href={x.url} target="_blank" rel="noopener noreferrer" className="underline">
+            {x.name}
+          </a>{" "}
+          {x.status === "live" ? `${x.count}개 함께 보여요${x.verified ? "" : " (항목 확인 필요)"}` : x.status === "pending" ? "활용신청 승인 대기 중이라 아직 빠져 있어요" : "지금 불러오지 못해 빠져 있어요"}
+        </span>
+      ))}
     </p>
   );
 }

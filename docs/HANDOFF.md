@@ -1,6 +1,6 @@
 # HANDOFF — 다음 컴퓨터에서 이어 하기
 
-마지막 갱신: 2026-12-18 새벽 (집 컴퓨터, 커뮤니티 1단계 만듦). 다음: 실제 카카오 로그인 확인 → Vercel 환경변수 넣고 배포 확인.
+마지막 갱신: 2026-12-18 오후 (집 컴퓨터, 탭 개편·내 기록·커뮤니티·돋보기 검색·AI 일반 답변). 다음: data.go.kr '한눈에보는문화정보' 활용신청 → 승인되면 /api/events로 공연·전시 항목 이름 확인.
 
 ## 새 Claude에게 (먼저 읽기)
 - 다른 컴퓨터에서 시작할 때 붙여 넣을 프롬프트: docs/prompts/1-설치하고받기.txt(프로젝트 없는 컴퓨터), docs/prompts/2-작업시작.txt(받은 폴더에서). 설명은 docs/START_PROMPT.md
@@ -8,7 +8,16 @@
 - 사용자 선호: 일상적인 결정은 묻지 말고 추천안대로 진행. CLAUDE.md의 "반드시 멈추고 묻는다" 항목(새 패키지, 계정·결제, 유료 API 호출 등)만 묻는다.
 - Claude 자동 기억은 컴퓨터·계정마다 따로라 이전 대화는 없다. 결정은 DECISIONS.md, 진행은 이 파일이 전부다.
 
-## 지금 상태 (완성도 약 88%, 2026-12-17 피드백 반영)
+## 지금 상태 (완성도 약 90%, 2026-12-18 피드백 반영)
+- **2026-12-18 오후(집) 큰 개편**
+  - 탭바: 오늘·주간·장·행사(/market ↔ /events 전환)·커뮤니티(/community)·내 정보(/me). 물어보기 탭은 없앰.
+  - 떠 있는 돋보기 버튼(components/SearchFab.tsx, 끌어서 옮김) → 검색 화면(/search: 장터·행사·카카오 장소, 클린하우스 지도 링크) → 'AI에게 물어보기'(/ask).
+  - AI: 일반 질문도 답함, 실시간 질문만 도구 강제(lib/agent/intent.ts), 행사 도구 get_events 추가. 로컬에서 '이번주 행사'·'고기국수 먹는 법'·'돌하르방' 답 확인.
+  - 주간 순서: 날씨 → 배출(작게) → 행사 → 오일장 → 나들이 → 물때.
+  - 내 정보 = 로그인 관리 + '내 기록'(글+사진 4장, 공유/나만 보기, 3칸 격자). 커뮤니티 = 공개 글 + 예시 글(공개 라이선스 사진). 코드: components/community/(PostCard·Composer·photos·Reviews), lib/community/samples.ts, data/sample-posts.json, public/samples/.
+  - DB: supabase/migrations/002_posts_photos.sql을 Supabase SQL Editor에서 적용함. 로컬에서 사진 올리기→나만 보기→지우기(사진도 지워짐) 확인, 로그인 안 한 사람은 나만 보기 글·사진을 못 보는 것 확인.
+  - 행사: 한국문화정보원 공연·전시 출처 코드 추가(lib/events/culture.ts). **사용자가 data.go.kr에서 '한국문화정보원_한눈에보는문화정보조회서비스'(15138937) 활용신청 필요** — 지금은 '등록되지 않은 서비스키(30)'라 화면에 '승인 대기'. 승인되면 응답 항목 이름 확인 후 data/culture-source.json verified:true.
+  - 검사: 단위 211개, 화면(e2e) 57개 통과.
 - **2026-12-17 밤 늦게(집) 화면 개편**: 지도 탭 → **행사 탭**(/events, 앞으로 30일). 클린하우스 지도는 오늘 배출 카드의 "클린하우스 위치"로 들어가는 하위 화면(/map, 뒤로 버튼). 오늘 배출은 낼 수 있는 품목만. 오늘 순서 날씨→배출→장→행사→가기 좋은 곳→바다. 주간은 이번 주 정보만(날짜 상세 삭제) + 이번 주 배출 요일표·이번 주 오일장. 검사 단위 179·화면 42 통과.
 - **Gemini 키: 집 컴퓨터 .env에만 넣음(커밋 안 됨).** 물어보기 실제 답변 확인. 기본 모델 gemini-3.5-flash-lite(붐비면 3.1-flash-lite), 답이 도구 결과에 없는 숫자·장소를 말하지 못하게 검사(lib/agent/grounding.ts). 배포 사이트는 아직 데모 → 사용자가 Vercel 환경변수 AI_API_KEY에 직접 넣고 Redeploy 필요. 학교 컴퓨터 .env에도 직접 넣어야 함.
 - **커뮤니티(후기) 1단계 만듦(2026-12-18, 집).** 행사 탭 위 '행사 | 후기' 전환(/events?tab=reviews), 카카오 로그인(/auth/callback), 추천 쓰기·고치기·지우기·신고(3건 자동 숨김), 내 정보(/me: 닉네임·내 글·로그아웃·탈퇴), 개인정보 처리방침(/privacy). DB 표·보안 규칙은 supabase/migrations/001_community.sql을 Supabase SQL Editor에서 적용함(로그인 안 한 사람은 읽기만 되고 쓰기·탈퇴 함수는 막히는 것 확인). 코드: lib/community/, components/community/, components/screens/MeScreen.tsx. 검사 단위 195·화면 55 통과.

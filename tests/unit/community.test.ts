@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { friendlyError, placeSearchUrl, safeNext, timeAgo, validatePost, type PostInput } from "@/lib/community/posts";
 
-const ok: PostInput = { body: "아침 일찍 가니 한산했어요", tag_type: "market", tag_ref: "jeju-minsok", tag_name: "제주민속오일시장", visited_on: "2026-12-12" };
+const ok: PostInput = { body: "아침 일찍 가니 한산했어요", tag_type: "market", tag_ref: "jeju-minsok", tag_name: "제주민속오일시장", visited_on: "2026-12-12", visibility: "public", photos: [] };
 
-describe("추천 글 검사", () => {
+describe("기록 글 검사", () => {
   it("정상 글은 통과", () => {
     expect(validatePost(ok, "2026-12-18")).toBeNull();
     expect(validatePost({ ...ok, tag_type: "place", tag_ref: null, tag_name: "협재 해변" }, "2026-12-18")).toBeNull();
   });
-  it("길이: 2자 미만·300자 초과는 막음(앞뒤 공백 제외)", () => {
+  it("길이: 2자 미만·1000자 초과는 막음(앞뒤 공백 제외)", () => {
     expect(validatePost({ ...ok, body: "  좋 " })).toMatch(/2자 이상/);
-    expect(validatePost({ ...ok, body: "가".repeat(300) })).toBeNull();
-    expect(validatePost({ ...ok, body: "가".repeat(301) })).toMatch(/300자/);
+    expect(validatePost({ ...ok, body: "가".repeat(1000) })).toBeNull();
+    expect(validatePost({ ...ok, body: "가".repeat(1001) })).toMatch(/1000자/);
+  });
+  it("일상 글은 장소 없이 되고, 사진은 4장까지", () => {
+    expect(validatePost({ ...ok, tag_type: "free", tag_ref: null, tag_name: null })).toBeNull();
+    expect(validatePost({ ...ok, photos: ["a", "b", "c", "d"] })).toBeNull();
+    expect(validatePost({ ...ok, photos: ["a", "b", "c", "d", "e"] })).toMatch(/4장/);
+    expect(validatePost({ ...ok, visibility: "private" })).toBeNull();
   });
   it("행사·오일장은 목록에서 골라야 하고, 장소는 이름이 있어야 함", () => {
     expect(validatePost({ ...ok, tag_ref: null })).toMatch(/골라/);
@@ -43,12 +49,12 @@ describe("오류 문구", () => {
 
 describe("로그인 뒤 돌아갈 주소", () => {
   it("우리 사이트 안 경로만", () => {
-    expect(safeNext("/events?tab=reviews")).toBe("/events?tab=reviews");
+    expect(safeNext("/community")).toBe("/community");
     expect(safeNext("/me")).toBe("/me");
-    expect(safeNext("https://evil.example")).toBe("/events?tab=reviews");
-    expect(safeNext("//evil.example")).toBe("/events?tab=reviews");
-    expect(safeNext("/\\evil.example")).toBe("/events?tab=reviews");
-    expect(safeNext(null)).toBe("/events?tab=reviews");
+    expect(safeNext("https://evil.example")).toBe("/me");
+    expect(safeNext("//evil.example")).toBe("/me");
+    expect(safeNext("/\\evil.example")).toBe("/me");
+    expect(safeNext(null)).toBe("/me");
   });
 });
 

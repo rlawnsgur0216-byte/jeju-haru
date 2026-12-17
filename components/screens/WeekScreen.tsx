@@ -95,6 +95,10 @@ export function WeekScreen() {
       {weather.data && <p className="mt-2 text-caption text-ink-secondary">바람 숫자는 그날 가장 센 바람(초속 m/s)이에요. {weather.data.windNote}</p>}
 
       {offset === 0 && <PrelimCard sea={sea.data} />}
+      {/* 순서(2026-12-18 사용자 결정): 날씨 → 배출(작게) → 행사 → 장 → 나들이 → 물때 */}
+      <WeekWasteCard days={days} today={today} />
+      {offset === 0 && <EventsCard variant="week" today={today} enabled={ready} className="mt-3" />}
+      <WeekMarketCard days={days} today={today} place={place} />
       <OutingCard
         loading={weather.status === "loading"}
         failed={weather.status === "error"}
@@ -102,9 +106,6 @@ export function WeekScreen() {
         days={days.map((d) => weatherByDate.get(d)).filter((d): d is DayView => !!d)}
         today={today}
       />
-      <WeekWasteCard days={days} today={today} />
-      <WeekMarketCard days={days} today={today} place={place} />
-      {offset === 0 && <EventsCard variant="week" today={today} enabled={ready} className="mt-3" />}
       {offset === 0 && <TideTrendCard sea={sea.data} loading={sea.status === "loading"} />}
     </main>
   );
@@ -151,12 +152,12 @@ function WeekWasteCard({ days, today }: { days: string[]; today: string }) {
   const noRule = byDay.some(({ w }) => !w.rule);
   const unverified = byDay.some(({ w }) => w.rule && !w.rule.verified);
   return (
-    <Card className="mt-3 px-4 py-4" aria-labelledby="week-waste-title">
+    <Card className="mt-3 px-4 py-3" aria-labelledby="week-waste-title">
       <SectionTitle id="week-waste-title" icon={Trash2} right={unverified ? <VerifyChip verified={false} /> : undefined}>
         이번 주 배출
       </SectionTitle>
       {rows.length > 0 && (
-        <table className="mt-3 w-full table-fixed border-collapse text-center">
+        <table className="mt-2 w-full table-fixed border-collapse text-center">
           <caption className="sr-only">품목별로 이번 주에 낼 수 있는 요일(제주시 기준)</caption>
           <thead>
             <tr>
@@ -177,17 +178,17 @@ function WeekWasteCard({ days, today }: { days: string[]; today: string }) {
           <tbody>
             {rows.map((c) => (
               <tr key={c} className="border-t border-line">
-                <th scope="row" className="py-2 text-left text-caption font-medium text-ink-primary">
+                <th scope="row" className="py-1 text-left text-label font-medium text-ink-primary">
                   {c}
                 </th>
                 {byDay.map(({ date, w }) => {
                   const ok = w.allowedChips.includes(c);
                   return (
-                    <td key={date} className={`py-2 ${date === today ? "bg-sea-soft" : ""}`}>
+                    <td key={date} className={`py-1 ${date === today ? "bg-sea-soft" : ""}`}>
                       {!w.rule ? (
                         <span className="text-caption text-ink-tertiary">?<span className="sr-only">확인 필요</span></span>
                       ) : ok ? (
-                        <Check size={18} strokeWidth={2} className="mx-auto text-ok" aria-label="낼 수 있어요" />
+                        <Check size={15} strokeWidth={2.25} className="mx-auto text-ok" aria-label="낼 수 있어요" />
                       ) : (
                         <span className="text-caption text-ink-tertiary" aria-label="안 돼요">·</span>
                       )}
@@ -199,7 +200,7 @@ function WeekWasteCard({ days, today }: { days: string[]; today: string }) {
           </tbody>
         </table>
       )}
-      {everyDay.length > 0 && <p className="mt-2 text-caption text-ink-secondary">매일 낼 수 있어요: {everyDay.join(" · ")}</p>}
+      {everyDay.length > 0 && <p className="mt-1.5 text-caption text-ink-secondary">매일 낼 수 있어요: {everyDay.join(" · ")}</p>}
       <p className="mt-1 text-caption text-ink-secondary">
         제주시 요일별 배출제 기준 · 클린하우스는 오후 3시~다음 날 오전 4시{noRule ? " · 규칙이 없는 날은 확인 필요" : ""}
       </p>

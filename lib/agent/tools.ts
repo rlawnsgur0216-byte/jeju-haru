@@ -10,6 +10,8 @@ import { describeWind } from "../wind";
 import { dayViews } from "../weather/dayView";
 import { getSea } from "../sea/service";
 import type { Part } from "../sea/types";
+import { getEvents } from "../events/service";
+import { formatRange } from "../date";
 
 export interface ToolOutcome {
   /** "확인한 정보" 박스에 보일 한 줄 */
@@ -37,11 +39,25 @@ export const ToolInputs = {
   find_cleanhouse: z.object({ place: z.string().max(20).optional() }),
   get_sea_sky: z.object({ place: z.string().max(20).optional() }),
   show_nearby_places: z.object({ mode: z.enum(["indoor", "outdoor"]), place: z.string().max(20).optional() }),
+  get_events: z.object({ start_date: ymd.optional(), end_date: ymd.optional(), keyword: z.string().max(20).optional() }),
 } as const;
 
 export type ToolName = keyof typeof ToolInputs;
 
 export const TOOL_DEFS = [
+  {
+    name: "get_events",
+    description: "제주 축제·행사·공연·전시 목록(오늘부터 30일 안에 열리거나 진행 중인 것)을 날짜 범위로 돌려준다. 제목·기간·주소·출처 포함. keyword로 제목·주소를 거를 수 있다.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        start_date: { type: "string", description: "YYYY-MM-DD, 비우면 오늘" },
+        end_date: { type: "string", description: "YYYY-MM-DD, 비우면 start_date+6일(최대 30일 뒤까지)" },
+        keyword: { type: "string", description: "제목·주소에 들어간 말(예: 불꽃, 서귀포). 비우면 전체" },
+      },
+      additionalProperties: false,
+    },
+  },
   {
     name: "get_weather",
     description:
@@ -276,6 +292,38 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           exceptions: w.rule?.exceptions,
         }),
       };
+    }
+
+    case "get_events": {
+      const input = parsed.data as z.infer<typeof ToolInputs.get_events>;
+      const start = input.start_date ?? today;
+      let end = input.end_date ?? addDays(start, 6);
+      if (diffDays(end, start) < 0) end = start;
+      try {
+        const ev = await getEvents(ctx.now);
+        const kw = input.keyword?.replace(/\s/g, "");
+        const list = ev.events.filter((e) => e.start <= end && e.end >= start && (!kw || `${e.title}${e.addr ?? ""}`.replace(/\s/g, "").includes(kw)));
+        const demo = ev.mode === "demo";
+        return {
+          ok: true,
+          summary: `${demo ? "데모 행사" : "제주 행사"} · ${formatMonthDay(start)}~${formatMonthDay(end)} ${list.length}개${kw ? ` ('${input.keyword}')` : ""}`,
+          source: demo ? "데모 행사(실제 아님)" : ev.source.name,
+          content: JSON.stringify({
+            mode: ev.mode,
+            note: demo ? "데모 자료라 실제 행사가 아님. 답에 반드시 데모라고 밝힐 것." : undefined,
+            covered_range: `${ev.from}~${ev.to}`,
+            range: `${start}~${end}`,
+            verified: ev.verified,
+            stale_notice: ev.notice,
+            count: list.length,
+            events: list.slice(0, 15).map((e) => ({ title: e.title, period: formatRange(e.start, e.end), start: e.start, end: e.end, addr: e.addr, link: e.link })),
+            more: list.length > 15 ? list.length - 15 : 0,
+            if_empty: "목록이 비면 '등록된 행사가 없다'고만 말하고, 비짓제주(visitjeju.net) 축제·행사 메뉴를 확인하라고 안내. 행사를 지어내지 말 것.",
+          }),
+        };
+      } catch {
+        return { ok: false, summary: "제주 행사 자료를 받지 못함", source: "한국관광공사 행사정보", content: JSON.stringify({ error: "EVENTS_UNAVAILABLE" }) };
+      }
     }
 
     case "get_sea_sky": {

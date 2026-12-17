@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, CalendarRange, Store, PartyPopper, Sparkles } from "lucide-react";
+import { House, CalendarRange, Store, MessagesSquare, UserRound } from "lucide-react";
 
+// 2026-12-18 사용자 결정: 물어보기 탭은 빼고(떠 있는 돋보기 버튼으로), 장터와 행사를 한 칸(장·행사)으로 합치고, 커뮤니티·내 정보를 넣는다.
 const TABS = [
-  { href: "/", label: "오늘", icon: House },
-  { href: "/week", label: "주간", icon: CalendarRange },
-  { href: "/market", label: "장터", icon: Store },
-  { href: "/events", label: "행사", icon: PartyPopper },
-  { href: "/ask", label: "물어보기", icon: Sparkles },
+  { href: "/", label: "오늘", icon: House, also: [] as string[] },
+  { href: "/week", label: "주간", icon: CalendarRange, also: [] as string[] },
+  { href: "/market", label: "장·행사", icon: Store, also: ["/events"] },
+  { href: "/community", label: "커뮤니티", icon: MessagesSquare, also: [] as string[] },
+  { href: "/me", label: "내 정보", icon: UserRound, also: ["/privacy"] },
 ] as const;
 
 export const TABBAR_HEIGHT = 84;
@@ -22,8 +23,8 @@ export function TabBar() {
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}
     >
       <ul className="grid h-[68px] grid-cols-5 pt-2">
-        {TABS.map(({ href, label, icon: I }) => {
-          const active = href === "/" ? path === "/" : path.startsWith(href);
+        {TABS.map(({ href, label, icon: I, also }) => {
+          const active = href === "/" ? path === "/" : [href, ...also].some((p) => path.startsWith(p));
           return (
             <li key={href} className="flex justify-center">
               <Link href={href} aria-current={active ? "page" : undefined} className="flex min-h-11 min-w-14 flex-col items-center gap-1">

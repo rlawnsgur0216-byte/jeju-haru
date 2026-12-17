@@ -5,6 +5,7 @@ import { Store } from "lucide-react";
 import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS } from "@/lib/date";
 import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { usePlace } from "../PlaceProvider";
+import { MarketEventsSwitch } from "../MarketEventsSwitch";
 import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
 import { useNow } from "../hooks";
 
@@ -21,6 +22,7 @@ export function MarketScreen() {
     return (
       <main id="main" className="px-5 pb-28">
         <PageHeader eyebrow=" " title="장터" />
+        <MarketEventsSwitch current="market" />
         <LoadingBlock label="장터 달력 불러오는 중…" className="h-[420px] rounded-r20" />
       </main>
     );
@@ -41,6 +43,9 @@ export function MarketScreen() {
     <main id="main" className="pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <div className="px-5">
         <PageHeader eyebrow={`${base.year}년`} title={`${base.month}월 장터`} right={<PrevNext prevLabel="이전 달" nextLabel="다음 달" onPrev={() => move(-1)} onNext={() => move(1)} />} />
+      </div>
+      <div className="px-5 pb-3">
+        <MarketEventsSwitch current="market" />
       </div>
 
       <div className="no-scrollbar flex gap-2 overflow-x-auto px-5 pb-3" role="radiogroup" aria-label="시장 고르기">
