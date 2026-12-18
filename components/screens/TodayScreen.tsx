@@ -41,7 +41,10 @@ export function TodayScreen() {
             <NotificationBell alerts={alerts} />
           </span>
         </div>
-        <p className="text-caption font-medium text-ink-secondary">{TAGLINE}</p>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="min-w-0 text-caption font-medium text-ink-secondary">{TAGLINE}</p>
+          <p className="shrink-0 font-num text-caption text-ink-secondary">{now ? `${formatMonthDay(kst(now).ymd)}(${WEEKDAYS[dayOfWeek(kst(now).ymd)]})` : ""}</p>
+        </div>
       </header>
 
       <WarningBanner sea={sea} />
@@ -96,7 +99,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-label text-on-deep-muted">
-            {formatMonthDay(updated.ymd)}({WEEKDAYS[dayOfWeek(updated.ymd)]}) · {formatClock(updated.hour, updated.minute)}
+            지금 · {formatClock(updated.hour, updated.minute)}
             {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
           </p>
           <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
