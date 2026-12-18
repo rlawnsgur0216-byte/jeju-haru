@@ -19,7 +19,7 @@ export function InterestList() {
         <Heart size={18} strokeWidth={1.75} className="text-risk" aria-hidden />
         관심 목록
       </h2>
-      <p className="text-caption text-ink-secondary">행사·오일장의 하트를 누르면 여기에 모여요. 날짜가 {REMIND_DAYS}일 안으로 다가오거나 당일이면 알림(벨)에 떠요. 이 기기에만 저장돼요.</p>
+      <p className="text-caption text-ink-secondary">행사·오일장의 하트를 누르면 여기에 모여요. 날짜가 {REMIND_DAYS}일 안으로 다가오거나 당일이면 알림(벨)의 &lsquo;관심 등록&rsquo; 묶음에 뜨고 벨 숫자에 세요. 관심 등록하지 않은 이번 주 행사·장날·배출은 알림 화면에 참고로만 따로 보여요. 이 기기에만 저장돼요.</p>
       {live.length === 0 ? (
         <EmptyState title="관심 등록한 곳이 없어요" body="장·행사 탭에서 하트를 눌러 보세요." />
       ) : (

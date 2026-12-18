@@ -1,5 +1,7 @@
 "use client";
-// 알림 화면(오늘 화면 벨 → /alerts): 새 알림(특보·예비특보·행사·장날·배출) · 공지사항 · 이번 주 행사.
+// 알림 화면(오늘 화면 벨 → /alerts): 새 알림 · 공지사항 · 이번 주 행사.
+// 새 알림은 묶음으로 나눈다: 기상 특보 → 관심 등록(하트) → 오늘 생활 정보(참고: 배출·장날) → 이번 주 행사(참고).
+// 벨 숫자(배지)는 특보·예비특보·관심 등록만 센다(lib/alerts isImportant, 바꾸지 않음).
 // 푸시 알림은 보내지 않는다. 읽음 표시는 기기에만 남긴다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -123,6 +125,13 @@ function AlertRow({ a, isNew }: { a: AppAlert; isNew: boolean }) {
   );
 }
 
+const GROUPS: { id: string; title: string; note?: string; kinds: AppAlert["kind"][]; counts: boolean; empty?: string }[] = [
+  { id: "warn", title: "기상 특보", kinds: ["특보", "예비특보"], counts: true },
+  { id: "fav", title: "관심 등록", note: "하트 누른 행사·시장", kinds: ["관심"], counts: true, empty: "하트를 누른 행사·시장 중 3일 안에 다가오는 것이 없어요." },
+  { id: "daily", title: "오늘 생활 정보(참고)", note: "벨 숫자에 세지 않아요", kinds: ["배출", "장날"], counts: false },
+  { id: "events", title: "이번 주 행사(참고)", note: "관심 등록하지 않은 행사", kinds: ["행사"], counts: false },
+];
+
 function NewAlerts({ alerts, isNew, seaStatus, seaError, onRetry, loadingEvents }: { alerts: AppAlert[]; isNew: (id: string) => boolean; seaStatus: string; seaError: string | null; onRetry: () => void; loadingEvents: boolean }) {
   return (
     <>
@@ -139,15 +148,31 @@ function NewAlerts({ alerts, isNew, seaStatus, seaError, onRetry, loadingEvents 
           <EmptyState title="새 알림이 없어요" body="특보가 나거나 장날·행사가 있으면 여기에 모아 보여 드려요." />
         </Card>
       ) : (
-        <Card className="px-4 py-1">
-          <ul className="divide-y divide-line">
-            {alerts.map((a) => (
-              <li key={a.id}>
-                <AlertRow a={a} isNew={isNew(a.id)} />
-              </li>
-            ))}
-          </ul>
-        </Card>
+        GROUPS.map((g) => {
+          const list = alerts.filter((a) => g.kinds.includes(a.kind));
+          if (!list.length && !g.empty) return null;
+          return (
+            <section key={g.id} aria-labelledby={`grp-${g.id}`}>
+              <h2 id={`grp-${g.id}`} className="px-1 pb-1.5 text-label font-semibold text-ink-secondary">
+                {g.title}
+                {g.note && <span className="font-normal"> · {g.note}</span>}
+              </h2>
+              <Card className="px-4 py-1">
+                {list.length ? (
+                  <ul className="divide-y divide-line">
+                    {list.map((a) => (
+                      <li key={a.id}>
+                        <AlertRow a={a} isNew={g.counts && isNew(a.id)} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-3 text-caption text-ink-secondary">{g.empty}</p>
+                )}
+              </Card>
+            </section>
+          );
+        })
       )}
       <p className="px-1 text-caption text-ink-secondary">특보는 기상청 특보현황, 행사는 한국관광공사·한국문화정보원, 장날·배출은 제주도청 기준이에요.</p>
     </>

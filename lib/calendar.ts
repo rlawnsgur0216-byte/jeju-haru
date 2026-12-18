@@ -6,11 +6,12 @@ import { addDays, type Ymd } from "./date";
 import { placeById } from "./locations";
 import { marketById, opensOn, type Market } from "./markets";
 import type { JejuEvent } from "./events/types";
+import { SITE_HOST } from "./site";
 
 export const CAL_DAYS = 60;
 export const CAL_MAX_MARKETS = 10;
 export const CAL_MAX_EVENTS = 30;
-const HOST = "jeju-haru.vercel.app";
+const HOST = SITE_HOST;
 /** 예전 주소 호환: inc에 쓸 수 있던 값. waste는 조용히 무시한다 */
 const OLD_INCLUDES = ["waste", "market", "event"];
 

@@ -3,21 +3,36 @@ import { checkStay, myMonth, parseStay } from "@/lib/stay";
 import { placeById } from "@/lib/locations";
 
 const noh = placeById("nohyeong")!;
+const T = "2026-12-18";
 
 describe("내 제주 설정 입력 검사", () => {
   it("비어 있으면 설정 안 함(오류 없음)", () => {
-    expect(checkStay({ home: "", arrive: "", depart: "" })).toEqual({ stay: {}, errors: {} });
+    expect(checkStay({ home: "", arrive: "", depart: "" }, T)).toEqual({ stay: {}, errors: {} });
   });
   it("없는 날짜·순서 오류·너무 긴 기간·모르는 동네는 거절", () => {
-    expect(checkStay({ home: "", arrive: "2026-02-30", depart: "" }).errors.arrive).toBeTruthy();
-    expect(checkStay({ home: "", arrive: "", depart: "2026-13-01" }).errors.depart).toBeTruthy();
-    expect(checkStay({ home: "", arrive: "2026-12-20", depart: "2026-12-10" }).errors.depart).toMatch(/빨라요/);
-    expect(checkStay({ home: "", arrive: "2026-01-01", depart: "2027-06-01" }).errors.depart).toMatch(/366일/);
-    expect(checkStay({ home: "seoul", arrive: "", depart: "" }).errors.home).toBeTruthy();
-    expect(checkStay({ home: "", arrive: "abc", depart: "" }).errors.arrive).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "2026-02-30", depart: "" }, T).errors.arrive).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "", depart: "2026-13-01" }, T).errors.depart).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "2026-12-20", depart: "2026-12-10" }, T).errors.depart).toMatch(/빨라요/);
+    expect(checkStay({ home: "", arrive: "2026-01-01", depart: "2027-06-01" }, T).errors.depart).toMatch(/1년 안/);
+    expect(checkStay({ home: "seoul", arrive: "", depart: "" }, T).errors.home).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "abc", depart: "" }, T).errors.arrive).toBeTruthy();
+  });
+  it("극단적인 연도·범위 밖 날짜는 이유와 함께 거절", () => {
+    expect(checkStay({ home: "", arrive: "0001-01-01", depart: "" }, T).errors.arrive).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "", depart: "9999-12-31" }, T).errors.depart).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "2025-12-17", depart: "" }, T).errors.arrive).toMatch(/1년 전부터 1년 뒤/);
+    expect(checkStay({ home: "", arrive: "2027-12-19", depart: "" }, T).errors.arrive).toMatch(/2025-12-18 ~ 2027-12-18/);
+    expect(checkStay({ home: "", arrive: "2025-12-18", depart: "" }, T).stay.arrive).toBe("2025-12-18");
+    expect(checkStay({ home: "", arrive: "2026-12-01", depart: "2027-12-02" }, T).errors.depart).toMatch(/2027-12-01까지/);
+    expect(checkStay({ home: "", arrive: "", depart: "", arriveBad: true }, T).errors.arrive).toMatch(/읽을 수 없어요/);
+  });
+  it("범위 계산: 2월 29일은 28일로", async () => {
+    const { stayBounds, shiftYear } = await import("@/lib/stay");
+    expect(shiftYear("2028-02-29", 1)).toBe("2029-02-28");
+    expect(stayBounds(T, "2026-12-01")).toEqual({ arriveMin: "2025-12-18", arriveMax: "2027-12-18", departMin: "2026-12-01", departMax: "2027-12-01" });
   });
   it("맞는 값은 그대로", () => {
-    expect(checkStay({ home: "seongsan", arrive: "2026-12-01", depart: "2026-12-31" })).toEqual({ stay: { home: "seongsan", arrive: "2026-12-01", depart: "2026-12-31" }, errors: {} });
+    expect(checkStay({ home: "seongsan", arrive: "2026-12-01", depart: "2026-12-31" }, T)).toEqual({ stay: { home: "seongsan", arrive: "2026-12-01", depart: "2026-12-31" }, errors: {} });
   });
 });
 
