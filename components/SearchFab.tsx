@@ -42,6 +42,23 @@ export function SearchFab() {
   const [pos, setPos] = useState<Pos | null>(null);
   const drag = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
   const justDragged = useRef(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  // 아래로 스크롤하는 동안은 숨겨 글·링크를 가리지 않고, 위로 올리면 다시 보인다(좁은 화면 320px 대응)
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const d = y - last;
+      if (Math.abs(d) < 8) return;
+      if (document.activeElement === btn.current) setTucked(false);
+      else setTucked(d > 0 && y > 80);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => setTucked(false), [path]);
 
   useEffect(() => {
     let p: Pos | null = null;
@@ -63,8 +80,10 @@ export function SearchFab() {
       type="button"
       aria-label="검색하거나 AI에게 물어보기"
       title="검색 · AI에게 물어보기 (끌어서 옮길 수 있어요)"
-      className="fixed z-40 flex touch-none items-center justify-center rounded-full bg-deep text-on-deep shadow-card outline-offset-2 select-none active:scale-95"
+      ref={btn}
+      className={`fixed z-40 flex touch-none items-center justify-center rounded-full bg-deep text-on-deep shadow-card outline-offset-2 select-none motion-safe:transition-[opacity,transform] motion-safe:duration-200 active:scale-95 ${tucked ? "pointer-events-none translate-y-6 opacity-0" : "opacity-100"}`}
       style={{ left: pos.x, top: pos.y, width: SIZE, height: SIZE }}
+      onFocus={() => setTucked(false)}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         justDragged.current = false;
