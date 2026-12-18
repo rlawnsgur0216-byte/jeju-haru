@@ -3,7 +3,7 @@
 import { splitBody } from "@/lib/community/hashtags";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Flag, Lock, MapPin, PartyPopper, Pencil, ShoppingBasket, Smile, Trash2 } from "lucide-react";
+import { Flag, Heart, Lock, MapPin, PartyPopper, Pencil, ShoppingBasket, Smile, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/community/client";
 import { TAG_LABEL, friendlyError, placeSearchUrl, timeAgo, type Post, type TagType } from "@/lib/community/posts";
 import type { SamplePost } from "@/lib/community/samples";
@@ -33,9 +33,13 @@ export interface PostView {
   hidden: boolean;
   user_id: string | null;
   sample: boolean;
+  /** 좋아요 개수(null = 좋아요 기능이 아직 서버에 없음) */
+  likes: number | null;
+  /** 내가 누른 글인지 */
+  liked: boolean;
 }
 
-export function fromPost(p: Post): PostView {
+export function fromPost(p: Post, liked = false): PostView {
   return {
     id: p.id,
     nickname: p.author?.nickname ?? "알 수 없음",
@@ -54,6 +58,8 @@ export function fromPost(p: Post): PostView {
     hidden: p.hidden,
     user_id: p.user_id,
     sample: false,
+    likes: typeof p.like_count === "number" ? p.like_count : null,
+    liked,
   };
 }
 
@@ -76,6 +82,8 @@ export function fromSample(s: SamplePost): PostView {
     hidden: false,
     user_id: null,
     sample: true,
+    likes: null,
+    liked: false,
   };
 }
 
@@ -102,6 +110,63 @@ function TagChip({ p }: { p: PostView }) {
       </a>
     );
   return chip;
+}
+
+/** 좋아요(하트): 누르면 바로 바뀌고 서버에 저장, 실패하면 되돌린다. likeable이 아니면 개수만 보인다. */
+function LikeButton({ p, me, likeable, online }: { p: PostView; me: string | null; likeable: boolean; online: boolean }) {
+  const [liked, setLiked] = useState(p.liked);
+  const [count, setCount] = useState(p.likes ?? 0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  if (p.likes === null || p.visibility !== "public") return null;
+  if (!likeable)
+    return count > 0 ? (
+      <span className="inline-flex min-h-11 items-center gap-1 px-2 text-caption text-ink-secondary">
+        <Heart size={16} strokeWidth={1.75} aria-hidden /> 좋아요 <span className="font-num">{count}</span>
+      </span>
+    ) : null;
+
+  async function toggle() {
+    if (!me) return setMsg("로그인하면 좋아요를 누를 수 있어요.");
+    if (!online) return setMsg("인터넷에 연결되면 누를 수 있어요.");
+    const sb = supabase();
+    if (!sb || busy) return;
+    const next = !liked;
+    setBusy(true);
+    setMsg(null);
+    setLiked(next);
+    setCount((c) => Math.max(0, c + (next ? 1 : -1)));
+    const { error } = next
+      ? await sb.from("post_likes").insert({ post_id: p.id })
+      : await sb.from("post_likes").delete().eq("post_id", p.id).eq("user_id", me);
+    // 이미 눌러 둔 글(다른 기기)이면 겹침 오류(23505) → 눌린 상태로 두면 된다
+    if (error && !(next && error.code === "23505")) {
+      setLiked(!next);
+      setCount((c) => Math.max(0, c + (next ? -1 : 1)));
+      setMsg(friendlyError(error, !navigator.onLine));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <span className="inline-flex flex-wrap items-center">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-pressed={liked}
+        aria-label={`좋아요 ${count}개${liked ? ", 내가 누름" : ""}`}
+        className={`inline-flex min-h-11 min-w-11 items-center gap-1 px-2 text-caption font-medium motion-safe:transition-transform active:scale-95 ${liked ? "text-citrus-ink" : "text-ink-secondary"}`}
+      >
+        <Heart size={18} strokeWidth={1.75} className={liked ? "fill-citrus text-citrus-ink" : ""} aria-hidden />
+        좋아요 <span className="font-num">{count}</span>
+      </button>
+      {msg && (
+        <span role="status" className="px-1 text-caption text-ink-secondary">
+          {msg}
+        </span>
+      )}
+    </span>
+  );
 }
 
 function Photos({ p }: { p: PostView }) {
@@ -153,6 +218,7 @@ export function PostCard({
   onDeleted,
   onReport,
   onTag,
+  likeable = false,
 }: {
   p: PostView;
   me: string | null;
@@ -162,6 +228,8 @@ export function PostCard({
   onReport?: () => void;
   /** 태그를 누르면 그 태그로 검색(커뮤니티 목록에서만) */
   onTag?: (tag: string) => void;
+  /** 좋아요를 누를 수 있는 곳(커뮤니티 목록). 아니면 개수만 */
+  likeable?: boolean;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -253,8 +321,9 @@ export function PostCard({
           {err}
         </p>
       )}
-      {!p.sample && (mine || onReport) && (
+      {!p.sample && (mine || onReport || (p.likes !== null && p.visibility === "public")) && (
         <div className="mt-2 -mb-2 flex flex-wrap items-center gap-1 border-t border-line pt-1">
+          <LikeButton p={p} me={me} likeable={likeable} online={canAct || !me} />
           {mine && !confirm && (
             <>
               <button type="button" disabled={!canAct} onClick={onEdit} className="inline-flex min-h-11 items-center gap-1 px-2 text-caption font-medium text-sea disabled:opacity-50">

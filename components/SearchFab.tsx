@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 const KEY = "jh.searchFab";
-const SIZE = 56;
+const SIZE = 64; // 누르는 칸(렌즈 52px + 오른쪽 아래 손잡이)
+const LENS = 52;
 const MARGIN = 12;
 const TABBAR = 84;
 const HIDE_ON = ["/search", "/ask", "/map", "/offline"];
@@ -80,7 +81,7 @@ export function SearchFab() {
       aria-label="검색하거나 AI에게 물어보기"
       title="검색 · AI에게 물어보기 (끌어서 옮길 수 있어요)"
       ref={btn}
-      className={`fixed z-40 flex touch-none items-center justify-center overflow-hidden rounded-full border-2 border-citrus bg-bg-raised shadow-float outline-offset-2 select-none motion-safe:transition-[opacity,transform] motion-safe:duration-200 active:scale-95 ${tucked ? "pointer-events-none translate-y-6 opacity-0" : "opacity-100"}`}
+      className={`fixed z-40 touch-none rounded-full outline-offset-2 select-none motion-safe:transition-[opacity,transform] motion-safe:duration-200 active:scale-95 ${tucked ? "pointer-events-none translate-y-6 opacity-0" : "opacity-100"}`}
       style={{ left: pos.x, top: pos.y, width: SIZE, height: SIZE }}
       onFocus={() => setTucked(false)}
       onPointerDown={(e) => {
@@ -115,7 +116,11 @@ export function SearchFab() {
     >
       {/* 돋보기 든 하르방(브랜드 시안 그림, 배경 투명). 끌 때 그림만 따로 끌리지 않게 draggable 끔 */}
       {/* eslint-disable-next-line @next/next/no-img-element -- 작은 고정 그림 하나 */}
-      <img src="/brand/harubang-search.webp" alt="" width={SIZE - 10} height={SIZE - 10} draggable={false} className="pointer-events-none mt-1.5 h-[calc(100%-6px)] w-auto object-contain" />
+      {/* 돋보기 모양: 손잡이(오른쪽 아래로 45도) + 렌즈(감귤 테두리) 안에 하르방 */}
+      <span aria-hidden className="pointer-events-none absolute rotate-45 rounded-full bg-deep" style={{ width: 22, height: 9, left: LENS - 13, top: LENS - 2 }} />
+      <span aria-hidden className="pointer-events-none absolute top-0 left-0 flex items-end justify-center overflow-hidden rounded-full border-4 border-citrus bg-bg-raised shadow-float" style={{ width: LENS, height: LENS }}>
+        <img src="/brand/harubang-search.webp" alt="" width={LENS - 8} height={LENS - 8} draggable={false} className="h-[calc(100%-2px)] w-auto object-contain" />
+      </span>
     </button>
   );
 }

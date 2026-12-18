@@ -73,6 +73,7 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [reporting, setReporting] = useState<PostView | null>(null);
   const [query, setQuery] = useState("");
+  const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
   const searchRef = useRef<HTMLInputElement>(null);
   const me = auth.status === "signedIn" ? auth.user.id : null;
 
@@ -83,9 +84,17 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
     let q = sb.from("posts").select(POST_SELECT).eq("visibility", "public").order("created_at", { ascending: false }).limit(50);
     if (filter !== "all") q = q.eq("tag_type", filter);
     const { data, error } = await q;
-    if (error) setList({ status: "error", error: friendlyError(error, !navigator.onLine) });
-    else setList({ status: "ok", posts: (data ?? []) as unknown as Post[] });
-  }, [filter]);
+    if (error) return setList({ status: "error", error: friendlyError(error, !navigator.onLine) });
+    const rows = (data ?? []) as unknown as Post[];
+    // 내가 좋아요 누른 글(로그인했고 005 SQL이 적용된 경우만. 실패해도 목록은 그대로 보인다)
+    let liked = new Set<string>();
+    if (me && rows.length && rows.some((r) => typeof r.like_count === "number")) {
+      const { data: mine } = await sb.from("post_likes").select("post_id").eq("user_id", me).in("post_id", rows.map((r) => r.id));
+      liked = new Set((mine ?? []).map((m: { post_id: string }) => m.post_id));
+    }
+    setLikedIds(liked);
+    setList({ status: "ok", posts: rows });
+  }, [filter, me]);
 
   useEffect(() => {
     if (auth.status === "loading" || auth.status === "off") return;
@@ -94,7 +103,7 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
   }, [load, auth.status, me, reloadKey]);
 
   const allSamples = samplePosts.filter((s) => filter === "all" || s.tag_type === filter).map(fromSample);
-  const allPosts = list.status === "ok" ? list.posts.map(fromPost) : [];
+  const allPosts = list.status === "ok" ? list.posts.map((p) => fromPost(p, likedIds.has(p.id))) : [];
   const searching = normQuery(query) !== "";
   const samples = allSamples.filter((p) => matchesQuery(p, query));
   const posts = allPosts.filter((p) => matchesQuery(p, query));
@@ -192,10 +201,11 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
       )}
       <ul className="mt-3 flex flex-col gap-3">
         {posts.map((p) => (
-          <li key={p.id}>
+          <li key={p.id + (p.liked ? ":l" : "")}>
             <PostCard
               p={p}
               me={me}
+              likeable
               canAct={online && !!me}
               onEdit={() => {
                 const raw = list.status === "ok" ? list.posts.find((x) => x.id === p.id) : null;

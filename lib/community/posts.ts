@@ -36,6 +36,8 @@ export interface Post {
   updated_at: string;
   /** 글쓴이가 고른 경우에만: "제주살이 3개월째" 같은 대략 문구(004 SQL 적용 전에는 없음) */
   jeju_career?: string | null;
+  /** 좋아요 개수(005 SQL 적용 전에는 없음 → 좋아요 버튼 숨김) */
+  like_count?: number;
   author: { nickname: string } | null;
 }
 
