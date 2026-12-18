@@ -41,8 +41,9 @@ export function thisWeekEvents(list: JejuEvent[], today: Ymd) {
 export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
   const b = eventBadge(e, today);
   return (
-    <div className="flex flex-wrap items-start gap-x-0">
-    <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-start gap-3 py-2.5">
+    // 오른쪽 한 칸(44px)에 하트와 캘린더 버튼을 위아래로 둬서 좁은 화면(320px)에서도 제목 폭을 지킨다
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start">
+    <a href={e.link} target="_blank" rel="noopener noreferrer" className="col-start-1 row-span-2 row-start-1 flex min-h-11 min-w-0 items-start gap-3 py-2.5">
       <PlacePhoto name={e.title} src={e.image} icon={e.kind && /전시/.test(e.kind) ? Palette : e.kind ? Ticket : CalendarHeart} />
       <span className="min-w-0 flex-1">
         {/* 좁은 화면(320px)에서 제목이 한두 글자씩 세로로 쪼개지지 않게, 상태 표시는 제목 위 줄에 둔다 */}
@@ -65,8 +66,8 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
       <span className="sr-only">{e.linkType === "official" ? "공식 안내 보기(새 창)" : "검색 결과로 찾아보기(새 창)"}</span>
     </a>
-    <EventCalendarButton e={e} today={today} className="mt-1.5" />
-    {e.end >= today && <HeartButton item={{ kind: "event", id: e.id, title: e.title, start: e.start, end: e.end, link: e.link, addedAt: today }} name={e.title} className="mt-1.5" />}
+    <EventCalendarButton e={e} today={today} className="col-start-2 row-start-2" panelClassName="col-span-2 row-start-3" />
+    {e.end >= today && <HeartButton item={{ kind: "event", id: e.id, title: e.title, start: e.start, end: e.end, link: e.link, addedAt: today }} name={e.title} className="col-start-2 row-start-1 mt-1.5" />}
     </div>
   );
 }

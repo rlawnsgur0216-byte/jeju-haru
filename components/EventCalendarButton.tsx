@@ -8,7 +8,7 @@ import type { Ymd } from "@/lib/date";
 import type { JejuEvent } from "@/lib/events/types";
 import { Toast } from "./Toast";
 
-export function EventCalendarButton({ e, today, className = "" }: { e: JejuEvent; today: Ymd; className?: string }) {
+export function EventCalendarButton({ e, today, className = "", panelClassName = "order-last basis-full" }: { e: JejuEvent; today: Ymd; className?: string; panelClassName?: string }) {
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const panelId = useId();
@@ -45,7 +45,7 @@ export function EventCalendarButton({ e, today, className = "" }: { e: JejuEvent
       >
         <CalendarPlus size={22} strokeWidth={1.75} className={open ? "text-sea" : "text-ink-tertiary"} aria-hidden />
       </button>
-      <div id={panelId} hidden={!open} className="order-last basis-full pb-2 pl-1">
+      <div id={panelId} hidden={!open} className={`${panelClassName} pb-2 pl-1`}>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={download} className="flex min-h-11 items-center justify-center gap-1 rounded-r12 bg-sea-soft px-2 text-label font-semibold text-sea">
             <Download size={16} strokeWidth={1.75} aria-hidden /> 파일로 받기
