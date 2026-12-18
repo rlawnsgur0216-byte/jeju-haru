@@ -52,3 +52,29 @@ describe("직접 정리한 행사 파일", () => {
     expect(invalid).toBe(4);
   });
 });
+
+import { homeEvents, isLongRun, soonEvents, weekendEvents, weekendRange } from "@/lib/events/parse";
+
+describe("행사 화면 나누기", () => {
+  const today = "2026-12-18"; // 금요일
+  const e = (id: string, start: string, end: string): JejuEvent => ev({ id, title: id, start, end });
+  const list = [e("long", "2026-06-01", "2027-03-14"), e("endsSoon", "2026-12-01", "2026-12-20"), e("startedWeek", "2026-12-15", "2027-01-20"), e("mid", "2026-11-21", "2027-01-31"), e("sat", "2026-12-19", "2026-12-19"), e("next", "2026-12-27", "2026-12-27")];
+  it("6개월 넘는 행사는 상설·장기 전시", () => {
+    expect(isLongRun(list[0])).toBe(true);
+    expect(isLongRun(list[3])).toBe(false);
+  });
+  it("오늘 화면: 장기 전시는 따로, 이번 주에 시작·끝나는 행사가 먼저", () => {
+    const h = homeEvents(list, today);
+    expect(h.long.map((x) => x.id)).toEqual(["long"]);
+    expect(h.main.map((x) => x.id)).toEqual(["endsSoon", "startedWeek", "mid"]);
+  });
+  it("이번 주말(토~일)에 걸치는 행사, 연말 경계와 일요일", () => {
+    expect(weekendRange(today)).toEqual({ from: "2026-12-19", to: "2026-12-20" });
+    expect(weekendRange("2026-12-27")).toEqual({ from: "2026-12-27", to: "2026-12-27" });
+    expect(weekendRange("2026-12-31")).toEqual({ from: "2027-01-02", to: "2027-01-03" });
+    expect(weekendEvents(list, today).map((x) => x.id)).toEqual(["long", "mid", "endsSoon", "startedWeek", "sat"]);
+  });
+  it("곧 시작하는 행사: 내일 이후 시작, 가까운 순", () => {
+    expect(soonEvents(list, today, 2).map((x) => x.id)).toEqual(["sat", "next"]);
+  });
+});

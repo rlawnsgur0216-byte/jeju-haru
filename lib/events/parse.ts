@@ -1,7 +1,7 @@
 // 한국관광공사 행사정보조회 응답 → 화면용 행사 목록.
 // 포털 문서에 응답 항목 이름이 따로 없어(2026-12-17 확인) 흔히 쓰이는 이름(eventstartdate 등)과 낙타표기(eventStartDate) 둘 다 받는다.
 import { ApiError } from "../sea/parse";
-import type { Ymd } from "../date";
+import { addDays, dayOfWeek, type Ymd } from "../date";
 import type { JejuEvent } from "./types";
 
 const ymdOf = (v: unknown): Ymd | null => {
@@ -114,4 +114,39 @@ export function ongoingEvents<T extends Pick<JejuEvent, "start" | "end" | "title
 /** 내일 이후 새로 시작하는 행사(시작일 순) — 주간 화면용 */
 export function upcomingEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd): T[] {
   return list.filter((e) => e.start > today).sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+}
+
+/** 6개월(180일) 넘게 이어지는 행사 = 상설·장기 전시로 따로 묶는다 */
+export const LONG_RUN_DAYS = 180;
+export function isLongRun(e: Pick<JejuEvent, "start" | "end">): boolean {
+  return Math.round((Date.parse(e.end) - Date.parse(e.start)) / 86400000) >= LONG_RUN_DAYS;
+}
+
+/** 이번 주말(토·일). 오늘이 토요일이면 오늘~내일, 일요일이면 오늘만 */
+export function weekendRange(today: Ymd): { from: Ymd; to: Ymd } {
+  const dow = dayOfWeek(today); // 0 일 ~ 6 토
+  if (dow === 0) return { from: today, to: today };
+  const sat = addDays(today, 6 - dow);
+  return { from: sat, to: addDays(sat, 1) };
+}
+
+/** 이번 주말에 하루라도 열리는 행사(장기 전시 포함), 시작일 순 */
+export function weekendEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd): T[] {
+  const w = weekendRange(today);
+  return list.filter((e) => e.start <= w.to && e.end >= w.from).sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+}
+
+/** 오늘 화면용: 지금 열리는 행사 중 장기 전시를 빼고, 이번 주(오늘~6일 뒤)에 시작했거나 끝나는 행사를 먼저 */
+export function homeEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd): { main: T[]; long: T[] } {
+  const ongoing = ongoingEvents(list, today);
+  const weekEnd = addDays(today, 6);
+  const weekStart = addDays(today, -6);
+  const thisWeek = (e: T) => (e.start >= weekStart && e.start <= today) || e.end <= weekEnd;
+  const short = ongoing.filter((e) => !isLongRun(e));
+  return { main: [...short.filter(thisWeek), ...short.filter((e) => !thisWeek(e))], long: ongoing.filter(isLongRun) };
+}
+
+/** 곧 시작하는 행사(내일 이후 시작, 가까운 순) — 행사가 적은 날 빈 칸 대신 보여 준다 */
+export function soonEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd, n = 3): T[] {
+  return upcomingEvents(list, today).slice(0, n);
 }

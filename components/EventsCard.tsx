@@ -1,12 +1,13 @@
 "use client";
-// 제주 행사: 한국관광공사 행사정보(제주 전체, 앞으로 30일).
-// 오늘 화면(variant "now")은 지금 열리고 있는 행사, 주간 화면(variant "week")은 이번 주(내일~6일 뒤)에 새로 시작하는 행사만 보여 줘 겹치지 않게 한다.
+// 제주 행사: 한국관광공사 행사정보 + 한국문화정보원 공연·전시 + 직접 정리(제주 전체, 앞으로 60일).
+// 오늘 화면(variant "now")은 지금 열리는 행사(이번 주에 시작·끝나는 것 먼저, 6개월 넘는 상설·장기 전시는 따로 한 줄),
+// 주간 화면(variant "week")은 이번 주(내일~6일 뒤)에 새로 시작하는 행사만 보여 줘 겹치지 않게 한다. 행사가 없으면 '곧 시작하는 행사'를 대신 보여 준다.
 // 전체 목록은 행사 탭(/events). 누르면 '대한민국 구석구석'에서 자세히 본다.
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarHeart, ExternalLink, MapPin, Palette, PartyPopper, Ticket } from "lucide-react";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, WEEKDAYS, type Ymd } from "@/lib/date";
-import { eventBadge, ongoingEvents, upcomingEvents } from "@/lib/events/parse";
+import { eventBadge, homeEvents, soonEvents, upcomingEvents } from "@/lib/events/parse";
 import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
@@ -39,8 +40,9 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
       <PlacePhoto name={e.title} src={e.image} icon={e.kind && /전시/.test(e.kind) ? Palette : e.kind ? Ticket : CalendarHeart} />
       <span className="min-w-0 flex-1">
         {/* 좁은 화면(320px)에서 제목이 한두 글자씩 세로로 쪼개지지 않게, 상태 표시는 제목 위 줄에 둔다 */}
-        <span className="mb-1 block">
+        <span className="mb-1 flex flex-wrap gap-1">
           <Chip tone={b.tone}>{b.label}</Chip>
+          {e.verified === false && <Chip tone="warn">확인 필요</Chip>}
         </span>
         <span className="block text-body font-medium break-keep">{e.title}</span>
         <span className="block font-num text-caption text-ink-secondary">
@@ -55,7 +57,7 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
         )}
       </span>
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
-      <span className="sr-only">자세히 보기(새 창)</span>
+      <span className="sr-only">{e.linkType === "official" ? "공식 안내 보기(새 창)" : "검색 결과로 찾아보기(새 창)"}</span>
     </a>
     {e.end >= today && <HeartButton item={{ kind: "event", id: e.id, title: e.title, start: e.start, end: e.end, link: e.link, addedAt: today }} name={e.title} className="mt-1.5" />}
     </div>
@@ -132,16 +134,34 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
     );
 
   const d = ev.data;
-  const events = variant === "now" ? ongoingEvents(d.events, today) : thisWeekEvents(d.events, today);
-  // 이 카드에 안 나온 나머지(오늘 화면이면 다가오는 행사, 주간이면 진행 중·다음 주 이후 행사)는 행사 탭에서
-  const rest = d.events.length - events.length;
+  const home = variant === "now" ? homeEvents(d.events, today) : null;
+  const events = home ? home.main : thisWeekEvents(d.events, today);
+  const long = home?.long ?? [];
+  // 보여 줄 행사가 없으면 빈 칸 대신 곧 시작하는 행사
+  const soon = events.length === 0 ? soonEvents(d.events.filter((e) => !events.includes(e)), variant === "week" ? addDays(today, 6) : today) : [];
+  // 이 카드에 안 나온 나머지는 행사 탭에서
+  const rest = d.events.length - events.length - long.length - soon.length;
   const list = all ? events : events.slice(0, t.show);
   return (
     <Card className={`${className} px-5 py-4`} aria-labelledby={titleId}>
       {title}
       {(d.notice || ev.status === "stale") && <p className="mt-1 text-caption text-warn">{d.notice ?? ev.error}</p>}
       {events.length === 0 ? (
-        <p className="mt-2 text-body text-ink-secondary">{t.empty}</p>
+        <>
+          <p className="mt-2 text-body text-ink-secondary">{t.empty}</p>
+          {soon.length > 0 && (
+            <>
+              <h3 className="mt-3 text-label font-semibold text-ink-secondary">곧 시작하는 행사</h3>
+              <ul className="divide-y divide-line">
+                {soon.map((e) => (
+                  <li key={e.id}>
+                    <EventRow e={e} today={today} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {list.map((e) => (
@@ -155,6 +175,11 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
         <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="inline-flex min-h-11 items-center text-caption font-medium text-sea">
           {all ? "접기" : `${events.length - t.show}개 더 보기`}
         </button>
+      )}
+      {long.length > 0 && (
+        <Link href="/events#ev-long" className="mt-1 flex min-h-11 items-center gap-1.5 border-t border-line pt-2 text-caption font-medium text-sea">
+          <Palette size={16} strokeWidth={1.75} aria-hidden /> 상설·장기 전시 {long.length}개 · 행사 탭에서 보기
+        </Link>
       )}
       {rest > 0 && (
         <Link href="/events" className="flex min-h-11 items-center text-caption font-medium text-sea">

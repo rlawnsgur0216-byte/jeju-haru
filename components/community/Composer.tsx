@@ -144,7 +144,7 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block font-normal">지금 열리는 행사와 앞으로 30일 행사예요. 목록에 없으면 &lsquo;장소&rsquo;로 적어 주세요.</span>
+                <span className="mt-1 block font-normal">지금 열리는 행사와 앞으로 60일 행사예요. 목록에 없으면 &lsquo;장소&rsquo;로 적어 주세요.</span>
               </label>
             )}
             {tagType === "market" && (

@@ -284,7 +284,7 @@ export function SearchScreen() {
           </Card>
           {ev.data && ev.data.events.length > 0 && events.length === 0 && (
             <p className="mt-2 px-1 text-caption text-ink-secondary">
-              앞으로 30일 제주 행사({formatRange(ev.data.from, ev.data.to)}) 중에는 &lsquo;{query}&rsquo;{endsWithFinal(query) ? "이" : "가"} 들어간 행사가 없어요.
+              앞으로 60일 제주 행사({formatRange(ev.data.from, ev.data.to)}) 중에는 &lsquo;{query}&rsquo;{endsWithFinal(query) ? "이" : "가"} 들어간 행사가 없어요.
             </p>
           )}
         </div>
