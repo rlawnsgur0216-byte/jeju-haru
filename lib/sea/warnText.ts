@@ -27,3 +27,26 @@ export function wrongPremise(text: string, w: WarningData | null | undefined): s
   const active = w.items.some((x) => said === "특보" || x.kind.includes(said) || x.name.includes(said));
   return active ? null : said;
 }
+
+/** "풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 구역" → "풍랑 예비특보(19일 새벽)" */
+export function prelimCompact(line: string): string {
+  const m = /^(\S+)\s*예비특보\s*·\s*(\d+)월\s*(\d+)일\s*([가-힣]+)?/.exec(line);
+  return m ? `${m[1]} 예비특보(${m[3]}일${m[4] ? ` ${m[4]}` : ""})` : line.split(":")[0].trim();
+}
+
+/** 같은 종류 예비특보는 한 덩어리로: ["풍랑 예비특보(19일 새벽·오전)"]. filter가 있으면 그 종류만 */
+export function groupPreliminary(lines: string[], filter?: RegExp): { kind: string; whens: string[]; text: string }[] {
+  const groups = new Map<string, string[]>();
+  for (const l of lines.filter((x) => !filter || filter.test(x))) {
+    const m = /^(.+ 예비특보)\((.+)\)$/.exec(prelimCompact(l));
+    const [k, when] = m ? [m[1], m[2]] : [prelimCompact(l), ""];
+    const list = groups.get(k) ?? [];
+    if (when && !list.includes(when)) list.push(when);
+    groups.set(k, list);
+  }
+  return [...groups].map(([kind, whens]) => ({
+    kind,
+    whens,
+    text: whens.length ? `${kind}(${whens.map((x, i) => (i === 0 ? x : x.replace(/^\d+일\s*/, ""))).join("·")})` : kind,
+  }));
+}

@@ -19,6 +19,7 @@ import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
 import { OutingToday } from "../OutingToday";
 import { EventsCard } from "../EventsCard";
 import { alertsFor, NotificationBell } from "../alerts";
+import { TodayTodo } from "../TodayTodo";
 
 /** 로고 아래 한 줄 소개(바꾸려면 여기만 고치면 된다) */
 const TAGLINE = "제주에 머무는 하루, 필요한 정보를 한눈에";
@@ -50,6 +51,7 @@ export function TodayScreen() {
         </div>
       </header>
 
+      {now ? <TodayTodo now={now} place={place} weather={weather} sea={sea} events={events.data ?? null} /> : <LoadingBlock label="오늘 할 일 정리하는 중…" className="h-[120px] rounded-r20" />}
       <WarningBanner sea={sea} />
       <Hero state={weather} sea={sea} />
       {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}

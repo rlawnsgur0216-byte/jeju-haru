@@ -7,6 +7,9 @@ import { marketData, opensOn, upcomingDates, type Market } from "../markets";
 import { normQuery } from "./keywords";
 import type { DayView } from "../weather/dayView";
 import type { TideDay, WarningData } from "../sea/types";
+import { groupPreliminary, prelimCompact } from "../sea/warnText";
+
+export { prelimCompact };
 
 export type Condition = "wind" | "pop" | "warn-sea" | "warn-land" | "tide" | "market-today";
 export type PlaceKind = "sea" | "mountain" | "market";
@@ -46,25 +49,11 @@ export function marketForName(name: string): Market | null {
 const SEA_WARN = /풍랑|폭풍해일|태풍|강풍|해일/;
 const LAND_WARN = /강풍|호우|대설|태풍|한파|폭염|건조/;
 
-/** "풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 구역" → "풍랑 예비특보(19일 새벽)" */
-export function prelimCompact(line: string): string {
-  const m = /^(\S+)\s*예비특보\s*·\s*(\d+)월\s*(\d+)일\s*([가-힣]+)?/.exec(line);
-  return m ? `${m[1]} 예비특보(${m[3]}일${m[4] ? ` ${m[4]}` : ""})` : line.split(":")[0].trim();
-}
 
 function warnText(w: WarningData | null, re: RegExp): string | null {
   if (!w) return null;
   const active = w.items.filter((i) => re.test(i.kind)).map((i) => `${i.name} 발효 중`);
-  // 같은 종류 예비특보는 한 덩어리로: "풍랑 예비특보(19일 새벽·오전)"
-  const groups = new Map<string, string[]>();
-  for (const l of w.preliminary.filter((x) => re.test(x))) {
-    const m = /^(.+ 예비특보)\((.+)\)$/.exec(prelimCompact(l));
-    const [k, when] = m ? [m[1], m[2]] : [prelimCompact(l), ""];
-    const list = groups.get(k) ?? [];
-    if (when && !list.includes(when)) list.push(when);
-    groups.set(k, list);
-  }
-  const pre = [...groups].map(([k, whens]) => (whens.length ? `${k}(${whens.map((x, i) => (i === 0 ? x : x.replace(/^\d+일\s*/, ""))).join("·")})` : k));
+  const pre = groupPreliminary(w.preliminary, re).map((g) => g.text);
   const all = [...new Set([...active, ...pre])];
   if (all.length === 0) return "특보 없음";
   return all.length > 2 ? `${all.slice(0, 2).join(" · ")} 외 ${all.length - 2}건` : all.join(" · ");
