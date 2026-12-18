@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/date";
-import { wasteForDate, disposalNow } from "@/lib/waste";
+import { wasteForDate, disposalNow, verifyAge } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import type { Place } from "@/lib/locations";
@@ -21,6 +21,7 @@ import { EventsCard } from "../EventsCard";
 import { alertsFor, NotificationBell } from "../alerts";
 import { TodayTodo } from "../TodayTodo";
 import { MyMonthCard } from "../MyMonthCard";
+import { NoticeBanner } from "../NoticeBanner";
 
 /** 로고 아래 한 줄 소개(바꾸려면 여기만 고치면 된다) */
 const TAGLINE = "제주에 머무는 하루, 필요한 정보를 한눈에";
@@ -52,6 +53,7 @@ export function TodayScreen() {
         </div>
       </header>
 
+      {now && <NoticeBanner now={now} />}
       {now ? <TodayTodo now={now} place={place} weather={weather} sea={sea} events={events.data ?? null} /> : <LoadingBlock label="오늘 할 일 정리하는 중…" className="h-[120px] rounded-r20" />}
       <WarningBanner sea={sea} />
       <Hero state={weather} sea={sea} />
@@ -181,6 +183,18 @@ function WasteCard({ now }: { now: Date }) {
           </Link>
         </span>
       </div>
+      {w.rule && verifyAge(w.rule, kst(now).ymd).stale && (
+        <p className="mt-1 text-label text-warn">
+          마지막 확인 {verifyAge(w.rule, kst(now).ymd).days}일 전 ·{" "}
+          {w.rule.source_url ? (
+            <a href={w.rule.source_url} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+              공식 안내 확인<span className="sr-only">(새 창)</span>
+            </a>
+          ) : (
+            "공식 안내 확인"
+          )}
+        </p>
+      )}
       {!w.rule ? (
         <p className="mt-2 text-caption text-ink-secondary">이 날짜에 맞는 배출 규칙이 없어요. 확인 필요.</p>
       ) : (

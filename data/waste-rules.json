@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "description": "제주 생활쓰레기 요일별 배출 규칙. 요일 숫자: 0=일 1=월 2=화 3=수 4=목 5=금 6=토. 'daily'는 매일.",
+  "how_to_change": "규칙이 바뀌면 기존 규칙은 지우지 말고 rules에 새 규칙을 하나 더 넣는다. 새 규칙의 effective_from(적용 시작일)에 시행일을, last_verified(확인일)에 공식 안내를 확인한 날을 적는다. 앱은 날짜마다 effective_from이 그 날 이전인 규칙 중 가장 최근 것을 쓴다(시행일 전날까지 옛 규칙, 시행일부터 새 규칙). 상시 배출이면 모든 품목을 'daily'로 적는다. 홈 상단 공지가 필요하면 data/notices.json에 banner:true 항목을 넣는다.",
   "items": [
     { "id": "general", "label": "가연성 종량제봉투", "chip": "일반·음식물", "badge": null },
     { "id": "food", "label": "음식물", "chip": "일반·음식물", "badge": null },

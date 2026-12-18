@@ -1,6 +1,9 @@
 import { z } from "zod";
 import rawRules from "@/data/waste-rules.json";
-import { dayOfWeek, addDays, kst, type Ymd } from "./date";
+import { dayOfWeek, addDays, diffDays, kst, toValidYmd, type Ymd } from "./date";
+
+/** 규칙의 날짜 칸은 달력에 있는 날짜(YYYY-MM-DD)여야 한다. 틀리면 앱을 만들 때(테스트·빌드) 바로 멈춘다 */
+const DateText = z.string().refine((v) => toValidYmd(v) === v, { message: "YYYY-MM-DD 모양의 실제 날짜여야 해요" });
 
 const ItemSchema = z.object({
   id: z.string(),
@@ -15,7 +18,8 @@ const RuleSchema = z.object({
   id: z.string(),
   name: z.string(),
   regions: z.array(z.string()),
-  effective_from: z.string(),
+  /** 이 규칙을 쓰기 시작하는 날(effectiveFrom). 이 날부터 이 규칙, 그 전날까지는 이전 규칙 */
+  effective_from: DateText,
   schedule: z.record(z.string(), z.union([z.literal("daily"), z.array(z.number().int().min(0).max(6))])),
   hours: z.object({ start: z.string(), end_next_day: z.string(), note: z.string() }),
   exceptions: z.string(),
@@ -27,7 +31,8 @@ const RuleSchema = z.object({
   pet_note: z.string().optional(),
   source_url: z.string().nullable(),
   source_name: z.string(),
-  last_verified: z.string(),
+  /** 공식 안내와 마지막으로 맞춰 본 날(verifiedAt) */
+  last_verified: DateText,
   verified: z.boolean(),
 });
 
@@ -109,6 +114,15 @@ export function disposalNow(now: Date = new Date()) {
   if (k.hour < 4) return { date: addDays(k.ymd, -1), status: "open-overnight" as const, today: k.ymd };
   if (k.hour < 15) return { date: k.ymd, status: "before-open" as const, today: k.ymd };
   return { date: k.ymd, status: "open" as const, today: k.ymd };
+}
+
+/** 확인일이 이만큼(일) 지나면 배출 카드에 "마지막 확인 N일 전 · 공식 안내 확인"을 보여 준다 */
+export const VERIFY_STALE_DAYS = 14;
+
+/** 규칙을 마지막으로 확인한 뒤 지난 날 수. VERIFY_STALE_DAYS 이상이면 stale */
+export function verifyAge(rule: Pick<WasteRule, "last_verified">, today: Ymd): { days: number; stale: boolean } {
+  const days = Math.max(0, diffDays(today, rule.last_verified));
+  return { days, stale: days >= VERIFY_STALE_DAYS };
 }
 
 export function itemById(id: string, file: WasteFile = wasteData) {

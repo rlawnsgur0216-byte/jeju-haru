@@ -1,5 +1,5 @@
 {
-  "description": "앱 공지사항(알림 화면 '공지사항'). 앱이 바뀐 점만 적는다. 새 공지는 맨 위에 추가.",
+  "description": "앱 공지사항(알림 화면 '공지사항'). 새 공지는 맨 위에 추가. 배출 규칙 변경처럼 모두가 꼭 봐야 하는 공지는 banner:true를 넣으면 홈 맨 위에도 뜬다(사용자가 닫으면 그 기기에서는 다시 안 뜸). banner_until(YYYY-MM-DD)을 넣으면 그날까지만 배너로. 규칙 공지에는 source_url(공식 안내), last_verified, verified를 꼭 적는다.",
   "items": [
     {
       "id": "2026-12-18-interest",
