@@ -30,9 +30,13 @@ describe("알림 모으기", () => {
     expect(m.title).toBe("오늘 장날 · 한림민속오일시장 외 1곳");
   });
   it("읽은 것은 개수에서 뺀다(공지 포함)", () => {
-    const a = buildAlerts({ today, waste: ["종이"], markets: ["중문오일시장"] });
-    const seen = new Set([a[0].id, ...NOTICES.map((n) => `notice:${n.id}`)]);
-    expect(unseenCount(a, seen)).toBe(1);
-    expect(unseenCount(a, new Set())).toBe(2 + NOTICES.length);
+    // 배출·장날·공지만 있으면(처음 온 사람) 벨 숫자는 0
+    const daily = buildAlerts({ today, waste: ["종이"], markets: ["중문오일시장"] });
+    expect(unseenCount(daily, new Set())).toBe(0);
+    expect(NOTICES.length).toBeGreaterThan(0);
+    // 특보·예비특보만 센다. 읽으면 빠진다
+    const a = buildAlerts({ today, waste: ["종이"], warnings: { issuedAt: null, effectiveAt: null, items: [{ name: "강풍주의보", kind: "강풍", level: "주의보", areas: ["제주도북부"] }], preliminary: ["풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 제주도앞바다"] } });
+    expect(unseenCount(a, new Set())).toBe(2);
+    expect(unseenCount(a, new Set([a[0].id]))).toBe(1);
   });
 });

@@ -412,8 +412,25 @@ test("커뮤니티: 태그 검색과 관련 검색어", async ({ page }) => {
   await page.getByRole("button", { name: "#바다 태그로 검색" }).first().click();
   await expect(box).toHaveValue("#바다");
   await expect(page.getByText(/검색 결과 \d+개/)).toBeVisible();
-  await box.fill("오");
-  await expect(page.getByText("관련 검색어")).toBeVisible();
+  // 공유된 실제 글이 없으면 예시 글 태그로 '많이 쓰인 태그'를 만들지 않는다
+  await box.fill("");
+  await expect(page.getByText("많이 쓰인 태그")).toHaveCount(0);
+});
+
+test("없는 주소는 한국어 안내와 홈으로 돌아가기", async ({ page }) => {
+  for (const path of ["/없는화면", "/market/잘못된주소"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "페이지를 찾을 수 없어요" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "홈으로 돌아가기" })).toBeVisible();
+  }
+});
+
+test("물어보기 입력창: 300자 제한과 글자 수", async ({ page }) => {
+  await page.goto("/ask");
+  const input = page.getByLabel(/Agent에게 물어보기/);
+  await input.fill("가".repeat(320));
+  await expect(input).toHaveValue("가".repeat(300));
+  await expect(page.getByText("300/300")).toBeVisible();
 });
 
 test("오일장 하트 → 내 정보 관심 목록, 문의는 로그인 안내", async ({ page }) => {

@@ -29,6 +29,13 @@ function defaultPos(): Pos {
   return clamp({ x: right - SIZE - 16, y: window.innerHeight - TABBAR - SIZE - 20 });
 }
 
+/** 떠 있는 버튼이 화면 맨 아래 글·링크를 가리지 않게, 버튼이 보이는 화면 끝에 버튼 높이만큼 빈 자리를 더 둔다 */
+export function SearchFabSpacer() {
+  const path = usePathname();
+  if (HIDE_ON.some((h) => path.startsWith(h))) return null;
+  return <div aria-hidden style={{ height: SIZE + 24 }} />;
+}
+
 export function SearchFab() {
   const path = usePathname();
   const router = useRouter();

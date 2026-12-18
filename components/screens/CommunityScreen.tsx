@@ -1,6 +1,6 @@
 "use client";
 // 커뮤니티 탭: 사람들이 '모두에게 공유'한 제주 기록(사진·글)을 본다. 글쓰기는 오른쪽 위 연필(로그인 뒤).
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { PenLine } from "lucide-react";
 import type { Post } from "@/lib/community/posts";
@@ -22,6 +22,16 @@ export function CommunityScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const loginError = params.get("login_error");
   const uid = auth.status === "signedIn" ? auth.user.id : null;
+  const loginRef = useRef<HTMLDivElement>(null);
+  // 로그인 전에 글쓰기를 누르면: 로그인 카드를 펼치고 그 자리로 옮겨 "로그인이 필요해요"를 알린다
+  const needLogin = () => {
+    setAskLogin(true);
+    setMsg("글쓰기는 로그인이 필요해요. 아래 카카오 로그인 뒤에 쓸 수 있어요.");
+    requestAnimationFrame(() => {
+      loginRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      loginRef.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
+    });
+  };
 
   return (
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
@@ -33,7 +43,7 @@ export function CommunityScreen() {
             <button
               type="button"
               disabled={!online || auth.status === "loading"}
-              onClick={() => (uid ? setCompose({ edit: null }) : setAskLogin(true))}
+              onClick={() => (uid ? setCompose({ edit: null }) : needLogin())}
               aria-label="글쓰기"
               className="flex h-11 w-11 items-center justify-center rounded-full bg-sea text-on-brand disabled:opacity-50"
             >
@@ -58,7 +68,7 @@ export function CommunityScreen() {
         </div>
       )}
       {(askLogin || auth.status === "signedOut") && !uid && (
-        <div className="mb-3">
+        <div ref={loginRef} className="mb-3">
           <LoginCard next="/community" message="로그인하면 내 제주 기록을 사진과 함께 공유할 수 있어요." compact={!askLogin} />
         </div>
       )}

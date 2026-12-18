@@ -98,7 +98,8 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
   const searching = normQuery(query) !== "";
   const samples = allSamples.filter((p) => matchesQuery(p, query));
   const posts = allPosts.filter((p) => matchesQuery(p, query));
-  const related = relatedTerms([...allPosts, ...allSamples], query, 8);
+  // 태그·관련 검색어는 실제 사용자 글에서만 센다(예시 글은 빼서, 공유 글이 없으면 이 줄을 숨긴다)
+  const related = relatedTerms(allPosts, query, 8);
   const searchTag = (tag: string) => {
     setQuery(`#${tag}`);
     searchRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });

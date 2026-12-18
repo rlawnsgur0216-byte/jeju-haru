@@ -24,7 +24,9 @@ export function AskBar({ placeholder = "오늘 페트병 버려도 돼?", onSubm
     router.push("/ask");
   };
 
+  const near = q.length >= MAX_QUESTION - 50;
   return (
+    <div>
     <form onSubmit={submit} className="flex h-14 items-center gap-2 rounded-full border border-line bg-bg-raised pr-2 pl-4 focus-within:border-sea focus-within:ring-2 focus-within:ring-sea" role="search">
       <Sparkles size={20} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
       <label htmlFor="ask-input" className="sr-only">
@@ -34,6 +36,8 @@ export function AskBar({ placeholder = "오늘 페트병 버려도 돼?", onSubm
         id="ask-input"
         value={q}
         onChange={(e) => setQ(e.target.value.slice(0, MAX_QUESTION))}
+        maxLength={MAX_QUESTION}
+        aria-describedby="ask-count"
         placeholder={placeholder}
         autoComplete="off"
         enterKeyHint="send"
@@ -43,5 +47,10 @@ export function AskBar({ placeholder = "오늘 페트병 버려도 돼?", onSubm
         <ArrowUp size={20} strokeWidth={1.75} aria-hidden />
       </button>
     </form>
+    <p id="ask-count" className={`mt-1 pr-4 text-right text-caption ${near ? "font-medium text-warn" : "text-ink-tertiary"}`} aria-live={near ? "polite" : "off"}>
+      <span className="sr-only">질문 글자 수 </span>
+      {q.length}/{MAX_QUESTION}
+    </p>
+    </div>
   );
 }

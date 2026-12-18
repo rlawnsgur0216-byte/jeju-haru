@@ -34,7 +34,7 @@ export function NotificationBell({ alerts }: { alerts: AppAlert[] }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장소 값을 읽어 표시
     setCount(unseenCount(alerts, readSeen()));
   }, [alerts]);
-  const label = count > 0 ? `알림, 안 읽은 알림 ${count}개` : "알림";
+  const label = count > 0 ? `알림, 안 읽은 중요 알림(특보·관심) ${count}개` : "알림";
   return (
     <Link href="/alerts" aria-label={label} className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-primary hover:bg-bg-sunken">
       <Bell size={24} strokeWidth={1.75} aria-hidden />

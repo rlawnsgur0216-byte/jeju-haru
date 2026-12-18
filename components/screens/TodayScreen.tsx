@@ -101,8 +101,8 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
       </h2>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-label text-on-deep-muted">
-            지금 · {formatClock(updated.hour, updated.minute)}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label whitespace-nowrap text-on-deep-muted">
+            <span>지금 · {formatClock(updated.hour, updated.minute)}</span>
             {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
           </p>
           <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>

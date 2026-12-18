@@ -2,7 +2,7 @@
 import { useEffect, type ReactNode } from "react";
 import { WifiOff } from "lucide-react";
 import { TabBar } from "./TabBar";
-import { SearchFab } from "./SearchFab";
+import { SearchFab, SearchFabSpacer } from "./SearchFab";
 import { PlaceProvider } from "./PlaceProvider";
 import { useOnline } from "./hooks";
 import { Splash } from "./Splash";
@@ -56,6 +56,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <div className="relative mx-auto min-h-dvh w-full max-w-[430px] bg-bg-base lg:border-x lg:border-line">
         <OfflineBar />
         {children}
+        <SearchFabSpacer />
       </div>
       <SearchFab />
       <TabBar />

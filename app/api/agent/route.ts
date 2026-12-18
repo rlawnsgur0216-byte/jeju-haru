@@ -49,7 +49,15 @@ export async function POST(req: Request) {
   if (limited(ip)) return Response.json({ error: "질문이 너무 잦아요. 1분 뒤에 다시 물어봐 주세요." }, { status: 429 });
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: `질문은 ${LIMITS.userChars}자 이내로 보내 주세요.` }, { status: 400 });
+  if (!parsed.success) {
+    // 어떤 이유로 막혔는지 나눠 알려 준다: 한 질문이 너무 김 / 대화가 너무 길어짐 / 그 밖의 잘못된 요청
+    const issues = parsed.error.issues;
+    const tooLongQuestion = issues.some((i) => i.code === "too_big" && i.path.includes("content"));
+    const tooLongChat = issues.some((i) => i.code === "too_big" && i.path.length === 1 && i.path[0] === "messages");
+    if (tooLongChat) return Response.json({ code: "CHAT_TOO_LONG", error: "대화가 너무 길어졌어요. '새 대화 시작'을 눌러 새로 물어봐 주세요." }, { status: 400 });
+    if (tooLongQuestion) return Response.json({ code: "QUESTION_TOO_LONG", error: `한 번에 ${LIMITS.userChars}자까지 물어볼 수 있어요. 질문을 줄여 주세요.` }, { status: 400 });
+    return Response.json({ code: "BAD_REQUEST", error: "질문을 보내지 못했어요. 새로고침한 뒤 다시 시도해 주세요." }, { status: 400 });
+  }
 
   const live = isLive();
   const ctx = { now: new Date(), defaultPlace: placeById(parsed.data.placeId) ?? placeById(DEFAULT_PLACE_ID)! };

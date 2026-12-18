@@ -20,7 +20,7 @@ interface ToolLine {
 }
 type Msg =
   | { id: number; role: "user"; text: string }
-  | { id: number; role: "assistant"; text: string; tools: ToolLine[]; status: "streaming" | "done" | "error"; error?: string; at: string; retryOf?: number; spots?: { placeId: string; mode: "indoor" | "outdoor" } };
+  | { id: number; role: "assistant"; text: string; tools: ToolLine[]; status: "streaming" | "done" | "error"; error?: string; errorCode?: string; at: string; retryOf?: number; spots?: { placeId: string; mode: "indoor" | "outdoor" } };
 
 const SUGGESTIONS = ["내일 아침 바람 괜찮아?", "이번 주 제주 행사 알려줘", "오늘 페트병 버려도 돼?", "고기국수 맛있게 먹는 법"];
 
@@ -87,7 +87,7 @@ export function AskScreen() {
         });
         if (!res.ok || !res.body) {
           const body = await res.json().catch(() => ({}));
-          throw new Error(body.error ?? "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+          throw Object.assign(new Error(body.error ?? "답을 받지 못했어요. 잠시 뒤 다시 시도해 주세요."), { code: body.code as string | undefined });
         }
         const reader = res.body.getReader();
         const dec = new TextDecoder();
@@ -120,6 +120,7 @@ export function AskScreen() {
         patch(reply.id, () => ({
           status: "error",
           error: offline ? "인터넷 연결이 끊겼어요. 연결되면 다시 시도해 주세요." : err instanceof Error ? err.message : "답을 받지 못했어요.",
+          errorCode: (err as { code?: string } | null)?.code,
         }));
       } finally {
         setBusy(false);
@@ -223,7 +224,7 @@ export function AskScreen() {
               {m.text}
             </p>
           ) : (
-            <AgentMessage key={m.id} m={m} onRetry={() => retry(m.id)} />
+            <AgentMessage key={m.id} m={m} onRetry={() => retry(m.id)} onReset={reset} />
           ),
         )}
         <div ref={endRef} />
@@ -272,7 +273,7 @@ function Intro({ placeName, demo }: { placeName: string; demo: boolean }) {
   );
 }
 
-function AgentMessage({ m, onRetry }: { m: Extract<Msg, { role: "assistant" }>; onRetry: () => void }) {
+function AgentMessage({ m, onRetry, onReset }: { m: Extract<Msg, { role: "assistant" }>; onRetry: () => void; onReset: () => void }) {
   const sources = [...new Set(m.tools.map((t) => t.source).filter(Boolean))];
   const thinking = m.status === "streaming" && !m.text;
   return (
@@ -337,9 +338,15 @@ function AgentMessage({ m, onRetry }: { m: Extract<Msg, { role: "assistant" }>; 
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-r12 bg-risk-soft px-3 py-2 text-caption text-risk">
           <AlertCircle size={16} strokeWidth={1.75} aria-hidden />
           <span className="flex-1">{m.error}</span>
-          <button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-bg-raised px-3 font-medium text-risk">
-            <RotateCw size={14} strokeWidth={1.75} aria-hidden /> 다시 묻기
-          </button>
+          {m.errorCode === "CHAT_TOO_LONG" ? (
+            <button type="button" onClick={onReset} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-bg-raised px-3 font-medium text-risk">
+              <RotateCw size={14} strokeWidth={1.75} aria-hidden /> 새 대화 시작
+            </button>
+          ) : m.errorCode === "QUESTION_TOO_LONG" ? null : (
+            <button type="button" onClick={onRetry} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-bg-raised px-3 font-medium text-risk">
+              <RotateCw size={14} strokeWidth={1.75} aria-hidden /> 다시 묻기
+            </button>
+          )}
         </div>
       )}
     </article>

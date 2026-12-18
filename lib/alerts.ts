@@ -112,7 +112,12 @@ export function markSeen(ids: string[]) {
   }
 }
 
-/** 아직 안 읽은 알림·공지 개수 */
-export function unseenCount(alerts: AppAlert[], seen: Set<string>, notices: Notice[] = NOTICES): number {
-  return alerts.filter((a) => !seen.has(a.id)).length + notices.filter((n) => !seen.has(`notice:${n.id}`)).length;
+/** 벨 숫자에 넣는 '중요' 알림: 특보·예비특보와 사용자가 직접 하트를 누른 관심 알림.
+ *  배출·장날·행사·공지처럼 매일 반복되거나 모두에게 같은 '일상' 알림은 알림 화면에만 보이고 숫자에는 넣지 않는다. */
+export const IMPORTANT_KINDS: AppAlert["kind"][] = ["특보", "예비특보", "관심"];
+export const isImportant = (a: AppAlert) => IMPORTANT_KINDS.includes(a.kind);
+
+/** 벨 숫자: 아직 안 읽은 '중요' 알림 개수(읽음 기록 jh.alerts.seen 구조는 그대로) */
+export function unseenCount(alerts: AppAlert[], seen: Set<string>): number {
+  return alerts.filter((a) => isImportant(a) && !seen.has(a.id)).length;
 }
