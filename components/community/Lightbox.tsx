@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { SpinRing } from "../ui";
 
 export function Lightbox({ urls, alts, start, onClose }: { urls: (string | null)[]; alts: string[]; start: number; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const [i, setI] = useState(start);
+  const [loaded, setLoaded] = useState<Record<number, boolean>>({});
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -50,10 +52,15 @@ export function Lightbox({ urls, alts, start, onClose }: { urls: (string | null)
         className="no-scrollbar flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto"
       >
         {urls.map((u, k) => (
-          <div key={k} className="flex h-full w-full shrink-0 snap-center items-center justify-center p-2">
+          <div key={k} className="relative flex h-full w-full shrink-0 snap-center items-center justify-center p-2">
+            {!loaded[k] && (
+              <span className="absolute inset-0 flex items-center justify-center text-on-deep" aria-hidden>
+                <SpinRing size={28} />
+              </span>
+            )}
             {u && (
               // eslint-disable-next-line @next/next/no-img-element -- 서명된 임시 주소를 원본 크기로 보여 준다
-              <img src={u} alt={alts[k] ?? ""} onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full object-contain" />
+              <img src={u} alt={alts[k] ?? ""} onLoad={() => setLoaded((m) => ({ ...m, [k]: true }))} onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full object-contain" />
             )}
           </div>
         ))}
