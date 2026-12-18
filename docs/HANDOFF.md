@@ -15,6 +15,7 @@
   - AI: 일반 질문도 답함, 실시간 질문만 도구 강제(lib/agent/intent.ts), 행사 도구 get_events 추가. 로컬에서 '이번주 행사'·'고기국수 먹는 법'·'돌하르방' 답 확인.
   - 주간 순서: 날씨 → 배출(작게) → 행사 → 오일장 → 나들이 → 물때.
   - 내 정보 = 로그인 관리 + '내 기록'(글+사진 4장, 공유/나만 보기, 3칸 격자). 커뮤니티 = 공개 글 + 예시 글(공개 라이선스 사진). 코드: components/community/(PostCard·Composer·photos·Reviews), lib/community/samples.ts, data/sample-posts.json, public/samples/.
+  - DB: supabase/migrations/003_inquiries.sql(문의 표·inquiry-photos 보관함)을 2026-12-18 학교에서 사용자가 SQL Editor로 적용함(Success). 로그인한 상태의 실제 문의 보내기는 아직 확인 전.
   - DB: supabase/migrations/002_posts_photos.sql을 Supabase SQL Editor에서 적용함. 로컬에서 사진 올리기→나만 보기→지우기(사진도 지워짐) 확인, 로그인 안 한 사람은 나만 보기 글·사진을 못 보는 것 확인.
   - 행사: 한국문화정보원 공연·전시 출처 코드 추가(lib/events/culture.ts). **사용자가 data.go.kr에서 '한국문화정보원_한눈에보는문화정보조회서비스'(15138937) 활용신청 필요** — 지금은 '등록되지 않은 서비스키(30)'라 화면에 '승인 대기'. 승인되면 응답 항목 이름 확인 후 data/culture-source.json verified:true.
   - 검사: 단위 211개, 화면(e2e) 57개 통과.

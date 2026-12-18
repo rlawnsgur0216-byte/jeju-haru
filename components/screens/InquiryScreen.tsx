@@ -16,6 +16,7 @@ import {
   type InquiryCategory,
 } from "@/lib/community/inquiries";
 import { BackLink } from "../BackLink";
+import { Toast } from "../Toast";
 import { Card, Chip, EmptyState, ErrorState, LoadingBlock, Notice, SpinRing } from "../ui";
 import { useOnline } from "../hooks";
 import { useAuth } from "../community/useAuth";
@@ -35,7 +36,8 @@ export function InquiryScreen() {
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [toast, setToast] = useState(0);
+  const hideToast = useCallback(() => setToast(0), []);
   const [list, setList] = useState<ListState>({ status: "loading" });
   const fileRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef(photos);
@@ -92,7 +94,7 @@ export function InquiryScreen() {
       setPhotos([]);
       setBody("");
       setCategory("");
-      setSent(true);
+      setToast(Date.now());
       void load();
     } catch (e) {
       if (paths.length) await removePhotos(sb, paths, INQUIRY_BUCKET).catch(() => {});
@@ -120,11 +122,7 @@ export function InquiryScreen() {
 
       {uid && (
         <>
-          {sent && (
-            <div className="mb-3">
-              <Notice tone="sea">문의를 보냈어요. 답변이 오면 아래 &lsquo;내 문의&rsquo;에 보여요.</Notice>
-            </div>
-          )}
+          {toast > 0 && <Toast key={toast} message="문의가 등록됐어요" onDone={hideToast} />}
           {!online && (
             <div className="mb-3">
               <Notice>오프라인이에요. 인터넷이 연결되면 보낼 수 있어요.</Notice>
