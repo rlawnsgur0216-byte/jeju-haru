@@ -4,7 +4,7 @@ import { AlertTriangle, ExternalLink, Sunrise, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { describeWind } from "@/lib/wind";
 import { kst } from "@/lib/date";
-import { groupPreliminary } from "@/lib/sea/warnText";
+import { prelimParts } from "@/lib/sea/warnText";
 import { relWhen } from "@/lib/todo";
 import type { AirGrade, Part, SeaPayload, TideDay } from "@/lib/sea/types";
 import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing } from "./ui";
@@ -18,9 +18,11 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
   const p = sea.data?.warnings;
   const items = p?.data?.items ?? [];
   const today = kst(now ?? new Date()).ymd;
-  const pre = groupPreliminary(p?.data?.preliminary ?? []).map((g) =>
-    g.whens.length ? `${g.whens.map((w, k) => (k === 0 ? relWhen(w, today) : w.replace(/^\d+일\s*/, ""))).join("·")} ${g.kind}` : g.kind,
-  );
+  // 시간대마다 구역이 다를 수 있어 한 줄씩: "내일 새벽 풍랑 예비특보 · 남서쪽 먼바다"
+  const pre = [...new Set((p?.data?.preliminary ?? []).map((l) => {
+    const x = prelimParts(l);
+    return [x.when ? `${relWhen(x.when, today)} ${x.kind}` : x.kind, x.area].filter(Boolean).join(" · ");
+  }))];
   if (!p || (!items.length && !pre.length)) return null;
   const severe = items.some((w) => w.level === "경보");
   const mountain = items.some((w) => conf.mountain.kinds.includes(w.kind));

@@ -50,3 +50,27 @@ export function groupPreliminary(lines: string[], filter?: RegExp): { kind: stri
     text: whens.length ? `${kind}(${whens.map((x, i) => (i === 0 ? x : x.replace(/^\d+일\s*/, ""))).join("·")})` : kind,
   }));
 }
+
+/** 구역 이름을 짧게: "제주도앞바다(제주도서부앞바다)" → "서부 앞바다", "제주도남서쪽안쪽먼바다, 제주도남서쪽바깥먼바다" → "남서쪽 먼바다" */
+export function prelimArea(line: string): string {
+  const raw = line.split(":").slice(1).join(":").trim();
+  if (!raw) return "";
+  const out: string[] = [];
+  for (const part of raw.split(/,\s*/)) {
+    const inner = /\(([^)]+)\)/.exec(part)?.[1] ?? part; // 괄호 안이 더 자세한 구역
+    const name = inner
+      .replace(/^제주도/, "")
+      .replace(/(안쪽|바깥)(?=먼바다)/, "")
+      .replace(/(앞바다|먼바다)$/, " $1")
+      .trim();
+    const label = name || "제주 전체";
+    if (!out.includes(label)) out.push(label);
+  }
+  return out.join(", ");
+}
+
+/** 예비특보 한 줄 → { when: "19일 새벽", kind: "풍랑 예비특보", area: "남서쪽 먼바다" } */
+export function prelimParts(line: string): { when: string; kind: string; area: string } {
+  const m = /^(.+ 예비특보)\((.+)\)$/.exec(prelimCompact(line));
+  return { kind: m ? m[1] : prelimCompact(line), when: m ? m[2] : "", area: prelimArea(line) };
+}

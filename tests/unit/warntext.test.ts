@@ -23,3 +23,14 @@ describe("특보 문장", () => {
     expect(wrongPremise("갯바위 낚시해도 돼?", none)).toBeNull();
   });
 });
+
+describe("예비특보 구역 짧게", () => {
+  it("괄호 안 자세한 구역, 안쪽·바깥 먼바다는 하나로", async () => {
+    const { prelimArea, prelimParts } = await import("../../lib/sea/warnText");
+    expect(prelimArea("풍랑 예비특보 · 12월 19일 오전(09시~12시) : 제주도앞바다(제주도서부앞바다)")).toBe("서부 앞바다");
+    expect(prelimArea("풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 제주도남서쪽안쪽먼바다, 제주도남서쪽바깥먼바다")).toBe("남서쪽 먼바다");
+    expect(prelimArea("강풍 예비특보 · 12월 19일 오후 : 제주도북부, 제주도산지")).toBe("북부, 산지");
+    expect(prelimArea("구역 없는 줄")).toBe("");
+    expect(prelimParts("풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 제주도남서쪽안쪽먼바다")).toEqual({ kind: "풍랑 예비특보", when: "19일 새벽", area: "남서쪽 먼바다" });
+  });
+});
