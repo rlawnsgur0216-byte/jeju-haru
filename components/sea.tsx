@@ -30,28 +30,31 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
     <section
       aria-labelledby="warn-title"
       role="status"
-      className={`rounded-r20 border-2 border-risk px-4 pt-3 ${mountain ? "pb-1" : "pb-3"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
+      className={`rounded-r20 border-2 border-risk px-3.5 pt-2 ${mountain ? "pb-0.5" : "pb-2"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
     >
-      <div className="flex items-start gap-2.5">
-        <AlertTriangle size={20} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
+      <div className="flex items-start gap-2">
+        <AlertTriangle size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 break-keep text-body font-semibold">
-            {items.length ? `${names} 발효 중` : "기상 특보 예고"}
-            {p.status === "demo" && <DemoChip label="데모 특보" />}
-          </h2>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 break-keep text-label font-semibold">
+              {items.length ? `${names} 발효 중` : "기상 특보 예고"}
+              {p.status === "demo" && <DemoChip label="데모 특보" />}
+            </h2>
+            {/* 출처(근거)는 지우지 않고 제목 오른쪽에 작게 */}
+            <span className={`shrink-0 text-label ${severe ? "" : "text-ink-secondary"}`}>기상청{p.status === "stale" ? " · 이전 자료" : ""}</span>
+          </div>
           {items.length > 0 && (
             <p className={`truncate text-caption ${severe ? "" : "text-ink-secondary"}`} title={areas}>
               {areas}
             </p>
           )}
           {pre.length > 0 && (
-            <ul className={`mt-0.5 text-caption font-medium ${severe ? "" : "text-risk"}`}>
+            <ul className={`text-caption font-medium ${severe ? "" : "text-risk"}`}>
               {pre.slice(0, 3).map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
           )}
-          <p className={`mt-0.5 text-label ${severe ? "" : "text-ink-secondary"}`}>기상청 특보·예비특보{p.status === "stale" ? " · 이전 자료" : ""}</p>
           {mountain && (
             <a href={conf.mountain.hallasan_url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-caption font-medium underline">
               한라산·산간도로 통제 가능 · 공식 안내 보기 <ExternalLink size={12} strokeWidth={1.75} aria-hidden />
