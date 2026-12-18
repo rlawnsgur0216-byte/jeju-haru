@@ -6,6 +6,7 @@ import { addDays, kst, type Ymd } from "../date";
 import { ApiError } from "../sea/parse";
 import { eventItems, mergeEvents, parseEvents } from "./parse";
 import { cultureSource, fetchCulture } from "./culture";
+import { curatedEvents } from "./curated";
 import type { EventsPayload, JejuEvent } from "./types";
 
 const TTL = 60 * 60 * 1000; // 1시간
@@ -29,29 +30,57 @@ export function demoEvents(from: Ymd, to: Ymd): JejuEvent[] {
   return [mk(1, -2, 4), mk(2, 2, 1), mk(3, 6, 2), mk(4, 12, 3), mk(5, 20, 0)].filter((e) => e.end >= from && e.start <= to);
 }
 
-async function fetchLive(key: string, from: Ymd, to: Ymd): Promise<JejuEvent[]> {
-  const keyPart = key.includes("%") ? key : encodeURIComponent(key);
-  // 오래 이어지는 행사(전시 등)도 잡히게 시작일 기준을 90일 앞당겨 받고, 날짜는 받은 뒤 거른다
-  const params = new URLSearchParams({
-    numOfRows: "300",
-    pageNo: "1",
-    MobileOS: "ETC",
-    MobileApp: "jeju-haru",
-    _type: "json",
-    arrange: "A",
-    eventStartDate: compact(addDays(from, -90)),
-    [conf.region_param]: conf.region_code,
-  });
-  const res = await fetch(`${conf.endpoint}?serviceKey=${keyPart}&${params}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+async function getJson(url: string, timeout = 8000): Promise<unknown> {
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) });
   const body = await res.text();
-  let json: unknown;
   try {
-    json = JSON.parse(body);
+    return JSON.parse(body);
   } catch {
     const code = body.match(/<returnReasonCode>(\d+)</)?.[1] ?? "";
     throw new ApiError(`not json (HTTP ${res.status}${code ? ` code ${code}` : ""})`, ["20", "30", "31"].includes(code), code);
   }
-  return parseEvents(eventItems(json), from, to, conf.detail_link);
+}
+
+/** 관광공사 상세의 homepage는 '<a href="https://...">...</a>' 같은 글이라 첫 https 주소만 꺼낸다 */
+export function homepageUrl(v: unknown): string | null {
+  const m = String(v ?? "").match(/https?:\/\/[^\s"'<>]+/i);
+  return m ? m[0].replace(/^http:\/\//i, "https://") : null;
+}
+
+async function fetchLive(key: string, from: Ymd, to: Ymd): Promise<JejuEvent[]> {
+  const keyPart = key.includes("%") ? key : encodeURIComponent(key);
+  // 오래 이어지는 행사(전시 등)도 잡히게 시작일 기준을 lookback_days 앞당겨 받고, 100개씩 끝 쪽까지(최대 10쪽) 받은 뒤 날짜로 거른다
+  const raw: unknown[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const params = new URLSearchParams({
+      numOfRows: "100",
+      pageNo: String(page),
+      MobileOS: "ETC",
+      MobileApp: "jeju-haru",
+      _type: "json",
+      arrange: "A",
+      eventStartDate: compact(addDays(from, -conf.lookback_days)),
+      [conf.region_param]: conf.region_code,
+    });
+    const items = eventItems(await getJson(`${conf.endpoint}?serviceKey=${keyPart}&${params}`));
+    raw.push(...items);
+    if (items.length < 100) break;
+  }
+  const events = parseEvents(raw, from, to, conf.detail_link);
+  // 공식 홈페이지가 있으면 그 주소로(행사가 적어 앞 20개만, 하나가 실패해도 나머지는 그대로)
+  await Promise.all(
+    events.slice(0, 20).map(async (e) => {
+      try {
+        const p = new URLSearchParams({ MobileOS: "ETC", MobileApp: "jeju-haru", _type: "json", contentId: e.id });
+        const [d] = eventItems(await getJson(`${conf.detail_endpoint}?serviceKey=${keyPart}&${p}`, 5000));
+        const home = homepageUrl(d?.homepage);
+        if (home) Object.assign(e, { link: home, linkType: "official" });
+      } catch {
+        /* 검색 링크 그대로 */
+      }
+    }),
+  );
+  return events;
 }
 
 function reason(err: unknown): string {
@@ -80,12 +109,14 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
   if (!key) return demo();
   if (last && last.day === from && now.getTime() - last.at < TTL) return last.data;
   try {
-    const [tour, culture] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to)]);
+    const [tour, culture] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to, conf.lookback_days)]);
     if (tour.status === "rejected") throw tour.reason;
     const extraStatus = culture.status === "fulfilled" ? "live" : culture.reason instanceof ApiError && culture.reason.notApproved ? "pending" : "error";
     if (culture.status === "rejected" && extraStatus === "error") console.warn("[events] 문화정보 실패:", culture.reason instanceof Error ? culture.reason.message : "");
     const extraList = culture.status === "fulfilled" ? culture.value : [];
-    const events = mergeEvents(tour.value, extraList);
+    const curated = curatedEvents(from, to);
+    if (curated.invalid) console.warn(`[events] 직접 정리 파일에서 형식이 틀린 항목 ${curated.invalid}개를 뺐어요`);
+    const events = mergeEvents(tour.value, extraList, curated.events);
     const data: EventsPayload = {
       ...base,
       mode: "live",

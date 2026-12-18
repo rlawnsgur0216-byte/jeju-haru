@@ -53,21 +53,44 @@ export function parseEvents(raw: any[], from: Ymd, to: Ymd, linkBase: string): J
     const addr = [text(r.addr1), text(r.addr2)].filter(Boolean).join(" ") || null;
     // 목록용 작은 사진(firstimage2) 먼저. 관광공사 사진은 공공누리(출처 표시)
     const image = httpsImage(r.firstimage2) ?? httpsImage(r.firstimage);
-    out.push({ id, title, start, end, addr, tel: text(r.tel), link: linkBase + encodeURIComponent(title), image, imageCredit: image ? "한국관광공사" : undefined });
+    out.push({ id, title, start, end, addr, tel: text(r.tel), link: linkBase + encodeURIComponent(title), linkType: "search", origin: "tour", image, imageCredit: image ? "한국관광공사" : undefined });
   }
   return out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
 }
 
-/** 두 출처 합치기: 제목이 같은(띄어쓰기·괄호 무시) 행사는 먼저 온 것(관광공사)만 남기고 시작일 순으로. */
-export function mergeEvents(primary: JejuEvent[], extra: JejuEvent[]): JejuEvent[] {
-  const key = (t: string) => t.replace(/\s|\(.*?\)|\[.*?\]/g, "").toLowerCase();
-  const seen = new Set(primary.map((e) => key(e.title)));
-  const out = [...primary];
-  for (const e of extra) {
-    const k = key(e.title);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(e);
+/** 제목 비교용: 짧은 괄호 덧말(2027)·[무료] 등과 띄어쓰기·특수문자를 지우고 소문자로 */
+export const normTitle = (t: string) => t.replace(/\([^)]{0,12}\)|\[[^\]]{0,12}\]/g, "").replace(/[^0-9a-z가-힣]/gi, "").toLowerCase();
+/** 장소 비교용: 시·도·시군 이름과 띄어쓰기·특수문자를 지운다 */
+const normPlace = (p: string | null) => (p ?? "").replace(/제주특별자치도|제주도|제주시|서귀포시/g, "").replace(/[^0-9a-z가-힣]/gi, "").toLowerCase();
+/** 같은 장소로 볼지: 한쪽이 비었거나, 한쪽이 다른 쪽의 앞 네 글자를 품고 있으면 같다고 본다(주소·장소 이름 표기가 출처마다 달라서) */
+const samePlace = (a: string | null, b: string | null) => {
+  const x = normPlace(a);
+  const y = normPlace(b);
+  if (!x || !y) return true;
+  return x.includes(y.slice(0, 4)) || y.includes(x.slice(0, 4));
+};
+/** 둘 중 남길 것: 공식 링크 > 이미지 > 먼저 온 것. 빠진 칸(주소·전화·이미지·분류)은 다른 쪽에서 채운다 */
+function pickBetter(a: JejuEvent, b: JejuEvent): JejuEvent {
+  const score = (e: JejuEvent) => (e.linkType === "official" ? 2 : 0) + (e.image ? 1 : 0);
+  const [win, lose] = score(b) > score(a) ? [b, a] : [a, b];
+  return {
+    ...win,
+    addr: win.addr ?? lose.addr,
+    tel: win.tel ?? lose.tel,
+    kind: win.kind ?? lose.kind,
+    image: win.image ?? lose.image,
+    imageCredit: win.image ? win.imageCredit : lose.imageCredit,
+    ...(lose.linkType === "official" && win.linkType !== "official" ? { link: lose.link, linkType: "official" as const } : {}),
+  };
+}
+
+/** 여러 출처 합치기: '제목(괄호·띄어쓰기·특수문자 무시) + 시작일 + 장소'가 같으면 한 행사로 합치고 시작일 순으로. */
+export function mergeEvents(...lists: JejuEvent[][]): JejuEvent[] {
+  const out: JejuEvent[] = [];
+  for (const e of lists.flat()) {
+    const i = out.findIndex((o) => normTitle(o.title) === normTitle(e.title) && o.start === e.start && samePlace(o.addr, e.addr));
+    if (i >= 0) out[i] = pickBetter(out[i], e);
+    else out.push(e);
   }
   return out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
 }

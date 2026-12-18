@@ -63,7 +63,7 @@ describe("키가 없으면 데모", () => {
     expect(d.mode).toBe("demo");
     expect(d.verified).toBe(false);
     expect(d.from).toBe("2026-12-17");
-    expect(d.to).toBe("2027-01-15"); // 앞으로 30일(연말 넘김)
+    expect(d.to).toBe("2027-02-14"); // 앞으로 60일(연말 넘김)
     expect(d.events.length > 0).toBe(true);
     expect(d.events.every((e) => e.title.includes("실제 행사 아님"))).toBe(true);
   });

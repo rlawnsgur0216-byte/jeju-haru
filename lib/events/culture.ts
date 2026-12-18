@@ -70,6 +70,9 @@ export function parseCulture(raw: Record<string, string>[], from: Ymd, to: Ymd):
       addr,
       tel: null,
       link: url && /^https?:\/\//.test(url) ? url : conf.detail_search + encodeURIComponent(`제주 ${title}`),
+      // 2026-12-18 진단: 이 API 응답에는 공식 홈페이지 항목이 없어 거의 늘 검색 링크다
+      linkType: url && /^https?:\/\//.test(url) ? "official" : "search",
+      origin: "culture",
       kind: pick(r, "realmName", "realmname") ?? "공연·전시",
       image: httpsImage(pick(r, "thumbnail", "imgUrl")),
       imageCredit: pick(r, "thumbnail", "imgUrl") ? "한국문화정보원" : undefined,
@@ -78,12 +81,12 @@ export function parseCulture(raw: Record<string, string>[], from: Ymd, to: Ymd):
   return out;
 }
 
-export async function fetchCulture(key: string, from: Ymd, to: Ymd): Promise<JejuEvent[]> {
+export async function fetchCulture(key: string, from: Ymd, to: Ymd, lookbackDays = 365): Promise<JejuEvent[]> {
   const keyPart = key.includes("%") ? key : encodeURIComponent(key);
   const all: Record<string, string>[] = [];
-  // 길게 이어지는 전시도 잡히게 시작일을 90일 앞당긴다. 100개씩 최대 3쪽.
-  for (let page = 1; page <= 3; page++) {
-    const params = new URLSearchParams({ from: compact(addDays(from, -90)), to: compact(to), PageNo: String(page), numOfrows: "100", [conf.region_param]: conf.region_value });
+  // 길게 이어지는 전시도 잡히게 시작일을 lookbackDays 앞당기고, 100개씩 끝 쪽까지 받는다(안전하게 최대 20쪽).
+  for (let page = 1; page <= 20; page++) {
+    const params = new URLSearchParams({ from: compact(addDays(from, -lookbackDays)), to: compact(to), PageNo: String(page), numOfrows: "100", [conf.region_param]: conf.region_value });
     const res = await fetch(`${conf.endpoint}?serviceKey=${keyPart}&${params}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
     const items = cultureItems(await res.text());
     all.push(...items);

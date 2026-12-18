@@ -9,7 +9,11 @@
   "region_code_note": "법정동 시도코드 50 = 제주특별자치도. 2026-12-18 첫 실제 응답으로 확인(2026년 제주 행사 27건, 주소가 모두 제주특별자치도). 응답 항목 이름은 eventstartdate·eventenddate·title·addr1·contentid(소문자).",
   "detail_link": "https://korean.visitkorea.or.kr/search/search_list.do?keyword=",
   "detail_link_note": "행사 상세는 한국관광공사 '대한민국 구석구석' 검색으로 연결(2026-12-17 주소 열림 확인).",
-  "days_ahead": 30,
+  "days_ahead": 60,
   "last_verified": "2026-12-18",
-  "verified": true
+  "verified": true,
+  "lookback_days": 365,
+  "lookback_note": "오래 이어지는 전시·행사도 잡히게 시작일 기준을 365일 앞당겨 받고, 오늘~60일 뒤에 하루라도 열리는 것만 남긴다(2026-12-18 진단: 90일→365일로 진행 중 전시 1건 추가).",
+  "detail_endpoint": "https://apis.data.go.kr/B551011/KorService2/detailCommon2",
+  "detail_note": "행사마다 공식 홈페이지(homepage)를 받으려고 부른다. 없거나 실패하면 detail_link 검색으로(linkType=search)."
 }
