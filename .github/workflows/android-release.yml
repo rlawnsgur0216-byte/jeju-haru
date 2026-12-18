@@ -91,18 +91,24 @@ jobs:
           APK=android/app/build/outputs/apk/release/app-release.apk
           BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           echo "### APK 정보" >> "$GITHUB_STEP_SUMMARY"
-          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^application-label|^sdkVersion|^targetSdkVersion" | tee -a "$GITHUB_STEP_SUMMARY"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^application-label:|^sdkVersion|^targetSdkVersion" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "### 서명" >> "$GITHUB_STEP_SUMMARY"
-          "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)|Number of signers" | tee -a "$GITHUB_STEP_SUMMARY"
-          FP=$("$BT/apksigner" verify --print-certs "$APK" | grep "Signer #1 certificate SHA-256 digest" | awk '{print $NF}' | sed 's/../&:/g; s/:$//' | tr a-f A-F)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/certs.txt"
+          grep -E "Verified using v[0-9] scheme|Number of signers|certificate DN|certificate SHA-256" "$RUNNER_TEMP/certs.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # 줄 이름은 apksigner 버전마다 조금 달라서("Signer #1 …", "Signer (minSdkVersion=…) …") 첫 SHA-256 값만 뽑는다
+          FP=$(grep -oE "certificate SHA-256 digest: [0-9a-f]{64}" "$RUNNER_TEMP/certs.txt" | head -1 | awk '{print $NF}' | sed 's/../&:/g; s/:$//' | tr a-f A-F)
+          if [ -z "$FP" ]; then echo "서명 지문을 찾지 못했어요"; cat "$RUNNER_TEMP/certs.txt"; exit 1; fi
           echo "fingerprint=$FP" >> "$GITHUB_OUTPUT"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "assetlinks.json용 SHA-256 지문: \`$FP\` (공개돼도 되는 값)" >> "$GITHUB_STEP_SUMMARY"
           echo "크기: $(stat -c %s "$APK") bytes, 서명 키: ${{ steps.key.outputs.signed == 'true' && '배포용 키' || '디버그 키(배포용 아님)' }}" >> "$GITHUB_STEP_SUMMARY"
           # APK 안에 키·토큰·.env 모양 문자열이 없는지
-          if unzip -l "$APK" | grep -qiE '\.env|\.p12|\.jks|keystore'; then echo "APK에 비밀 파일 이름이 있어요"; exit 1; fi
-          if unzip -p "$APK" | strings | grep -qE 'AIza[0-9A-Za-z_-]{35}|sb_secret_|sk-ant-|ghp_[A-Za-z0-9]{20}|-----BEGIN [A-Z ]*PRIVATE KEY'; then echo "APK에 키 모양 문자열이 있어요"; exit 1; fi
+          unzip -l "$APK" > "$RUNNER_TEMP/files.txt"
+          unzip -p "$APK" | strings > "$RUNNER_TEMP/strings.txt"
+          BADF=$(grep -ciE '(^|/)\.env|\.p12$|\.jks$|\.keystore$|keystore\.properties' "$RUNNER_TEMP/files.txt" || true)
+          BADS=$(grep -cE 'AIza[0-9A-Za-z_-]{35}|sb_secret_|sk-ant-|ghp_[A-Za-z0-9]{20}|-----BEGIN [A-Z ]*PRIVATE KEY|KEYSTORE_PASSWORD|storePassword' "$RUNNER_TEMP/strings.txt" || true)
+          if [ "$BADF" != "0" ] || [ "$BADS" != "0" ]; then echo "APK에 비밀 파일($BADF)이나 키 모양 문자열($BADS)이 있어요"; exit 1; fi
           echo "비밀값 검사: 통과" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 파일 이름 정리
