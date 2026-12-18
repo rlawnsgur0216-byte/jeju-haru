@@ -1,6 +1,7 @@
 // Agent 도구: 실제 데이터(날씨 서비스, data/*.json)를 그대로 쓴다. 서버 전용.
+import { warningSentence } from "../sea/warnText";
 import { z } from "zod";
-import { addDays, diffDays, formatMonthDay, kst, range, WEEKDAYS, dayOfWeek, type Ymd } from "../date";
+import { addDays, diffDays, formatMonthDay, kst, range, WEEKDAYS, dayOfWeek, type Ymd, toValidYmd } from "../date";
 import { wasteForDate, disposalNow, wasteData, type Region } from "../waste";
 import { marketsOn, daysLabel, marketData } from "../markets";
 import { PLACES, placeById, type Place } from "../locations";
@@ -30,7 +31,7 @@ export interface ToolContext {
   defaultPlace: Place;
 }
 
-const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const ymd = z.string().refine((v) => toValidYmd(v) !== null, "달력에 없는 날짜예요(YYYY-MM-DD)");
 
 export const ToolInputs = {
   get_weather: z.object({ place: z.string().max(20).optional(), days: z.number().int().min(1).max(7).optional() }),
@@ -108,7 +109,7 @@ export const TOOL_DEFS = [
   {
     name: "get_sea_sky",
     description:
-      "제주의 바다·하늘 자료를 돌려준다: 지금 발효 중인 기상특보(강풍·풍랑·호우·대설·태풍·황사 등, 기상청), 가까운 측정소 미세먼지·초미세먼지 등급(에어코리아), 7일 일출·일몰(천문연구원), 7일 만조·간조(국립해양조사원). 자료마다 status(live/demo/stale/error)와 출처가 있다. demo면 실제가 아니라고 밝힐 것. 섬 배편 운항 정보는 없다.",
+      "제주의 바다·하늘 자료를 돌려준다: 지금 발효 중인 기상특보와 다가오는 예비특보(강풍·풍랑·호우·대설·태풍·황사 등, 기상청, warning_summary에 한 문장으로), 가까운 측정소 미세먼지·초미세먼지 등급(에어코리아), 7일 일출·일몰(천문연구원), 7일 만조·간조(국립해양조사원). 자료마다 status(live/demo/stale/error)와 출처가 있다. demo면 실제가 아니라고 밝힐 것. 섬 배편 운항 정보는 없다.",
     input_schema: {
       type: "object" as const,
       properties: { place: { type: "string", description: "동네 이름. 비우면 사용자가 고른 동네" } },
@@ -337,13 +338,17 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const parts = [sea.warnings, sea.air, sea.sun, sea.tide];
         const demo = parts.some((p) => p.status === "demo");
         const warn = sea.warnings.data?.items ?? [];
+        const pre = sea.warnings.data?.preliminary ?? [];
+        const warnText = sea.warnings.status === "error" ? null : warningSentence(sea.warnings.data);
         return {
           ok: true,
-          summary: `바다·하늘 · ${place.name} · 특보 ${warn.length ? warn.map((w) => w.name).join("·") : "없음"}${demo ? " · 일부 데모" : ""}`,
+          summary: `바다·하늘 · ${place.name} · 특보 ${warn.length ? warn.map((w) => w.name).join("·") : "없음"}${pre.length ? ` · 예비특보 ${pre.length}건` : ""}${demo ? " · 일부 데모" : ""}`,
           source: demo ? "공공데이터(일부 데모 · 실제 아님)" : "기상청·에어코리아·천문연구원·국립해양조사원",
           content: JSON.stringify({
             place: place.name,
             note: demo ? "status가 demo인 자료는 활용신청 승인 전 데모라 실제가 아님. 답에 반드시 데모라고 밝힐 것." : undefined,
+            // 바다·낚시·갯바위·배 질문이면 이 문장(발효 중 + 예비특보)을 답에 꼭 넣는다. 사용자가 말한 특보가 여기 없으면 먼저 바로잡는다.
+            warning_summary: warnText ?? "특보 자료를 받지 못함(기상청 날씨누리 확인 안내)",
             warnings: { ...partMeta(sea.warnings), items: warn, preliminary: sea.warnings.data?.preliminary, effective_at: sea.warnings.data?.effectiveAt },
             air: { ...partMeta(sea.air), ...sea.air.data },
             sun: { ...partMeta(sea.sun), days: sea.sun.data },

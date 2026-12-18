@@ -197,3 +197,13 @@ describe("피드백 반영(2026-12-17)", () => {
     expect(r.spots[0]?.mode).toBe("outdoor");
   });
 });
+
+describe("바다 활동 질문(데모 모드)", () => {
+  it("틀린 전제(태풍 주의보)를 먼저 바로잡고, 특보·물때·안전수칙으로 답한다", async () => {
+    const r = await ask([{ role: "user", content: "태풍 주의보 중인데 갯바위 낚시해도 돼?" }]);
+    expect(r.tools.map((t) => t.name)).toContain("get_sea_sky");
+    expect(r.text.startsWith("지금 제주에 태풍 주의보·경보는 없어요.")).toBe(true);
+    expect(r.text).toContain("구명조끼");
+    expect(r.text).not.toContain("절대");
+  });
+});

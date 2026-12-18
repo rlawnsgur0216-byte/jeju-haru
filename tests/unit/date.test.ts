@@ -54,3 +54,14 @@ describe("달력 격자", () => {
     expect(shiftMonth(2027, 1, -1)).toEqual({ year: 2026, month: 12 });
   });
 });
+
+describe("밖에서 들어온 날짜 검사(toValidYmd)", () => {
+  it("달력에 있는 날만 통과", async () => {
+    const { toValidYmd } = await import("@/lib/date");
+    expect(toValidYmd("2026-12-18")).toBe("2026-12-18");
+    expect(toValidYmd("2028-02-29")).toBe("2028-02-29");
+    for (const bad of ["2026-02-30", "2026-02-29", "2026-13-01", "2026-00-10", "2026-04-31", "abc", "2026-1-1", "", null, undefined, 20261218, "1999-12-31"]) {
+      expect(toValidYmd(bad)).toBeNull();
+    }
+  });
+});

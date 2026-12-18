@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Store } from "lucide-react";
-import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS } from "@/lib/date";
+import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS, toValidYmd } from "@/lib/date";
 import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { usePlace } from "../PlaceProvider";
 import { MarketEventsSwitch } from "../MarketEventsSwitch";
@@ -18,7 +18,7 @@ export function MarketScreen() {
   const initial = params.get("d");
   const [ym, setYm] = useState<{ year: number; month: number } | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(/^\d{4}-\d{2}-\d{2}$/.test(initial ?? "") ? initial : null);
+  const [picked, setPicked] = useState<string | null>(toValidYmd(initial));
 
   if (!now) {
     return (

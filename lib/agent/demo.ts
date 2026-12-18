@@ -1,4 +1,5 @@
 // 데모 모드: AI 키가 없을 때. 언어 생성만 정해진 규칙으로 하고, 도구는 실제 모드와 똑같이 실제 데이터로 부른다.
+import { preliminaryShort, warningSentence, wrongPremise } from "../sea/warnText";
 import { addDays, dayOfWeek, formatMonthDay, kst, WEEKDAYS, type Ymd } from "../date";
 import { PLACES } from "../locations";
 import { wasteForDate } from "../waste";
@@ -21,6 +22,8 @@ const RE = {
   weekend: /주말|토요일|일요일/,
   week: /이번 ?주|일주일|7일/,
   warning: /(특보|주의보|경보|태풍)/,
+  // 바다 활동: 특보·예비특보·물때를 함께 보고 답한다
+  seaActivity: /(낚시|갯바위|방파제|해수욕|물놀이|수영|서핑|스노클|카약|패들|요트|바다 ?(에 )?(들어|놀|나가)|해안 ?산책)/,
   ferry: /(여객선|배편|배 ?(떠|뜨|있|운항|타|다녀|들어)|가파도|마라도|비양도|추자도|우도 ?(가|들어|배|들어가)|결항|운항)/,
   air: /(미세먼지|황사|초미세|공기 ?(질|어때|좋|나빠))/,
   sun: /(일출|일몰|해 ?(가 )?(뜨|지|돋)|노을|해돋이|해넘이)/,
@@ -120,7 +123,9 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
 
   // 한 질문에 여러 주제가 섞이면(예: "우도 배 뜨고 물때는?") 주제마다 답을 모아 차례로 말한다.
   const answers: string[] = [];
-  const seaTopics = (["warning", "ferry", "air", "sun", "tide"] as const).filter((k) => RE[k].test(text));
+  const activity = RE.seaActivity.test(text);
+  // 바다 활동을 물으면 특보는 활동 답에서 함께 말한다(따로 두 번 말하지 않게)
+  const seaTopics = ([...(activity ? (["seaActivity"] as const) : []), ...(["warning", "ferry", "air", "sun", "tide"] as const).filter((k) => !(activity && k === "warning") && RE[k].test(text))] as const);
   const seaOut = seaTopics.length ? parse(await tool("get_sea_sky", placeArg)) : null;
   if (seaOut?.error) answers.push("지금은 바다·하늘 자료를 받지 못했어요. 잠시 뒤 다시 물어봐 주세요.");
   else if (seaOut) for (const seaTopic of seaTopics) {
@@ -133,10 +138,32 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     const seaWarn: string[] = !seaTopics.includes("warning") && !failed(out.warnings) ? (out.warnings.items as { name: string; kind: string }[]).filter((x) => /풍랑|태풍/.test(x.kind + x.name)).map((x) => x.name) : [];
     const warnNote = seaWarn.length ? ` 지금 ${seaWarn.join(", ")}가 발효 중이라 배가 통제될 수 있어요.` : "";
     let body = "";
-    if (seaTopic === "warning") {
+    if (seaTopic === "seaActivity") {
       const w = out.warnings;
+      if (failed(w)) body = "지금은 특보 자료를 받지 못했어요. 바다에 가기 전에 기상청 날씨누리에서 특보를 꼭 확인하세요.";
+      else {
+        const wrong = wrongPremise(text, w);
+        const items = w.items as { name: string; areas: string[] }[];
+        const pre = (w.preliminary ?? []) as string[];
+        const parts: string[] = [];
+        if (wrong) parts.push(`지금 제주에 ${wrong === "특보" ? "발효 중인 기상특보" : `${wrong} 주의보·경보`}는 없어요.`);
+        if (items.length) parts.push(`${wrong ? "대신 " : "지금 제주에 "}${items.map((x) => `${x.name}(${x.areas.join(", ")})`).join(", ")}가 발효 중이에요.`);
+        else if (!wrong) parts.push("지금 제주에 발효 중인 기상특보는 없어요.");
+        if (pre.length) parts.push(`다만 ${pre.map(preliminaryShort).join(", ")}가 예고돼 있어요.`);
+        const d = (out.tide.days ?? []).find((x: { date: string }) => x.date === date);
+        const hi = !failed(out.tide) && d ? d.events.filter((e: { type: string }) => e.type === "high").map((e: { time: string }) => e.time).join(", ") : "";
+        if (items.length) parts.push("특보가 풀릴 때까지 갯바위·방파제 낚시와 바다 활동은 하지 마세요.");
+        else if (pre.length) parts.push("예보된 시간대에는 갯바위·방파제에 가지 말고, 그 전에도 너울이 커질 수 있으니 조심하세요.");
+        else parts.push("특보가 없어도 너울과 바람에 따라 위험할 수 있어요.");
+        if (hi) parts.push(`${out.tide.station} 기준 ${dayLabel} 만조는 ${hi}이니 물이 들어오는 시각엔 갯바위에서 떨어져 있으세요.`);
+        parts.push("구명조끼를 입고 혼자 가지 마세요.");
+        body = parts.join(" ") + demoNote(w);
+      }
+    } else if (seaTopic === "warning") {
+      const w = out.warnings;
+      const wrong = wrongPremise(text, w);
       if (failed(w)) body = "지금은 특보 자료를 받지 못해 모르겠어요. 기상청 날씨누리에서 확인해 주세요.";
-      else if (!w.items.length) body = `지금 제주에 발효 중인 기상특보는 없어요.${w.preliminary?.length ? ` 예비특보: ${w.preliminary.join(" / ")}.` : ""}${demoNote(w)}`;
+      else if (!w.items.length) body = `${wrong && wrong !== "특보" ? `지금 제주에 ${wrong} 주의보·경보는 없어요. ` : ""}${warningSentence(w)}${demoNote(w)}`;
       else body = `지금 제주에는 ${w.items.map((x: { name: string; areas: string[] }) => `${x.name}(${x.areas.join(", ")})`).join(", ")}가 발효 중이에요. 바깥 일정은 짧게 잡고, 한라산·산간도로는 출발 전 공식 통제 안내를 확인하세요.${demoNote(w)}`;
     } else if (seaTopic === "ferry") {
       // 섬 배편 운항 정보는 제공하지 않는다(2026-12-17 삭제). 특보가 있으면 통제 가능성만 알린다.
