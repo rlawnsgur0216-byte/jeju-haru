@@ -85,6 +85,11 @@
   --text-num-m--letter-spacing: -0.01em;
   --text-num-s: 15px;
   --text-num-s--line-height: 20px;
+  /* 홈 맨 위 앱 이름(로고) */
+  --text-brand: 32px;
+  --text-brand--line-height: 40px;
+  --text-brand--letter-spacing: -0.02em;
+  --text-brand--font-weight: 800;
   --text-title-l: 28px;
   --text-title-l--line-height: 38px;
   --text-title-l--letter-spacing: -0.02em;

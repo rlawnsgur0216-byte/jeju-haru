@@ -38,7 +38,7 @@ export function TodayScreen() {
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <header className="pt-2">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="font-hangul-old text-title-l text-sea">
+          <h1 className="font-hangul-old text-brand text-sea">
             제주 ᄒᆞ루<span className="sr-only"> · 오늘의 제주</span>
           </h1>
           <span className="flex items-center gap-1">
@@ -46,8 +46,8 @@ export function TodayScreen() {
             <NotificationBell alerts={alerts} />
           </span>
         </div>
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="min-w-0 text-caption font-medium text-ink-secondary">{TAGLINE}</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <p className="min-w-0 break-keep text-body font-semibold text-sea">{TAGLINE}</p>
           <p className="shrink-0 font-num text-caption text-ink-secondary">{now ? `${formatMonthDay(kst(now).ymd)}(${WEEKDAYS[dayOfWeek(kst(now).ymd)]})` : ""}</p>
         </div>
       </header>
