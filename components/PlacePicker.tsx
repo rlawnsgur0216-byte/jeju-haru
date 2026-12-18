@@ -61,9 +61,9 @@ export function PlacePicker() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`동네 선택, 현재 ${place.name}`}
-        className="flex h-11 items-center gap-1.5 rounded-full border border-line bg-bg-raised pr-3 pl-3.5 text-body font-medium text-ink-primary"
+        className="flex h-11 items-center gap-1.5 rounded-full border border-line bg-bg-raised pr-3 pl-3.5 text-body font-medium whitespace-nowrap text-ink-primary"
       >
-        <MapPin size={18} strokeWidth={1.75} className="text-sea" aria-hidden />
+        <MapPin size={18} strokeWidth={1.75} className="hidden text-sea xs:block" aria-hidden />
         {place.name}
         <ChevronDown size={18} strokeWidth={1.75} className="text-ink-secondary" aria-hidden />
       </button>

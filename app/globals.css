@@ -88,6 +88,8 @@
   --text-num-m--letter-spacing: -0.01em;
   --text-num-s: 15px;
   --text-num-s--line-height: 20px;
+  /* 아주 좁은 폰(360px 미만)과 나머지를 나누는 기준 */
+  --breakpoint-xs: 22.5rem;
   /* 홈 맨 위 앱 이름(로고) */
   --text-brand: 32px;
   --text-brand--line-height: 40px;

@@ -38,7 +38,7 @@ export function TodayScreen() {
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <header className="pt-2">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="font-hangul-old text-brand text-sea">
+          <h1 className="font-hangul-old text-title-l whitespace-nowrap text-sea xs:text-brand">
             제주 ᄒᆞ루<span className="sr-only"> · 오늘의 제주</span>
           </h1>
           <span className="flex items-center gap-1">
