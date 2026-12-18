@@ -125,6 +125,21 @@ test.describe("390px 첫 화면", () => {
     await expect(page.getByRole("search")).toHaveCount(0);
   });
 
+  test("오늘: 로고·한 줄 소개, 벨 → 알림 화면(새 알림·공지사항·이번 주 행사)", async ({ page }) => {
+    await fixClock(page);
+    await page.goto("/?simulate=warn");
+    await settle(page);
+    await expect(page.getByRole("heading", { level: 1, name: /제주 ᄒᆞ루/ })).toBeVisible();
+    await expect(page.getByText("제주에 머무는 하루, 날씨·배출·장터를 한눈에")).toBeVisible();
+    await page.getByRole("link", { name: /^알림/ }).click();
+    await expect(page.getByRole("heading", { name: "알림", exact: true })).toBeVisible();
+    await expect(page.getByText(/발효 중/).first()).toBeVisible(); // 시험용 특보가 새 알림 맨 위
+    await page.getByRole("tab", { name: "공지사항" }).click();
+    await expect(page.getByText("공연·전시 정보가 추가됐어요")).toBeVisible();
+    await page.getByRole("tab", { name: "이번 주 행사" }).click();
+    await expect(page.getByRole("link", { name: "행사 탭에서 전체 보기" })).toBeVisible();
+  });
+
   // 특보가 2개 이상이고 한라산 안내까지 붙는 가장 긴 띠에서는 장터 카드가 첫 화면 아래로 갈 수 있음(DECISIONS 2026-12-16). 배출 카드까지는 보여야 함.
   test("오늘: 가장 긴 특보 띠가 있어도 배출 카드는 첫 화면에 보임", async ({ page }) => {
     await fixClock(page);

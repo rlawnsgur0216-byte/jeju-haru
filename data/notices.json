@@ -1,0 +1,44 @@
+{
+  "description": "앱 공지사항(알림 화면 '공지사항'). 앱이 바뀐 점만 적는다. 새 공지는 맨 위에 추가.",
+  "items": [
+    {
+      "id": "2026-12-18-culture",
+      "date": "2026-12-18",
+      "title": "공연·전시 정보가 추가됐어요",
+      "body": "행사 탭과 오늘 화면에 제주 공연·전시(한국문화정보원)가 관광공사 행사와 함께 보여요.",
+      "href": "/events",
+      "source_url": "https://github.com/rlawnsgur0216-byte/jeju-haru/commits/main",
+      "last_verified": "2026-12-18",
+      "verified": true
+    },
+    {
+      "id": "2026-12-18-community",
+      "date": "2026-12-18",
+      "title": "커뮤니티와 내 기록을 열었어요",
+      "body": "카카오로 로그인하면 다녀온 곳을 사진과 함께 기록하고, 원하면 커뮤니티에 공유할 수 있어요.",
+      "href": "/community",
+      "source_url": "https://github.com/rlawnsgur0216-byte/jeju-haru/commits/main",
+      "last_verified": "2026-12-18",
+      "verified": true
+    },
+    {
+      "id": "2026-12-18-ai",
+      "date": "2026-12-18",
+      "title": "AI에게 물어보기가 실제로 답해요",
+      "body": "오른쪽 아래 돋보기 버튼 → 'AI에게 물어보기'에서 날씨·배출·장터·행사를 물어보세요. 답은 참고용이에요.",
+      "href": "/ask",
+      "source_url": "https://github.com/rlawnsgur0216-byte/jeju-haru/commits/main",
+      "last_verified": "2026-12-18",
+      "verified": true
+    },
+    {
+      "id": "2026-12-17-ferry",
+      "date": "2026-12-17",
+      "title": "섬 배편 정보는 내렸어요",
+      "body": "제공 기관 자료가 자주 끊겨 정확하게 보여 드리기 어려웠어요. 우도·마라도 등 배편은 터미널이나 선사에 직접 확인해 주세요.",
+      "source_url": "https://github.com/rlawnsgur0216-byte/jeju-haru/commits/main",
+      "last_verified": "2026-12-18",
+      "verified": true
+    }
+  ]
+}

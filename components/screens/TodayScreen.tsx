@@ -1,7 +1,8 @@
 "use client";
+import { useMemo } from "react";
 import Link from "next/link";
 import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
-import { formatLong, formatClock, formatMonthDay, kst } from "@/lib/date";
+import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
@@ -11,25 +12,36 @@ import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, Refre
 import { WeatherIcon } from "../WeatherIcon";
 import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
-import { useNow, useSea, useWeather } from "../hooks";
+import { useEvents, useNow, useSea, useWeather } from "../hooks";
 import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
 import { OutingToday } from "../OutingToday";
 import { EventsCard } from "../EventsCard";
+import { alertsFor, NotificationBell } from "../alerts";
+
+/** 로고 아래 한 줄 소개(바꾸려면 여기만 고치면 된다) */
+const TAGLINE = "제주에 머무는 하루, 날씨·배출·장터를 한눈에";
 
 export function TodayScreen() {
   const now = useNow();
   const { place, ready } = usePlace();
   const weather = useWeather(place.id, ready);
   const sea = useSea(place.id, ready);
+  const events = useEvents(ready);
+  const alerts = useMemo(() => alertsFor(now, sea.data, events.data), [now, sea.data, events.data]);
 
   return (
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
-      <header className="flex items-end justify-between gap-3 pt-2">
-        <div>
-          <p className="text-caption font-medium text-ink-secondary">{now ? formatLong(kst(now).ymd) : " "}</p>
-          <h1 className="text-title-l">오늘의 제주</h1>
+      <header className="pt-2">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="font-hangul-old text-title-l text-sea">
+            제주 ᄒᆞ루<span className="sr-only"> · 오늘의 제주</span>
+          </h1>
+          <span className="flex items-center gap-1">
+            <PlacePicker />
+            <NotificationBell alerts={alerts} />
+          </span>
         </div>
-        <PlacePicker />
+        <p className="text-caption font-medium text-ink-secondary">{TAGLINE}</p>
       </header>
 
       <WarningBanner sea={sea} />
@@ -84,7 +96,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-2 text-label text-on-deep-muted">
-            지금 · {formatClock(updated.hour, updated.minute)}
+            {formatMonthDay(updated.ymd)}({WEEKDAYS[dayOfWeek(updated.ymd)]}) · {formatClock(updated.hour, updated.minute)}
             {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
           </p>
           <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
