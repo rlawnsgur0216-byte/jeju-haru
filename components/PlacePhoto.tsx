@@ -41,5 +41,5 @@ export function MarketPhoto({ name, size = 56 }: { name: string; size?: 48 | 56 
 
 /** 사진 출처 한 줄(목록 아래) */
 export function PhotoCredit() {
-  return <span className="block text-label text-ink-secondary">사진: 한국관광공사 제공(공공누리 출처 표시) · 사진이 없는 곳은 기본 그림</span>;
+  return <span className="block text-label text-ink-secondary">사진: 한국관광공사(공공누리)·비짓제주 제공(출처 표시) · 사진이 없는 곳은 기본 그림</span>;
 }

@@ -95,15 +95,15 @@ export function EventsSource({ data }: { data: EventsPayload }) {
       </a>{" "}
       · 오늘 {at} 확인 · 일정은 바뀔 수 있으니 공식 안내를 확인하세요.
       {data.events.some((e) => e.image) && (
-        <span className="block">사진: {[...new Set(data.events.map((e) => e.imageCredit).filter(Boolean))].join(" · ")} 제공(공공누리 출처 표시)</span>
+        <span className="block">사진: {[...new Set(data.events.map((e) => e.imageCredit).filter(Boolean))].join(" · ")} 제공(출처 표시)</span>
       )}
       {data.extra?.map((x) => (
         <span key={x.name} className="block">
-          공연·전시:{" "}
+          {x.label ?? "공연·전시"}:{" "}
           <a href={x.url} target="_blank" rel="noopener noreferrer" className="underline">
             {x.name}
           </a>{" "}
-          {x.status === "live" ? `${x.count}개 함께 보여요${x.verified ? "" : " (항목 확인 필요)"}` : x.status === "stale" ? `지금 불러오지 못해 마지막으로 받은 자료 ${x.count}개를 보여요${x.fetchedAt ? `(${kstClock(x.fetchedAt)} 기준)` : ""}` : x.status === "pending" ? "활용신청 승인 대기 중이라 아직 빠져 있어요" : "지금 불러오지 못해 빠져 있어요"}
+          {x.status === "live" ? `${x.liveText ?? `${x.count}개 함께 보여요`}${x.verified ? "" : " (항목 확인 필요)"}` : x.status === "stale" ? `지금 불러오지 못해 마지막으로 받은 자료 ${x.count}개를 보여요${x.fetchedAt ? `(${kstClock(x.fetchedAt)} 기준)` : ""}` : x.status === "pending" ? "활용신청 승인 대기 중이라 아직 빠져 있어요" : "지금 불러오지 못해 빠져 있어요"}
         </span>
       ))}
       </p>

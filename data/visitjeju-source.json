@@ -1,0 +1,13 @@
+{
+  "description": "비짓제주(제주관광공사) 오픈API. 행사 목록에는 날짜가 없어(2026-12-18 실제 응답으로 확인) 행사를 새로 더하지 않고, 이미 있는 행사의 공식 안내 주소·사진과 장소 사진을 보강하는 데만 쓴다. 서버 메모리에 24시간 보관하고 파일로 저장하지 않는다.",
+  "source_name": "비짓제주(제주관광공사) 관광정보 오픈API",
+  "source_url": "https://www.data.go.kr/data/15076361/openapi.do",
+  "license": "이용허락범위 제한 없음(공공데이터포털 표시, 2026-12-18 확인). 사진에 '비짓제주' 출처 표시",
+  "endpoint": "https://api.visitjeju.net/vsjApi/contents/searchList",
+  "endpoint_note": "apiKey·locale=kr·category·page(100개씩). 2026-12-18 실제 응답: c5 축제/행사 1144건, c1 관광지 1314건(오름 107곳, 모두 사진 있음). 항목: contentsid·title·address·roadaddress·introduction·latitude·longitude·repPhoto.photoid.imgpath/thumbnailpath. 시작·종료일 항목은 없고 상세 주소(detail 등)는 404.",
+  "categories": { "events": "c5", "places": "c1" },
+  "detail_link": "https://www.visitjeju.net/kr/detail/view?contentsid=",
+  "detail_link_note": "2026-12-18 상세 주소 열림(HTTP 200) 확인.",
+  "last_verified": "2026-12-18",
+  "verified": true
+}

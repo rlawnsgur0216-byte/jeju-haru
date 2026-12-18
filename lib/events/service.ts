@@ -7,6 +7,7 @@ import { ApiError } from "../sea/parse";
 import { eventItems, mergeEvents, parseEvents } from "./parse";
 import { cultureSource, fetchCulture } from "./culture";
 import { curatedEvents } from "./curated";
+import { catalog, enrichEvents, vjSource } from "../photos/visitjeju";
 import type { EventsPayload, JejuEvent } from "./types";
 
 const TTL = 60 * 60 * 1000; // 1시간
@@ -111,7 +112,8 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
   if (!key) return demo();
   if (last && last.day === from && now.getTime() - last.at < TTL) return last.data;
   try {
-    const [tour, culture] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to, conf.lookback_days)]);
+    // 비짓제주는 날짜가 없어 행사를 더하지 않고, 같은 행사에 공식 안내 주소·사진만 붙인다(키가 없거나 실패하면 빈 목록)
+    const [tour, culture, vj] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to, conf.lookback_days), catalog("events")]);
     if (tour.status === "rejected") throw tour.reason;
     let extraStatus: "live" | "pending" | "error" | "stale" = culture.status === "fulfilled" ? "live" : culture.reason instanceof ApiError && culture.reason.notApproved ? "pending" : "error";
     if (culture.status === "rejected" && extraStatus === "error") console.warn("[events] 문화정보 실패:", culture.reason instanceof Error ? culture.reason.message : "");
@@ -124,13 +126,19 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
     }
     const curated = curatedEvents(from, to);
     if (curated.invalid) console.warn(`[events] 직접 정리 파일에서 형식이 틀린 항목 ${curated.invalid}개를 뺐어요`);
-    const events = mergeEvents(tour.value, extraList, curated.events);
+    const merged = mergeEvents(tour.value, extraList, curated.events);
+    const vjItems = vj.status === "fulfilled" ? vj.value : [];
+    const { events, matched } = enrichEvents(merged, vjItems);
     const data: EventsPayload = {
       ...base,
       mode: "live",
       events,
       verified: conf.verified,
-      extra: [{ name: cultureSource.name, url: cultureSource.url, status: extraStatus, count: extraList.length, verified: cultureSource.verified, ...(extraStatus === "stale" && lastCulture ? { fetchedAt: new Date(lastCulture.at).toISOString() } : {}) }],
+      extra: [{ name: cultureSource.name, url: cultureSource.url, status: extraStatus, count: extraList.length, verified: cultureSource.verified, ...(extraStatus === "stale" && lastCulture ? { fetchedAt: new Date(lastCulture.at).toISOString() } : {}) },
+        ...(process.env.VISITJEJU_API_KEY
+          ? [{ name: vjSource.name, url: vjSource.url, status: vjItems.length ? ("live" as const) : ("error" as const), count: matched, verified: vjSource.verified, label: "공식 안내·사진", liveText: `${matched}개 행사에 비짓제주 공식 안내를 연결했어요` }]
+          : []),
+      ],
     };
     last = { at: now.getTime(), day: from, data };
     return data;

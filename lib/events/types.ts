@@ -20,7 +20,7 @@ export interface JejuEvent {
   kind?: string;
   /** 대표 이미지(포스터·사진) 주소. 없으면 화면에 빈 칸 */
   image?: string | null;
-  /** 이미지 출처 표시("한국관광공사" 등) */
+  /** 이미지 출처 표시("한국관광공사", "비짓제주" 등) */
   imageCredit?: string;
 }
 
@@ -37,5 +37,5 @@ export interface EventsPayload {
   stale?: boolean;
   notice?: string;
   /** 함께 받은 다른 출처(공연·전시). pending = 활용신청 승인 전 */
-  extra?: { name: string; url: string; status: "live" | "pending" | "error" | "stale"; count: number; verified: boolean; fetchedAt?: string }[];
+  extra?: { name: string; url: string; status: "live" | "pending" | "error" | "stale"; count: number; verified: boolean; fetchedAt?: string; /** 줄 앞 이름(없으면 "공연·전시") */ label?: string; /** 받았을 때 보일 문장(없으면 "n개 함께 보여요") */ liveText?: string }[];
 }
