@@ -24,7 +24,8 @@ export function MyMonthCard({ now, place }: { now: Date; place: Place }) {
   }
   const parts: string[] = [];
   if (m.untilArrive != null) parts.push(`입도까지 D-${m.untilArrive}`);
-  if (m.dayN != null) parts.push(`입도 ${m.dayN}일째`);
+  // 1년이 넘으면 날 수 대신 "제주살이 N년째"(4311일째처럼 큰 숫자는 읽기 어려움)
+  if (m.dayN != null) parts.push(m.dayN > 365 && m.career ? m.career : `입도 ${m.dayN}일째`);
   if (m.markets != null && m.market) parts.push(`${m.untilArrive != null ? "입도 뒤" : "앞으로"} ${MONTH_AHEAD_DAYS}일 장날 ${m.markets}번`);
   return (
     <Card className="px-4 py-3" aria-labelledby="month-title">
