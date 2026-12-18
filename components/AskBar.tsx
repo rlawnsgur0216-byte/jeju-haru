@@ -30,7 +30,7 @@ export function AskBar({ placeholder = "오늘 페트병 버려도 돼?", onSubm
     <form onSubmit={submit} className="flex h-14 items-center gap-2 rounded-full border border-line bg-bg-raised pr-2 pl-4 focus-within:border-sea focus-within:ring-2 focus-within:ring-sea" role="search">
       <Sparkles size={20} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
       <label htmlFor="ask-input" className="sr-only">
-        제주 ᄒᆞ루 Agent에게 물어보기
+        제주하루 Agent에게 물어보기
       </label>
       <input
         id="ask-input"

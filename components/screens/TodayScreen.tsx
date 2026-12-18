@@ -1,5 +1,6 @@
 "use client";
 import { useMemo } from "react";
+import { LogoMark } from "../Logo";
 import Link from "next/link";
 import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/date";
@@ -39,8 +40,9 @@ export function TodayScreen() {
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <header className="pt-2">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="font-hangul-old text-title-l whitespace-nowrap text-sea xs:text-brand">
-            제주 ᄒᆞ루<span className="sr-only"> · 오늘의 제주</span>
+          <h1 className="flex items-center gap-2 text-title-l whitespace-nowrap text-ink-primary xs:text-brand">
+            <LogoMark size={36} className="-mt-1 shrink-0" />
+            제주하루<span className="sr-only"> · 오늘의 제주</span>
           </h1>
           <span className="flex items-center gap-1">
             <PlacePicker />
@@ -133,7 +135,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
         </p>
         <span className="-my-3 flex items-center gap-1">
           {line.windAlert === "warn" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-citrus px-2.5 py-1 text-label text-on-brand">
+            <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-label font-semibold text-deep">
               <Wind size={14} strokeWidth={1.75} aria-hidden /> 강풍 주의
             </span>
           )}

@@ -1,33 +1,38 @@
 @import "tailwindcss";
 
-/* ===== 색 토큰 (design_spec 값 그대로) ===== */
+/* ===== 색 토큰 =====
+   브랜드 색 다섯 가지만 쓴다(2026-12-18 사용자 결정, 브랜드 시안 두 번째 이미지).
+     제주 감귤 오렌지 #FF7B25 · 햇살 골드 #FFB326 · 제주 바다 틸 #165B65 · 현무암 차콜 #2E383F · 백사장 크림 #FAF7F0
+   나머지 값은 모두 이 다섯 색을 섞어 만든 단계 색이다(글자 대비 WCAG AA 4.5:1 이상을 계산해 고름).
+   오렌지·골드는 밝아서 글자색으로 쓰지 않는다. 그 위에 글을 얹을 때는 차콜이나 틸 바탕을 쓴다. */
 :root {
-  --bg-base: #f5f3ee;
-  --bg-raised: #ffffff;
-  --bg-sunken: #ece9e1;
-  --ink-primary: #12181b;
-  --ink-secondary: #566066;
-  --ink-tertiary: #848e93;
-  --line-hairline: #e3dfd4;
-  --brand-sea: #0f4c5c;
-  --brand-sea-soft: #dcebee;
-  /* 소개 문구용 한 단계 밝은 바다색(배경 대비 4.9:1, AA) */
-  --brand-sea-mid: #357181;
-  --brand-deep: #0c2a33;
-  --brand-citrus: #e8630a;
-  --brand-citrus-soft: #fce8d6;
-  --brand-citrus-ink: #9a3f05;
-  --state-ok: #256a41;
-  --ok-soft: #ddefe3;
-  --state-warn: #8a5207;
-  --warn-soft: #f8eacb;
-  --state-risk: #a82f20;
-  --risk-soft: #f8ddd8;
-  --on-brand: #ffffff;
-  --on-deep: #f4f1ea;
-  --on-deep-muted: #9db4bb;
-  /* 장터 달력 점: 비상구 표지 초록(흰 바탕 대비 3.2:1) */
-  --mark-exit: #00a651;
+  --bg-base: #f1eee8; /* 크림 + 차콜 4.5% */
+  --bg-raised: #faf7f0; /* 백사장 크림(카드) */
+  --bg-sunken: #e8e6e0; /* 크림 + 차콜 9% */
+  --ink-primary: #2e383f; /* 현무암 차콜(바탕 대비 10.3:1) */
+  --ink-secondary: #5b6266; /* 차콜 + 크림 22%(4.97:1 이상) */
+  --ink-tertiary: #6b7174; /* 차콜 + 크림 30%(카드 위 4.6:1) */
+  --line-hairline: #dddcd7;
+  --brand-sea: #165b65; /* 제주 바다 틸(6.7:1) */
+  --brand-sea-soft: #dfe4df;
+  /* 소개 문구용 한 단계 밝은 틸(바탕 대비 5.0:1) */
+  --brand-sea-mid: #316e76;
+  --brand-deep: #2e383f; /* 어두운 바탕 = 현무암 차콜 */
+  --brand-citrus: #ff7b25; /* 제주 감귤 오렌지: 장식·아이콘·어두운 바탕 위 글자(차콜 위 4.6:1)에만 */
+  --brand-citrus-soft: #fbe3d0;
+  --brand-citrus-ink: #8c5633; /* 오렌지 + 차콜 55%: 밝은 바탕 위 주황 계열 글자(4.9:1) */
+  --brand-gold: #ffb326; /* 햇살 골드: 로고 해·장식, 어두운 바탕 위 강조(차콜 위 6.7:1) */
+  --state-ok: #165b65; /* 확인됨 = 틸 */
+  --ok-soft: #dfe4df;
+  --state-warn: #8c5633;
+  --warn-soft: #fbe7c0; /* 크림 + 골드 24% */
+  --state-risk: #7d5135; /* 오렌지 + 차콜 62% */
+  --risk-soft: #fbd9bf; /* 크림 + 오렌지 24% */
+  --on-brand: #faf7f0;
+  --on-deep: #faf7f0;
+  --on-deep-muted: #b9bab7; /* 차콜 위 6.1:1 */
+  /* 장터 달력 점: 다섯 색 안에서 고른 틸(크림 위 7.2:1) */
+  --mark-exit: #165b65;
   color-scheme: light;
 }
 
@@ -43,6 +48,7 @@
   --color-sea-mid: var(--brand-sea-mid);
   --color-sea-soft: var(--brand-sea-soft);
   --color-deep: var(--brand-deep);
+  --color-gold: var(--brand-gold);
   --color-citrus: var(--brand-citrus);
   --color-citrus-soft: var(--brand-citrus-soft);
   --color-citrus-ink: var(--brand-citrus-ink);
@@ -72,8 +78,8 @@
   --radius-r20: 20px;
   --radius-r28: 28px;
 
-  --shadow-card: 0 1px 2px rgba(18, 24, 27, 0.04), 0 8px 24px -4px rgba(18, 24, 27, 0.06);
-  --shadow-float: 0 -4px 24px rgba(18, 24, 27, 0.08), 0 12px 32px -8px rgba(18, 24, 27, 0.1);
+  --shadow-card: 0 1px 2px rgba(46, 56, 63, 0.04), 0 8px 24px -4px rgba(46, 56, 63, 0.06);
+  --shadow-float: 0 -4px 24px rgba(46, 56, 63, 0.08), 0 12px 32px -8px rgba(46, 56, 63, 0.1);
 
   /* 글자 크기/줄높이/자간/굵기 */
   --text-display-temp: 72px;

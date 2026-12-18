@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { LogoMark } from "./Logo";
 
 /**
  * 앱을 처음 열 때 1초 정도 보이는 시작 화면.
@@ -16,13 +17,9 @@ export function Splash() {
   return (
     <div aria-hidden className="splash pointer-events-none fixed inset-0 z-[60] flex flex-col items-center justify-center bg-deep">
       <div className="splash-title flex flex-col items-center">
-        <div className="relative h-24 w-24">
-          <span className="absolute top-[19px] left-[29px] h-[38px] w-[38px] rounded-full bg-citrus" />
-          <span className="absolute top-[63px] left-[17px] h-[6px] w-[62px] rounded-full bg-on-deep" />
-          <span className="absolute top-[74px] left-[27px] h-[6px] w-[42px] rounded-full bg-on-deep-muted" />
-        </div>
-        <p className="mt-4 font-hangul-old text-title-l text-on-deep">제주 ᄒᆞ루</p>
-        <p className="mt-1 text-caption text-on-deep-muted">오늘의 제주</p>
+        <LogoMark size={104} onDark />
+        <p className="mt-4 text-title-l text-on-deep">제주하루</p>
+        <p className="mt-0.5 font-num text-label tracking-[0.2em] text-gold">JEJU HARU</p>
       </div>
     </div>
   );

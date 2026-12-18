@@ -38,12 +38,12 @@ type GeoState = "idle" | "asking" | "granted" | "denied";
 
 function pinHtml(selected: boolean, kind: Spot["kind"]) {
   const size = selected ? 44 : 32;
-  const bg = selected ? "#E8630A" : "#0C2A33";
+  const bg = selected ? "#FF7B25" : "#2E383F";
   const icon =
     kind === "center"
       ? '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>'
       : '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>';
-  return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:${bg};border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(18,24,27,.2);transform:translateY(-50%)"><svg width="${selected ? 22 : 16}" height="${selected ? 22 : 16}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div>`;
+  return `<div style="width:${size}px;height:${size}px;border-radius:999px;background:${bg};border:2px solid #FAF7F0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(46,56,63,.2);transform:translateY(-50%)"><svg width="${selected ? 22 : 16}" height="${selected ? 22 : 16}" viewBox="0 0 24 24" fill="none" stroke="#FAF7F0" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div>`;
 }
 
 export function MapScreen() {
@@ -193,7 +193,7 @@ export function MapScreen() {
     const me = new kakao.maps.CustomOverlay({
       position: new kakao.maps.LatLng(center.lat, center.lng),
       content:
-        '<div style="width:56px;height:56px;border-radius:999px;background:rgba(15,76,92,.16);display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;border-radius:999px;background:#0F4C5C;border:2px solid #fff"></div></div>',
+        '<div style="width:56px;height:56px;border-radius:999px;background:rgba(22,91,101,.16);display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;border-radius:999px;background:#165B65;border:2px solid #FAF7F0"></div></div>',
       zIndex: 1,
     });
     me.setMap(mapRef.current);

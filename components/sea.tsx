@@ -32,7 +32,7 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
         <section
           aria-labelledby="warn-title"
           role="status"
-          className={`rounded-r20 border-2 border-risk px-3.5 pt-2 ${mountain ? "pb-0.5" : "pb-2"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
+          className={`rounded-r20 border-2 border-citrus px-3.5 pt-2 ${mountain ? "pb-0.5" : "pb-2"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
         >
           <div className="flex items-start gap-2">
             <AlertTriangle size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
@@ -72,7 +72,7 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
 
 // ---------- 날씨 카드 안: 바람 체감 + 미세먼지 + 해 ----------
 
-const AIR_DOT: Record<AirGrade, string> = { 좋음: "bg-ok", 보통: "bg-sea", 나쁨: "bg-citrus", 매우나쁨: "bg-risk" };
+const AIR_DOT: Record<AirGrade, string> = { 좋음: "bg-sea", 보통: "bg-gold", 나쁨: "bg-citrus", 매우나쁨: "bg-risk" };
 
 /** 날씨 카드 아래쪽: 풍속은 기준을 글자로 밝히고("지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s"), 느낌은 남은 시간 최대 풍속으로 */
 export function WindFeelLine({ now, restMax, maxAt }: { now: number | null; restMax: number | null; maxAt?: string | null }) {

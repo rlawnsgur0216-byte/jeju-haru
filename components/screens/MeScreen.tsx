@@ -277,7 +277,7 @@ export function MeScreen() {
           )}
         </ul>
       </Card>
-      <p className="mt-4 text-center text-label text-ink-tertiary">제주 ᄒᆞ루 · 제주대 청년도약 AI 부트캠프 개인 프로젝트</p>
+      <p className="mt-4 text-center text-label text-ink-tertiary">제주하루 · 제주대 청년도약 AI 부트캠프 개인 프로젝트</p>
 
       {open && uid && (
         <Sheet title="내 기록" onClose={() => setOpen(null)}>
