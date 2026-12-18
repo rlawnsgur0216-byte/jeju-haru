@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 적응형 아이콘: 앞 그림은 웹의 maskable 아이콘(512px, 안전 영역 안에 그림이 있음), 뒤 색은 manifest 배경색 -->
+<!-- 적응형 아이콘: 앞 그림은 웹의 maskable 아이콘(512px, 안전 영역 안에 그림이 있음), 뒤 색은 감귤 오렌지 -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/backgroundColor" />
+    <background android:drawable="@color/iconBackground" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>

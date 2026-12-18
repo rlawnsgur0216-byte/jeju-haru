@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 웹 manifest의 theme_color·background_color(#F5F3EE)와 같게 -->
-    <color name="themeColor">#F5F3EE</color>
-    <color name="backgroundColor">#F5F3EE</color>
+    <!-- 웹 manifest의 theme_color·background_color(#F1EEE8)와 같게 -->
+    <color name="themeColor">#F1EEE8</color>
+    <color name="backgroundColor">#F1EEE8</color>
+    <!-- 적응형 아이콘 뒤 색: 브랜드 감귤 오렌지 -->
+    <color name="iconBackground">#FF7B25</color>
 </resources>
