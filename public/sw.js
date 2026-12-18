@@ -3,8 +3,8 @@
 // - /api/weather 응답은 마지막 성공본을 저장해 오프라인 때 돌려준다.
 // - 다른 사이트(카카오 지도 등)의 응답은 저장하지 않는다(같은 출처만 처리).
 // - /api/agent(대화)는 저장하지 않는다.
-const VERSION = "jh-v1";
-const SHELL = ["/", "/week", "/market", "/map", "/ask", "/offline"];
+const VERSION = "jh-v2";
+const SHELL = ["/", "/week", "/market", "/events", "/map", "/search", "/ask", "/community", "/me", "/alerts", "/offline"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

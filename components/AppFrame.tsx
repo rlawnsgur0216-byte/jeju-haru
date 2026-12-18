@@ -45,7 +45,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   useTrackMoves();
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("[sw] 등록 실패:", e instanceof Error ? e.message : e));
     }
   }, []);
 

@@ -18,6 +18,7 @@ import { Sheet } from "../community/Sheet";
 import { removeAllMyPhotos, usePhotoUrls } from "../community/photos";
 import { INQUIRY_BUCKET } from "@/lib/community/inquiries";
 import { InterestList } from "../InterestList";
+import { CalendarSubscribe } from "../CalendarSubscribe";
 
 type Shown = "all" | "public" | "private";
 
@@ -209,6 +210,7 @@ export function MeScreen() {
       )}
 
       <InterestList />
+      <CalendarSubscribe />
 
       {/* 메뉴 */}
       <Card className="mt-3 px-2 py-1" aria-label="설정과 안내">

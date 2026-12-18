@@ -12,6 +12,8 @@ import type { EventsPayload, JejuEvent } from "./types";
 const TTL = 60 * 60 * 1000; // 1시간
 const STALE_MAX = 24 * 60 * 60 * 1000;
 let last: { at: number; day: Ymd; data: EventsPayload } | null = null;
+/** 문화정보원 자료의 마지막 성공본(이 출처만 실패하면 이걸 대신 쓴다) */
+let lastCulture: { at: number; list: JejuEvent[] } | null = null;
 
 const source = { name: conf.source_name, url: conf.source_url, license: conf.license };
 const compact = (d: Ymd) => d.replaceAll("-", "");
@@ -111,9 +113,15 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
   try {
     const [tour, culture] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to, conf.lookback_days)]);
     if (tour.status === "rejected") throw tour.reason;
-    const extraStatus = culture.status === "fulfilled" ? "live" : culture.reason instanceof ApiError && culture.reason.notApproved ? "pending" : "error";
+    let extraStatus: "live" | "pending" | "error" | "stale" = culture.status === "fulfilled" ? "live" : culture.reason instanceof ApiError && culture.reason.notApproved ? "pending" : "error";
     if (culture.status === "rejected" && extraStatus === "error") console.warn("[events] 문화정보 실패:", culture.reason instanceof Error ? culture.reason.message : "");
-    const extraList = culture.status === "fulfilled" ? culture.value : [];
+    let extraList = culture.status === "fulfilled" ? culture.value : [];
+    if (culture.status === "fulfilled") lastCulture = { at: now.getTime(), list: culture.value };
+    else if (extraStatus === "error" && lastCulture && now.getTime() - lastCulture.at < STALE_MAX) {
+      // 이 출처만 실패: 마지막 성공 자료를 오늘 날짜에 맞게 다시 걸러 보여 주고, 화면에 "마지막으로 받은 자료"라고 알린다
+      extraList = lastCulture.list.filter((e) => e.end >= from && e.start <= to);
+      extraStatus = "stale";
+    }
     const curated = curatedEvents(from, to);
     if (curated.invalid) console.warn(`[events] 직접 정리 파일에서 형식이 틀린 항목 ${curated.invalid}개를 뺐어요`);
     const events = mergeEvents(tour.value, extraList, curated.events);
@@ -122,7 +130,7 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
       mode: "live",
       events,
       verified: conf.verified,
-      extra: [{ name: cultureSource.name, url: cultureSource.url, status: extraStatus, count: extraList.length, verified: cultureSource.verified }],
+      extra: [{ name: cultureSource.name, url: cultureSource.url, status: extraStatus, count: extraList.length, verified: cultureSource.verified, ...(extraStatus === "stale" && lastCulture ? { fetchedAt: new Date(lastCulture.at).toISOString() } : {}) }],
     };
     last = { at: now.getTime(), day: from, data };
     return data;

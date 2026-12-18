@@ -37,5 +37,5 @@ export interface EventsPayload {
   stale?: boolean;
   notice?: string;
   /** 함께 받은 다른 출처(공연·전시). pending = 활용신청 승인 전 */
-  extra?: { name: string; url: string; status: "live" | "pending" | "error"; count: number; verified: boolean }[];
+  extra?: { name: string; url: string; status: "live" | "pending" | "error" | "stale"; count: number; verified: boolean; fetchedAt?: string }[];
 }

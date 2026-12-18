@@ -6,13 +6,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarHeart, ExternalLink, MapPin, Palette, PartyPopper, Ticket } from "lucide-react";
-import { addDays, dayOfWeek, formatMonthDay, formatRange, WEEKDAYS, type Ymd } from "@/lib/date";
+import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, WEEKDAYS, type Ymd } from "@/lib/date";
 import { eventBadge, homeEvents, soonEvents, upcomingEvents } from "@/lib/events/parse";
 import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
 import { PlacePhoto } from "./PlacePhoto";
 import { HeartButton } from "./Interests";
+
+const kstClock = (iso: string) => {
+  const k = kst(new Date(iso));
+  return `${formatMonthDay(k.ymd)} ${k.hour}:${String(k.minute).padStart(2, "0")}`;
+};
 
 type Variant = "now" | "week";
 
@@ -93,7 +98,7 @@ export function EventsSource({ data }: { data: EventsPayload }) {
           <a href={x.url} target="_blank" rel="noopener noreferrer" className="underline">
             {x.name}
           </a>{" "}
-          {x.status === "live" ? `${x.count}개 함께 보여요${x.verified ? "" : " (항목 확인 필요)"}` : x.status === "pending" ? "활용신청 승인 대기 중이라 아직 빠져 있어요" : "지금 불러오지 못해 빠져 있어요"}
+          {x.status === "live" ? `${x.count}개 함께 보여요${x.verified ? "" : " (항목 확인 필요)"}` : x.status === "stale" ? `지금 불러오지 못해 마지막으로 받은 자료 ${x.count}개를 보여요${x.fetchedAt ? `(${kstClock(x.fetchedAt)} 기준)` : ""}` : x.status === "pending" ? "활용신청 승인 대기 중이라 아직 빠져 있어요" : "지금 불러오지 못해 빠져 있어요"}
         </span>
       ))}
     </p>
