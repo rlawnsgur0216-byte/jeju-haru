@@ -7,6 +7,7 @@ import { marketById, upcomingDates } from "@/lib/markets";
 import { REMIND_DAYS } from "@/lib/interests";
 import { Card, EmptyState } from "./ui";
 import { HeartButton, useInterests } from "./Interests";
+import { EventCalendarButton } from "./EventCalendarButton";
 
 export function InterestList() {
   const { list } = useInterests();
@@ -38,7 +39,7 @@ export function InterestList() {
               </>
             );
             return (
-              <li key={`${x.kind}:${x.id}`} className="flex items-center gap-1">
+              <li key={`${x.kind}:${x.id}`} className="flex flex-wrap items-center">
                 {x.kind === "market" ? (
                   <Link href={`/market/${x.id}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3">
                     {body}
@@ -49,6 +50,9 @@ export function InterestList() {
                   </a>
                 ) : (
                   <div className="flex min-h-12 min-w-0 flex-1 items-center gap-3">{body}</div>
+                )}
+                {x.kind === "event" && x.start && x.end && (
+                  <EventCalendarButton e={{ id: x.id, title: x.title, start: x.start, end: x.end, addr: null, tel: null, link: x.link ?? "https://jeju-haru.vercel.app/events" }} today={today} />
                 )}
                 <HeartButton item={x} name={x.title} />
               </li>

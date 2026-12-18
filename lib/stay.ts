@@ -2,7 +2,7 @@
 // 저장된 값이 깨져도 앱이 멈추지 않게, 읽을 때마다 하나씩 검사해서 틀린 값은 버린다.
 import { addDays, dayOfWeek, diffDays, toValidYmd, type Ymd } from "./date";
 import { placeById, type Place } from "./locations";
-import { marketData, opensOn, sortByDistance, type Market } from "./markets";
+import { marketData, opensOn, splitNearby, type Market } from "./markets";
 
 export const STAY_KEY = "jh.stay";
 /** 체류 기간 최대 길이(일). 1년을 넘는 입력은 오타로 본다 */
@@ -59,10 +59,9 @@ export function checkStay(input: { home: string; arrive: string; depart: string 
   return { stay, errors };
 }
 
-/** 숙소 동네에서 가장 가까운 시장(직선 15km 안). 없으면 null */
+/** 숙소 동네에서 가장 가까운 시장(반경 NEARBY_KM 안). 없으면 null */
 export function nearestMarket(from: Place): Market | null {
-  const near = sortByDistance(marketData.markets.map((market) => ({ market })), from).find((x) => x.km != null && x.km <= 15);
-  return near?.market ?? null;
+  return splitNearby(marketData.markets.map((market) => ({ market })), from).near[0]?.market ?? null;
 }
 
 export interface MyMonth {

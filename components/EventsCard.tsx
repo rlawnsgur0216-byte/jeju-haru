@@ -13,6 +13,7 @@ import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from ".
 import { useEvents } from "./hooks";
 import { PlacePhoto } from "./PlacePhoto";
 import { HeartButton } from "./Interests";
+import { EventCalendarButton } from "./EventCalendarButton";
 
 const kstClock = (iso: string) => {
   const k = kst(new Date(iso));
@@ -40,7 +41,7 @@ export function thisWeekEvents(list: JejuEvent[], today: Ymd) {
 export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
   const b = eventBadge(e, today);
   return (
-    <div className="flex items-start gap-1">
+    <div className="flex flex-wrap items-start gap-x-0">
     <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-start gap-3 py-2.5">
       <PlacePhoto name={e.title} src={e.image} icon={e.kind && /전시/.test(e.kind) ? Palette : e.kind ? Ticket : CalendarHeart} />
       <span className="min-w-0 flex-1">
@@ -64,6 +65,7 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
       <span className="sr-only">{e.linkType === "official" ? "공식 안내 보기(새 창)" : "검색 결과로 찾아보기(새 창)"}</span>
     </a>
+    <EventCalendarButton e={e} today={today} className="mt-1.5" />
     {e.end >= today && <HeartButton item={{ kind: "event", id: e.id, title: e.title, start: e.start, end: e.end, link: e.link, addedAt: today }} name={e.title} className="mt-1.5" />}
     </div>
   );

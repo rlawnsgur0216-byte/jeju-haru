@@ -41,6 +41,19 @@ export function marketDistanceKm(m: Market, from: Place): number | null {
   return h ? distanceKm(from.lat, from.lng, h.lat, h.lng) : null;
 }
 
+/** "가까운 시장" 반경(동네 대표 지점에서 직선 km). 홈·장터·숙소 동네·검색이 모두 이 값 하나를 쓴다 */
+export const NEARBY_KM = 15;
+
+/** 반경(NEARBY_KM) 안인지 */
+export const isNearby = (km: number | null) => km != null && km <= NEARBY_KM;
+
+/** 가까운 순서로 나누기: 반경 안 목록(near)과, 반경 안에 없을 때 가장 가까운 한 곳(nearest) */
+export function splitNearby<T extends { market: Market }>(list: T[], from: Place): { all: (T & { km: number | null })[]; near: (T & { km: number | null })[]; nearest: (T & { km: number | null }) | null } {
+  const all = sortByDistance(list, from);
+  const near = all.filter((x) => isNearby(x.km));
+  return { all, near, nearest: all[0] ?? null };
+}
+
 /** 가까운 순서로 정렬(거리를 모르는 시장은 뒤로) */
 export function sortByDistance<T extends { market: Market }>(list: T[], from: Place): (T & { km: number | null })[] {
   return list

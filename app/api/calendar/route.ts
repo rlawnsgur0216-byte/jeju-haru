@@ -1,5 +1,6 @@
-// 캘린더 구독(.ics). 주소: /api/calendar?place=nohyeong[&inc=waste,market,event][&mk=시장ID,...][&ev=행사ID,...]
-// 개인 정보는 받지 않는다(동네 코드와 고른 항목만). 잘못된 값은 400.
+// 캘린더 구독(.ics). 주소: /api/calendar?markets=시장ID,시장ID (하트 누른 시장의 장날만, 최대 10곳)
+// 예전 주소(place=, inc=, mk=, ev=)도 받는다: inc=waste는 조용히 무시(배출은 더 이상 넣지 않음).
+// 개인 정보는 받지 않는다(시장 코드만). 모르는 시장 코드·모르는 항목은 400.
 import { NextResponse } from "next/server";
 import { buildCalendar, parseCalQuery } from "@/lib/calendar";
 import { kst } from "@/lib/date";
@@ -14,13 +15,13 @@ export async function GET(req: Request) {
 
   const now = new Date();
   let events: JejuEvent[] = [];
-  if (q.include.includes("event") && q.eventIds.length) {
+  if (q.eventIds.length) {
     try {
       const ev = await getEvents(now);
       // 데모 행사는 캘린더에 넣지 않는다(실제 일정처럼 보이지 않게)
       if (ev.mode === "live") events = ev.events;
     } catch {
-      /* 행사를 못 받아도 배출·장날은 보낸다 */
+      /* 행사를 못 받아도 장날은 보낸다 */
     }
   }
   const body = buildCalendar(q, kst(now).ymd, now, events);

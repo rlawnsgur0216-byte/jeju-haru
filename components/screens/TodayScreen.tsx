@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/date";
 import { wasteForDate, disposalNow, verifyAge } from "@/lib/waste";
-import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel, dday } from "@/lib/markets";
+import { marketsOn, daysLabel, upcomingDates, marketData, splitNearby, kmLabel, dday, NEARBY_KM } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import { fmtWind, windText } from "@/lib/wind";
 import type { Place } from "@/lib/locations";
@@ -223,17 +223,28 @@ function WasteCard({ now }: { now: Date }) {
 
 function MarketCard({ now, place }: { now: Date; place: Place }) {
   const today = kst(now).ymd;
-  // 고른 동네에서 가까운 순서로, 장마다 한 줄씩(카드 위 "N곳"과 줄 수가 같게)
-  const list = sortByDistance(marketsOn(today), place);
+  // 고른 동네에서 가까운 순서로, 장마다 한 줄씩(카드 위 "N곳"과 줄 수가 같게).
+  // 반경(NEARBY_KM) 안에 하나도 없으면 목록 대신 "가장 가까운 장(약 N km, 멀어요)" 문장으로 멀다는 걸 알린다
+  const { all, near, nearest } = splitNearby(marketsOn(today), place);
+  const list = near.length ? all : [];
   return (
     <Card className="px-2 pt-4 pb-2" aria-labelledby="market-title">
       <div className="flex items-center justify-between px-2">
         <h2 id="market-title" className="flex items-center gap-2 text-heading">
           <Store size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 열리는 장
         </h2>
-        <Chip tone={list.length ? "citrus" : "neutral"}>{list.length}곳</Chip>
+        <Chip tone={list.length ? "citrus" : "neutral"}>{list.length ? `${list.length}곳` : nearest ? "근처 없음" : "0곳"}</Chip>
       </div>
-      {list.length === 0 ? (
+      {list.length === 0 && nearest ? (
+        <div className="px-2 pt-2 pb-3">
+          <p className="text-body text-ink-primary">
+            {place.name} 가까운 곳({NEARBY_KM}km 안)엔 오늘 장이 없어요.
+          </p>
+          <Link href={`/market/${nearest.market.id}`} className="mt-1 inline-flex min-h-11 items-center text-caption font-medium text-sea">
+            가장 가까운 장: {nearest.market.name}({kmLabel(nearest.km) || "거리 모름"}, 멀어요)
+          </Link>
+        </div>
+      ) : list.length === 0 ? (
         <NoMarketToday today={today} />
       ) : (
         <ul className="mt-1">

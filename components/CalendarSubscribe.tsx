@@ -1,37 +1,54 @@
 "use client";
-// 내 정보 > 캘린더 구독: 배출·장날·관심 행사를 구글/애플 캘린더에 넣는 구독 주소를 만든다.
-// 주소에는 동네 코드와 고른 항목(시장·행사 코드)만 들어간다. 이름·위치·체류 기간은 넣지 않는다.
-import { useState } from "react";
-import { CalendarPlus, Copy } from "lucide-react";
-import { calendarUrl, CAL_DAYS, type CalInclude } from "@/lib/calendar";
+// 내 정보 > 캘린더 구독: 하트를 누른 시장의 장날을 구글/애플 캘린더에 넣는 구독 주소를 만든다(배출 일정은 넣지 않음).
+// 행사는 구독이 아니라 행사마다 "캘린더에 추가" 버튼으로 넣는다.
+// 주소에는 시장 코드만 들어간다. 이름·위치·체류 기간·동네는 넣지 않는다.
+// 한 번 구독한 주소는 하트가 바뀌어도 캘린더 쪽에서 자동으로 바뀌지 않으므로, 마지막으로 복사·추가한 주소를
+// 이 기기(localStorage)에 기억해 두었다가 지금 주소와 다르면 눈에 띄게 알려 준다.
+import { useEffect, useState } from "react";
+import { AlertTriangle, CalendarPlus, Copy } from "lucide-react";
+import { calendarUrl, CAL_DAYS } from "@/lib/calendar";
 import { marketById } from "@/lib/markets";
 import { Card } from "./ui";
-import { usePlace } from "./PlaceProvider";
 import { useInterests } from "./Interests";
 import { Toast } from "./Toast";
 
-const OPTIONS: { id: CalInclude; label: string }[] = [
-  { id: "waste", label: "배출 가능 품목(날짜별)" },
-  { id: "market", label: "오일장 장날" },
-  { id: "event", label: "관심 등록한 행사" },
-];
+const LAST_KEY = "jh.cal.lastUrl";
+
+function readLast(): string | null {
+  try {
+    const v = localStorage.getItem(LAST_KEY);
+    return v && v.length < 600 && v.includes("/api/calendar") ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 export function CalendarSubscribe() {
-  const { place } = usePlace();
   const { list } = useInterests();
-  const [inc, setInc] = useState<CalInclude[]>(["waste", "market", "event"]);
   const [toast, setToast] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
+  useEffect(() => setLast(readLast()), []);
   const favMarkets = list.filter((x) => x.kind === "market" && marketById(x.id)).map((x) => x.id);
-  const favEvents = list.filter((x) => x.kind === "event").map((x) => x.id);
+  const names = favMarkets.map((id) => marketById(id)!.name);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://jeju-haru.vercel.app";
-  const url = calendarUrl(origin, { place: place.id, include: inc, markets: favMarkets, events: favEvents });
-  const webcal = url.replace(/^https?:\/\//, "webcal://");
-  const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
-  const none = inc.length === 0;
+  const url = calendarUrl(origin, favMarkets);
+  const changed = !!url && !!last && last !== url;
+
+  function remember() {
+    if (!url) return;
+    try {
+      localStorage.setItem(LAST_KEY, url);
+    } catch {
+      /* 저장 못 해도 구독은 된다 */
+    }
+    setLast(url);
+  }
 
   async function copy() {
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
+      remember();
       setToast("구독 주소를 복사했어요");
     } catch {
       setToast("복사하지 못했어요. 주소를 길게 눌러 복사해 주세요");
@@ -41,39 +58,27 @@ export function CalendarSubscribe() {
   return (
     <Card className="mt-3 px-5 py-4" aria-labelledby="cal-title">
       <h2 id="cal-title" className="flex items-center gap-2 text-heading">
-        <CalendarPlus size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 캘린더 구독
+        <CalendarPlus size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 장날 캘린더 구독
       </h2>
-      <p className="mt-1 text-caption text-ink-secondary">
-        {place.name} 기준 배출·장날을 휴대폰 캘린더에 넣어 두면 앱을 열지 않아도 알 수 있어요. 오늘부터 {CAL_DAYS}일치가 들어가고 캘린더가 알아서 새로 받아요.
-      </p>
-      <fieldset className="mt-3">
-        <legend className="sr-only">캘린더에 넣을 항목</legend>
-        {OPTIONS.map((o) => (
-          <label key={o.id} className="flex min-h-11 items-center gap-3 text-body text-ink-primary">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-sea"
-              checked={inc.includes(o.id)}
-              onChange={(e) => setInc((cur) => (e.target.checked ? [...cur, o.id] : cur.filter((x) => x !== o.id)))}
-            />
-            <span className="flex-1">
-              {o.label}
-              {o.id === "market" && (
-                <span className="block text-caption text-ink-secondary">
-                  {favMarkets.length ? `하트 누른 시장 ${favMarkets.length}곳` : `하트 누른 시장이 없어서 ${place.name}에서 가까운 시장(15km 안, 최대 3곳)`}
-                </span>
-              )}
-              {o.id === "event" && <span className="block text-caption text-ink-secondary">{favEvents.length ? `하트 누른 행사 ${favEvents.length}개` : "하트 누른 행사가 아직 없어요"}</span>}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      {none ? (
-        <p className="mt-2 text-caption text-warn" role="alert">
-          넣을 항목을 하나 이상 골라 주세요.
+      {!url ? (
+        <p className="mt-2 text-body text-ink-primary">
+          시장에 하트를 누르면 장날이 캘린더에 들어가요.
+          <span className="mt-1 block text-caption text-ink-secondary">장·행사 탭의 시장이나 시장 상세에서 ♡를 눌러 주세요. 행사는 행사마다 &lsquo;캘린더에 추가&rsquo; 버튼으로 넣을 수 있어요.</span>
         </p>
       ) : (
         <>
+          <p className="mt-1 text-caption text-ink-secondary">
+            하트 누른 시장 {favMarkets.length}곳({names.join(", ")})의 장날이 오늘부터 {CAL_DAYS}일치 들어가고, 캘린더가 알아서 새로 받아요. 배출 일정은 넣지 않아요.
+          </p>
+          {changed && (
+            <div role="status" className="mt-3 flex gap-2 rounded-r12 border border-warn bg-warn-soft px-3 py-2.5 text-caption text-ink-primary">
+              <AlertTriangle size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+              <span>
+                <b className="block text-body">구독 주소가 바뀌었어요. 캘린더에서 다시 추가해 주세요.</b>
+                하트를 바꿔도 이미 구독한 캘린더는 예전 주소 그대로라 자동으로 바뀌지 않아요. 새 주소로 추가하고, 예전 구독은 캘린더 앱에서 지워 주세요.
+              </span>
+            </div>
+          )}
           <label className="mt-3 block text-caption font-medium text-ink-secondary" htmlFor="cal-url">
             구독 주소
           </label>
@@ -84,10 +89,10 @@ export function CalendarSubscribe() {
             </button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <a href={google} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-r12 bg-sea-soft px-3 text-label font-semibold text-sea">
+            <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(url.replace(/^https?:\/\//, "webcal://"))}`} onClick={remember} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-r12 bg-sea-soft px-3 text-label font-semibold text-sea">
               구글 캘린더에 추가
             </a>
-            <a href={webcal} className="flex min-h-11 items-center justify-center rounded-r12 bg-sea-soft px-3 text-label font-semibold text-sea">
+            <a href={url.replace(/^https?:\/\//, "webcal://")} onClick={remember} className="flex min-h-11 items-center justify-center rounded-r12 bg-sea-soft px-3 text-label font-semibold text-sea">
               애플 캘린더에 추가
             </a>
           </div>
@@ -100,9 +105,9 @@ export function CalendarSubscribe() {
               <li>
                 <b>아이폰(애플 캘린더)</b>: &lsquo;애플 캘린더에 추가&rsquo;를 누르고 &lsquo;구독&rsquo;을 눌러요. 안 되면 설정 → 캘린더 → 계정 → 계정 추가 → 기타 → &lsquo;구독 캘린더 추가&rsquo;에 주소를 붙여 넣어요.
               </li>
-              <li>동네나 하트를 바꾸면 주소가 바뀌어요. 새 주소로 다시 추가해 주세요.</li>
-              <li>주소에는 동네 코드와 고른 시장·행사 코드만 들어가요. 이름·위치·체류 기간은 들어가지 않아요.</li>
-              <li>배출 규칙과 장날은 앱과 같은 공식 자료이고, 각 일정 설명에 출처와 마지막 확인일이 있어요.</li>
+              <li>하트를 바꾸면 주소가 바뀌어요. 이미 구독한 캘린더는 저절로 바뀌지 않으니 새 주소로 다시 추가해 주세요.</li>
+              <li>주소에는 시장 코드만 들어가요. 이름·위치·체류 기간은 들어가지 않아요.</li>
+              <li>장날은 앱과 같은 자료이고, 각 일정 설명에 출처와 마지막 확인일이 있어요.</li>
             </ul>
           </details>
         </>
