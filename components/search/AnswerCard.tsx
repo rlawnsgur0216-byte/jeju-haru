@@ -8,9 +8,17 @@ import { disposalNow, itemById, nextDayFor, wasteForDate } from "@/lib/waste";
 import { marketsOn, upcomingDates, marketData } from "@/lib/markets";
 import { ongoingEvents, upcomingEvents, weekendEvents } from "@/lib/events/parse";
 import type { AnswerTopic } from "@/lib/search/keywords";
-import type { Place } from "@/lib/locations";
+import { placeById, type Place } from "@/lib/locations";
+import { useStay } from "../useStay";
 import type { EventsPayload } from "@/lib/events/types";
 import { Card, VerifyChip } from "../ui";
+
+/** 숙소 동네가 있으면 지도가 그 동네로 열리므로 글자도 맞춘다 */
+function CleanhouseLink({ place }: { place: Place }) {
+  const { stay } = useStay();
+  const home = placeById(stay.home);
+  return <MoreLink href="/map">{home ? `숙소 동네(${home.name})` : place.name} 근처 클린하우스 보기</MoreLink>;
+}
 
 const dayText = (d: Ymd) => `${formatMonthDay(d)}(${WEEKDAYS[dayOfWeek(d)]})`;
 
@@ -88,7 +96,7 @@ export function AnswerCard({ topic, now, place, events }: { topic: AnswerTopic; 
       <Shell icon={Trash2} title="배출 정답">
         <p className="mt-1 text-body font-medium text-ink-primary">{main}</p>
         {sub && <p className="text-caption text-ink-secondary">{sub}</p>}
-        <MoreLink href="/map">{place.name} 근처 클린하우스 보기</MoreLink>
+        <CleanhouseLink place={place} />
         <Source name={rule.source_name} verified={rule.verified} lastVerified={rule.last_verified} url={rule.source_url} />
       </Shell>
     );

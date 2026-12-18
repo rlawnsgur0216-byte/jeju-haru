@@ -19,6 +19,7 @@ import { removeAllMyPhotos, usePhotoUrls } from "../community/photos";
 import { INQUIRY_BUCKET } from "@/lib/community/inquiries";
 import { InterestList } from "../InterestList";
 import { CalendarSubscribe } from "../CalendarSubscribe";
+import { StaySettings } from "../StaySettings";
 
 type Shown = "all" | "public" | "private";
 
@@ -209,6 +210,7 @@ export function MeScreen() {
         </>
       )}
 
+      <StaySettings />
       <InterestList />
       <CalendarSubscribe />
 

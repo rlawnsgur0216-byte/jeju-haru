@@ -8,6 +8,8 @@ import { ChevronDown, ChevronUp, Info, MapPin, Navigation, Trash2, Recycle } fro
 import { kst } from "@/lib/date";
 import { wasteForDate, disposalNow } from "@/lib/waste";
 import { usePlace } from "../PlaceProvider";
+import { useStay } from "../useStay";
+import { placeById } from "@/lib/locations";
 import { Chip, IconTile, LoadingBlock, Notice, RefreshButton, SpinRing } from "../ui";
 import { PlacePicker } from "../PlacePicker";
 import { BackLink } from "../BackLink";
@@ -45,7 +47,13 @@ function pinHtml(selected: boolean, kind: Spot["kind"]) {
 }
 
 export function MapScreen() {
-  const { place } = usePlace();
+  const { place: picked } = usePlace();
+  // 숙소 동네를 정해 두면 그 동네 기준으로 연다. 화면에서 '고른 동네로 보기'를 누르면 고른 동네로 바꾼다.
+  const { stay } = useStay();
+  const homePlace = placeById(stay.home);
+  const [usePicked, setUsePicked] = useState(false);
+  const place = homePlace && !usePicked ? homePlace : picked;
+  const isHome = !!homePlace && place.id === homePlace.id;
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const overlays = useRef<any[]>([]);
@@ -236,8 +244,8 @@ export function MapScreen() {
         <div className="flex items-center gap-2 rounded-full bg-bg-raised py-2 pr-2 pl-1 shadow-float">
           <BackLink fallback="/" label="오늘 화면으로 돌아가기" iconOnly />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-medium">{geo === "granted" ? "내 위치" : `${place.name} 기준`}</p>
-            <p className="text-caption text-ink-secondary">{radius > RADIUS ? `500m 안에 없어 ${radius / 1000}km까지 넓혀 찾았어요` : `클린하우스 반경 ${RADIUS}m`}</p>
+            <p className="truncate text-body font-medium">{geo === "granted" ? "내 위치" : `${isHome ? "숙소 동네 · " : ""}${place.name} 기준`}</p>
+            <p className="text-caption text-ink-secondary">{radius > RADIUS ? `반경을 넓혀서 찾았어요 · 500m 안에 없어 ${radius / 1000}km까지` : `클린하우스 반경 ${RADIUS}m`}</p>
           </div>
           <button
             type="button"
@@ -248,6 +256,11 @@ export function MapScreen() {
             {geo === "asking" ? <SpinRing size={20} /> : <Navigation size={20} strokeWidth={1.75} aria-hidden />}
           </button>
         </div>
+        {homePlace && homePlace.id !== picked.id && geo !== "granted" && (
+          <button type="button" onClick={() => setUsePicked((v) => !v)} className="mt-2 inline-flex min-h-11 items-center rounded-full bg-bg-raised px-4 text-caption font-medium text-sea shadow-float">
+            {usePicked ? `숙소 동네(${homePlace.name})로 보기` : `고른 동네(${picked.name})로 보기`}
+          </button>
+        )}
         {geo === "denied" && (
           <div className="mt-2">
             <Notice>위치 사용이 허용되지 않았어요. 고른 동네({place.name}) 기준으로 찾을게요.</Notice>

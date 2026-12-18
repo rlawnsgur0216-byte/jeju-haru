@@ -20,6 +20,7 @@ import { OutingToday } from "../OutingToday";
 import { EventsCard } from "../EventsCard";
 import { alertsFor, NotificationBell } from "../alerts";
 import { TodayTodo } from "../TodayTodo";
+import { MyMonthCard } from "../MyMonthCard";
 
 /** 로고 아래 한 줄 소개(바꾸려면 여기만 고치면 된다) */
 const TAGLINE = "제주에 머무는 하루, 필요한 정보를 한눈에";
@@ -54,6 +55,7 @@ export function TodayScreen() {
       {now ? <TodayTodo now={now} place={place} weather={weather} sea={sea} events={events.data ?? null} /> : <LoadingBlock label="오늘 할 일 정리하는 중…" className="h-[120px] rounded-r20" />}
       <WarningBanner sea={sea} />
       <Hero state={weather} sea={sea} />
+      {now && <MyMonthCard now={now} place={place} />}
       {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
       {now ? <MarketCard now={now} place={place} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
       {now ? <EventsCard variant="now" today={kst(now).ymd} enabled={ready} className="" /> : <LoadingBlock label="제주 행사 불러오는 중…" className="h-[132px] rounded-r20" />}
