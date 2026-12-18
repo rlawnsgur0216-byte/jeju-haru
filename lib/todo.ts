@@ -2,7 +2,7 @@
 // 우선순위: 안전(특보 → 예비특보) > 배출 > 바람·빨래 > 장날 > 행사. 최대 4줄.
 // 자료를 못 받았으면 "확인 못 했어요"라고 그대로 말한다. 문장은 아래 TEXT에만 둔다(고칠 때 여기만).
 import { addDays, type Ymd } from "./date";
-import { groupPreliminary } from "./sea/warnText";
+import { groupPreliminary, prelimParts } from "./sea/warnText";
 import { describeWind } from "./wind";
 import { WIND_STRONG } from "./weather/types";
 import type { WarningData } from "./sea/types";
@@ -103,4 +103,19 @@ export function buildTodo(i: TodoInput): TodoLine[] {
     if (when) out.push({ id: `event:${e.title}`, kind: "행사", tone: "sea", text: TEXT.event(when, e.title), href: "/events" });
   }
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind)).slice(0, MAX_TODO);
+}
+
+/** 예비특보를 날짜·종류별로 한 줄: "내일 풍랑 예비특보 · 새벽 남서쪽 먼바다, 오전 서부 앞바다" */
+export function prelimSummary(lines: string[], today: Ymd): string[] {
+  const groups = new Map<string, string[]>();
+  for (const l of lines) {
+    const x = prelimParts(l);
+    const [day, ...rest] = (x.when ? relWhen(x.when, today) : "").split(" ");
+    const key = [day, x.kind].filter(Boolean).join(" ");
+    const part = [rest.join(" "), x.area].filter(Boolean).join(" ");
+    const list = groups.get(key) ?? [];
+    if (part && !list.includes(part)) list.push(part);
+    groups.set(key, list);
+  }
+  return [...groups].map(([k, v]) => (v.length ? `${k} · ${v.join(", ")}` : k));
 }

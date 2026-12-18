@@ -4,8 +4,7 @@ import { AlertTriangle, ExternalLink, Sunrise, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { describeWind } from "@/lib/wind";
 import { kst } from "@/lib/date";
-import { prelimParts } from "@/lib/sea/warnText";
-import { relWhen } from "@/lib/todo";
+import { prelimSummary } from "@/lib/todo";
 import type { AirGrade, Part, SeaPayload, TideDay } from "@/lib/sea/types";
 import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing } from "./ui";
 
@@ -13,58 +12,61 @@ type SeaState = { status: "loading" | "ok" | "stale" | "error"; data: SeaPayload
 
 // ---------- 특보 띠 (특보가 있을 때만) ----------
 
-/** 홈 맨 위: 자연재해 관련 기상특보(발효 중)와 예비특보만. 없으면 아무것도 그리지 않아 날씨 카드가 맨 위로 온다 */
+/**
+ * 홈 맨 위: 발효 중인 기상특보만 붉은 테두리 카드로. 예비특보는 테두리 없는 작은 한 줄로 낮춘다.
+ * 둘 다 없으면 아무것도 그리지 않아 날씨 카드가 맨 위로 온다.
+ */
 export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }) {
   const p = sea.data?.warnings;
   const items = p?.data?.items ?? [];
-  const today = kst(now ?? new Date()).ymd;
-  // 시간대마다 구역이 다를 수 있어 한 줄씩: "내일 새벽 풍랑 예비특보 · 남서쪽 먼바다"
-  const pre = [...new Set((p?.data?.preliminary ?? []).map((l) => {
-    const x = prelimParts(l);
-    return [x.when ? `${relWhen(x.when, today)} ${x.kind}` : x.kind, x.area].filter(Boolean).join(" · ");
-  }))];
+  const pre = prelimSummary(p?.data?.preliminary ?? [], kst(now ?? new Date()).ymd);
   if (!p || (!items.length && !pre.length)) return null;
   const severe = items.some((w) => w.level === "경보");
   const mountain = items.some((w) => conf.mountain.kinds.includes(w.kind));
   const names = [...new Set(items.map((w) => w.name))].join(" · ");
   const areas = [...new Set(items.flatMap((w) => w.areas))].join(", ");
+  const src = `기상청${p.status === "stale" ? " · 이전 자료" : ""}`;
   return (
-    <section
-      aria-labelledby="warn-title"
-      role="status"
-      className={`rounded-r20 border-2 border-risk px-3.5 pt-2 ${mountain ? "pb-0.5" : "pb-2"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
-    >
-      <div className="flex items-start gap-2">
-        <AlertTriangle size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 break-keep text-label font-semibold">
-              {items.length ? `${names} 발효 중` : "기상 특보 예고"}
-              {p.status === "demo" && <DemoChip label="데모 특보" />}
-            </h2>
-            {/* 출처(근거)는 지우지 않고 제목 오른쪽에 작게 */}
-            <span className={`shrink-0 text-label ${severe ? "" : "text-ink-secondary"}`}>기상청{p.status === "stale" ? " · 이전 자료" : ""}</span>
+    <div className="flex flex-col gap-1.5">
+      {items.length > 0 && (
+        <section
+          aria-labelledby="warn-title"
+          role="status"
+          className={`rounded-r20 border-2 border-risk px-3.5 pt-2 ${mountain ? "pb-0.5" : "pb-2"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 break-keep text-label font-semibold">
+                  {names} 발효 중
+                  {p.status === "demo" && <DemoChip label="데모 특보" />}
+                </h2>
+                <span className={`shrink-0 text-label ${severe ? "" : "text-ink-secondary"}`}>{src}</span>
+              </div>
+              <p className={`truncate text-caption ${severe ? "" : "text-ink-secondary"}`} title={areas}>
+                {areas}
+              </p>
+              {mountain && (
+                <a href={conf.mountain.hallasan_url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-caption font-medium underline">
+                  한라산·산간도로 통제 가능 · 공식 안내 보기 <ExternalLink size={12} strokeWidth={1.75} aria-hidden />
+                </a>
+              )}
+            </div>
           </div>
-          {items.length > 0 && (
-            <p className={`truncate text-caption ${severe ? "" : "text-ink-secondary"}`} title={areas}>
-              {areas}
-            </p>
-          )}
-          {pre.length > 0 && (
-            <ul className={`text-caption font-medium ${severe ? "" : "text-risk"}`}>
-              {pre.slice(0, 3).map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          )}
-          {mountain && (
-            <a href={conf.mountain.hallasan_url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-caption font-medium underline">
-              한라산·산간도로 통제 가능 · 공식 안내 보기 <ExternalLink size={12} strokeWidth={1.75} aria-hidden />
-            </a>
-          )}
-        </div>
-      </div>
-    </section>
+        </section>
+      )}
+      {pre.length > 0 && (
+        <p className="flex items-start gap-1.5 px-1 text-caption text-ink-secondary">
+          <AlertTriangle size={14} strokeWidth={1.75} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+          <span className="min-w-0 break-keep">
+            {pre.join(" / ")}
+            {!items.length && <span> · {src}</span>}
+            {!items.length && p.status === "demo" && <DemoChip label="데모 특보" />}
+          </span>
+        </p>
+      )}
+    </div>
   );
 }
 

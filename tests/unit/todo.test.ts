@@ -40,3 +40,15 @@ describe("오늘 할 일", () => {
     expect(ev.map((l) => l.text)).toEqual(["오늘 시작 · A", "오늘까지 · B"]);
   });
 });
+
+describe("예비특보 한 줄 요약", () => {
+  it("같은 날·종류는 묶고 시간대별 구역을 붙인다", async () => {
+    const { prelimSummary } = await import("../../lib/todo");
+    const lines = [
+      "풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 제주도남서쪽안쪽먼바다, 제주도남서쪽바깥먼바다",
+      "풍랑 예비특보 · 12월 19일 오전(09시~12시) : 제주도앞바다(제주도서부앞바다)",
+    ];
+    expect(prelimSummary(lines, "2026-12-18" as never)).toEqual(["내일 풍랑 예비특보 · 새벽 남서쪽 먼바다, 오전 서부 앞바다"]);
+    expect(prelimSummary([], "2026-12-18" as never)).toEqual([]);
+  });
+});
