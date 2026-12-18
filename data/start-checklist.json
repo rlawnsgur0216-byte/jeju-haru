@@ -1,0 +1,35 @@
+{
+  "description": "입주 첫 주 체크리스트. 항목은 사용자가 공식 자료로 확인해 채운다(앱이 지어내지 않음). 항목마다 sourceUrl(공식 안내 주소)과 verifiedAt(마지막으로 공식 안내와 맞춰 본 날 YYYY-MM-DD)이 있어야 체크할 수 있고, 하나라도 비면 화면에 '확인 필요'로 보이고 체크할 수 없다. example:true 항목은 화면에 '예시' 라벨이 붙는다(실제 항목을 채우면 지우기).",
+  "fields": {
+    "id": "겹치지 않는 영어·숫자 이름(예: bag-buy). 바꾸면 사용자 체크 기록이 사라진다",
+    "title": "할 일 한 줄",
+    "body": "설명(공식 안내에 있는 내용만)",
+    "sourceUrl": "공식 안내 주소(필수, https)",
+    "sourceName": "출처 이름(예: 제주시청 ○○과) — 없으면 빈칸",
+    "verifiedAt": "공식 안내와 맞춰 본 날 YYYY-MM-DD(필수)",
+    "link": "앱 안에서 이어 볼 화면(예: /map) — 없으면 빈칸",
+    "example": "예시 항목이면 true"
+  },
+  "items": [
+    {
+      "id": "example-waste-days",
+      "title": "요일별 배출 규칙 읽어 보기",
+      "body": "제주는 재활용품을 요일별로 나눠서 내요. 앱의 '오늘 배출' 카드와 제주도청 공식 안내를 한 번 읽어 보세요.",
+      "sourceUrl": "https://www.jeju.go.kr/nature/environment/reform.htm",
+      "sourceName": "제주특별자치도청 재활용품 요일별 배출제",
+      "verifiedAt": "2026-12-16",
+      "link": "/",
+      "example": true
+    },
+    {
+      "id": "example-needs-source",
+      "title": "출처를 아직 넣지 않은 항목",
+      "body": "출처 주소와 확인일이 비어 있으면 이렇게 '확인 필요'로 보이고 체크할 수 없어요. 공식 자료로 확인한 내용으로 바꿔 주세요.",
+      "sourceUrl": "",
+      "sourceName": "",
+      "verifiedAt": "",
+      "link": "",
+      "example": true
+    }
+  ]
+}

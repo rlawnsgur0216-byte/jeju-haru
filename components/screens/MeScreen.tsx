@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, FileText, Lock, LogOut, PenLine, Shield, Trash2, UserRound } from "lucide-react";
+import { ChevronRight, ClipboardCheck, FileText, Lock, LogOut, PenLine, Shield, Trash2, UserRound } from "lucide-react";
 import { supabase } from "@/lib/community/client";
 import { LIMIT, POST_SELECT, TAG_LABEL, friendlyError, type Post } from "@/lib/community/posts";
 import { kst } from "@/lib/date";
@@ -217,6 +217,13 @@ export function MeScreen() {
       {/* 메뉴 */}
       <Card className="mt-3 px-2 py-1" aria-label="설정과 안내">
         <ul className="divide-y divide-line">
+          <li>
+            <Link href="/start" className="flex min-h-14 items-center gap-3 px-3 text-body text-ink-primary">
+              <ClipboardCheck size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
+              <span className="flex-1">입주 첫 주 체크리스트</span>
+              <ChevronRight size={18} strokeWidth={1.75} className="text-ink-tertiary" aria-hidden />
+            </Link>
+          </li>
           <li>
             <Link href="/privacy" className="flex min-h-14 items-center gap-3 px-3 text-body text-ink-primary">
               <FileText size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
