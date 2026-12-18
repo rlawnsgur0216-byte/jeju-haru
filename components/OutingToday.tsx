@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { PlacePhoto, PhotoCredit } from "./PlacePhoto";
 import { useEffect, useMemo, useState } from "react";
-import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Trees } from "lucide-react";
+import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Palette, Trees, Waves } from "lucide-react";
 import { planFromView, type PlanMode } from "@/lib/outing";
 import { todayView } from "@/lib/weather/dayView";
 import type { Place } from "@/lib/locations";
@@ -49,6 +49,17 @@ const GROUPS: Record<PlanMode, Group[]> = {
     { key: "museum", label: "박물관·전시", icon: Landmark, code: "CT1", radius: 15000, filter: /박물관|미술관|전시|기념관|과학관|갤러리|아쿠아리움/, keepAll: true },
   ],
 };
+
+/** 사진이 없을 때 보일 기본 그림: 카카오 분류 이름으로 고르고, 모르면 묶음(오름·관광명소·카페·박물관) 그림 */
+function iconFor(kind: string, fallback: Group["icon"]): Group["icon"] {
+  if (/오름|산$|봉$/.test(kind)) return Mountain;
+  if (/카페|커피|디저트|베이커리|제과/.test(kind)) return Coffee;
+  if (/미술관|갤러리|전시/.test(kind)) return Palette;
+  if (/박물관|기념관|과학관|문학관|도서관/.test(kind)) return Landmark;
+  if (/해수욕|해변|해안|온천|폭포|아쿠아리움/.test(kind)) return Waves;
+  if (/공원|숲|수목원|휴양림|둘레길|산책/.test(kind)) return Trees;
+  return fallback;
+}
 
 interface Spot {
   id: string;
@@ -264,7 +275,7 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
             {search.spots.map((s) => (
               <li key={s.id}>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-2">
-                  <PlacePhoto name={s.name} size={48} />
+                  <PlacePhoto name={s.name} size={48} icon={iconFor(s.kind, group.icon)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{s.name}</span>
                     <span className="block truncate text-caption text-ink-secondary">{s.kind}</span>

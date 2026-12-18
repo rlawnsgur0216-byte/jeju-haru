@@ -19,6 +19,9 @@ describe("장소 사진 고르기", () => {
     expect(pickPhoto([{ title: "성산일출봉", firstimage: "http://x/y.jpg", cpyrhtDivCd: "Type2" }], "성산일출봉")).toBeNull();
     expect(pickPhoto(items, "사진 없는 곳")).toBeNull();
     expect(pickPhoto(items, "제")).toBeNull();
+    // 두 글자 이름은 이름이 같을 때만(카페 → 카페○○ 사진이 붙지 않게)
+    expect(pickPhoto([{ title: "카페거리", firstimage: "http://x/c.jpg" }], "카페")).toBeNull();
+    expect(pickPhoto([{ title: "서우봉 둘레길", firstimage: "http://x/s.jpg" }], "서우봉")?.image).toBe("https://x/s.jpg");
   });
   it("비교할 때 띄어쓰기·괄호 안 글자는 무시", () => {
     expect(norm("세화 민속오일시장(5일, 0일)")).toBe(norm("세화민속오일시장"));
@@ -38,7 +41,12 @@ describe("행사 사진", () => {
 describe("바꿔 찾을 이름", () => {
   it("오일시장은 민속오일시장·오일장으로, '제주○○'는 '제주시○○'로도", () => {
     expect(nameVariants("세화오일시장")).toEqual(["세화오일시장", "세화민속오일시장", "세화향토오일시장", "세화오일장"]);
-    expect(nameVariants("삼무공원 배두리오름")).toEqual(["삼무공원 배두리오름", "배두리오름"]);
+    expect(nameVariants("삼무공원 배두리오름")).toEqual(["삼무공원 배두리오름", "배두리오름", "삼무공원"]);
+    expect(nameVariants("에이프릴 노형점")).toEqual(["에이프릴 노형점", "에이프릴"]);
+    expect(nameVariants("카페일리터 제주노형점")).toEqual(["카페일리터 제주노형점", "카페일리터"]);
+    expect(nameVariants("빽다방 탐라도서관8")).toEqual(["빽다방 탐라도서관8", "빽다방"]);
+    expect(nameVariants("육필문학관 제주")).toEqual(["육필문학관 제주", "육필문학관"]);
+    expect(nameVariants("수목원테마파크 수목원길")).toEqual(["수목원테마파크 수목원길", "수목원길", "수목원테마파크"]);
     expect(nameVariants("제주민속오일시장")).toEqual(["제주민속오일시장", "제주오일장", "제주시민속오일시장"]);
     expect(nameVariants("성산일출봉")).toEqual(["성산일출봉"]);
   });

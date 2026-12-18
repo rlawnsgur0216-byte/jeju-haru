@@ -26,7 +26,8 @@ export function pickPhoto(items: any[], name: string): TourPhoto | null {
     .map((r) => ({ r, title: String(r.title ?? ""), image: httpsImage(r.firstimage2) ?? httpsImage(r.firstimage), lic: r.cpyrhtDivCd ? String(r.cpyrhtDivCd) : null }))
     .filter((x) => x.image && x.title && (!x.lic || /^Type[13]$/i.test(x.lic)));
   const exact = withImg.find((x) => norm(x.title) === want);
-  const near = exact ?? withImg.find((x) => norm(x.title).startsWith(want));
+  // 두 글자 이름은 "카페"→"카페○○"처럼 엉뚱한 곳이 붙을 수 있어 이름이 같을 때만 쓴다
+  const near = exact ?? (want.length >= 3 ? withImg.find((x) => norm(x.title).startsWith(want)) : undefined);
   return near ? { image: near.image!, title: near.title, credit: "한국관광공사", license: near.lic } : null;
 }
 
@@ -37,9 +38,17 @@ export function nameVariants(name: string): string[] {
   if (/오일시장$/.test(n) && !/민속오일시장$/.test(n)) out.push(n.replace(/오일시장$/, "민속오일시장"));
   if (/오일시장$/.test(n) && !/(민속|향토)오일시장$/.test(n)) out.push(n.replace(/오일시장$/, "향토오일시장"));
   if (/오일시장$/.test(n)) out.push(n.replace(/(민속|향토)?오일시장$/, "오일장"));
-  // "삼무공원 배두리오름"처럼 띄어 쓴 카카오 이름은 마지막 낱말(장소 이름)로도 찾는다
-  const last = n.split(/\s+/).pop() ?? "";
-  if (last !== n && last.length >= 3) out.push(last);
+  // 카카오 지점 이름("에이프릴 노형점", "카페일리터 제주노형점", "빽다방 탐라도서관8")과 끝의 "제주"("육필문학관 제주")는 떼고 찾는다
+  const words = n.split(/\s+/);
+  const base = words.filter((w, i) => i === 0 || !/(점|\d+)$|^제주$/.test(w)).join(" ");
+  if (base !== n) out.push(base);
+  // "삼무공원 배두리오름"처럼 띄어 쓴 카카오 이름은 마지막 낱말(장소 이름), 그다음 첫 낱말(그 장소가 있는 곳)로도 찾는다
+  const bw = base.split(/\s+/);
+  if (bw.length > 1) {
+    const last = bw[bw.length - 1];
+    if (last.length >= 3) out.push(last);
+    if (bw[0].length >= 3 && !/^제주/.test(bw[0])) out.push(bw[0]);
+  }
   if (/^제주(?!시)/.test(n)) out.push(n.replace(/^제주\s?/, "제주시"));
   return [...new Set(out)];
 }
