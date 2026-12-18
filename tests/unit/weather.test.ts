@@ -9,12 +9,12 @@ import fixture from "../fixtures/kma-vilage.json";
 describe("격자 변환", () => {
   it("서울 시청 → (60,127)", () => expect(toGrid(37.5665, 126.978)).toEqual({ nx: 60, ny: 127 }));
   it("제주시청 → (53,38)", () => expect(toGrid(33.4996, 126.5312)).toEqual({ nx: 53, ny: 38 }));
-  it("모든 동네가 제주 격자 범위 안", () => {
+  it("모든 동네가 제주 격자 범위 안(북쪽 추자면 48 포함)", () => {
     for (const p of PLACES) {
       expect(p.nx).toBeGreaterThanOrEqual(46);
       expect(p.nx).toBeLessThanOrEqual(62);
       expect(p.ny).toBeGreaterThanOrEqual(30);
-      expect(p.ny).toBeLessThanOrEqual(42);
+      expect(p.ny).toBeLessThanOrEqual(48);
     }
   });
 });

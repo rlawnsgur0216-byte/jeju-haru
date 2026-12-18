@@ -1,29 +1,354 @@
 {
   "schema_version": 1,
-  "description": "동네 선택 목록. lat/lng는 기상청 단기예보 활용가이드 '격자_위경도' 목록의 읍면동 대표 지점(소수 넷째 자리)이고, nx/ny는 기상청 격자 변환식으로 계산한다(lib/weather/grid.ts). 계산값이 공식 목록의 격자 X·Y와 같은지 단위 테스트로 확인한다.",
+  "description": "동네 선택 목록(제주 43개 읍면동 전체). lat/lng는 기상청 단기예보 활용가이드 '격자_위경도' 목록의 읍면동 대표 지점(소수 넷째 자리)이고, nx/ny는 기상청 격자 변환식으로 계산한다(lib/weather/grid.ts). 계산값이 공식 목록의 격자 X·Y와 같은지 단위 테스트로 확인한다.",
   "source_url": "https://www.data.go.kr/data/15084084/openapi.do",
   "source_name": "기상청 단기예보 조회서비스 오픈API 활용가이드 첨부 '격자_위경도(2610)'",
-  "last_verified": "2026-12-16",
+  "last_verified": "2026-12-18",
   "verified": true,
   "locations": [
-    { "id": "nohyeong", "name": "노형동", "city": "jeju-si", "lat": 33.4798, "lng": 126.4792, "mid_ta": "jeju" },
-    { "id": "yeon", "name": "연동", "city": "jeju-si", "lat": 33.4849, "lng": 126.4989, "mid_ta": "jeju" },
-    { "id": "ido2", "name": "이도2동", "city": "jeju-si", "lat": 33.4939, "lng": 126.5374, "mid_ta": "jeju" },
-    { "id": "ara", "name": "아라동", "city": "jeju-si", "lat": 33.4731, "lng": 126.547, "mid_ta": "jeju" },
-    { "id": "samyang", "name": "삼양동", "city": "jeju-si", "lat": 33.5187, "lng": 126.5875, "mid_ta": "jeju" },
-    { "id": "aewol", "name": "애월읍", "city": "jeju-si", "lat": 33.4587, "lng": 126.3315, "mid_ta": "jeju" },
-    { "id": "hallim", "name": "한림읍", "city": "jeju-si", "lat": 33.4071, "lng": 126.2691, "mid_ta": "gosan" },
-    { "id": "hangyeong", "name": "한경면", "city": "jeju-si", "lat": 33.3474, "lng": 126.186, "mid_ta": "gosan" },
-    { "id": "jocheon", "name": "조천읍", "city": "jeju-si", "lat": 33.5312, "lng": 126.6362, "mid_ta": "jeju" },
-    { "id": "gujwa", "name": "구좌읍", "city": "jeju-si", "lat": 33.5193, "lng": 126.8541, "mid_ta": "seongsan" },
-    { "id": "udo", "name": "우도면", "city": "jeju-si", "lat": 33.5033, "lng": 126.9554, "mid_ta": "seongsan" },
-    { "id": "jeongbang", "name": "정방동", "city": "seogwipo-si", "lat": 33.2426, "lng": 126.5673, "mid_ta": "seogwipo" },
-    { "id": "donghong", "name": "동홍동", "city": "seogwipo-si", "lat": 33.263, "lng": 126.5691, "mid_ta": "seogwipo" },
-    { "id": "jungmun", "name": "중문동", "city": "seogwipo-si", "lat": 33.2482, "lng": 126.4368, "mid_ta": "seogwipo" },
-    { "id": "daejeong", "name": "대정읍", "city": "seogwipo-si", "lat": 33.2236, "lng": 126.2542, "mid_ta": "gosan" },
-    { "id": "andeok", "name": "안덕면", "city": "seogwipo-si", "lat": 33.2464, "lng": 126.3391, "mid_ta": "seogwipo" },
-    { "id": "namwon", "name": "남원읍", "city": "seogwipo-si", "lat": 33.2764, "lng": 126.7221, "mid_ta": "seogwipo" },
-    { "id": "pyoseon", "name": "표선면", "city": "seogwipo-si", "lat": 33.3238, "lng": 126.8336, "mid_ta": "seongsan" },
-    { "id": "seongsan", "name": "성산읍", "city": "seogwipo-si", "lat": 33.4387, "lng": 126.9129, "mid_ta": "seongsan" }
+    {
+      "id": "hallim",
+      "name": "한림읍",
+      "city": "jeju-si",
+      "lat": 33.4071,
+      "lng": 126.2691,
+      "mid_ta": "gosan"
+    },
+    {
+      "id": "aewol",
+      "name": "애월읍",
+      "city": "jeju-si",
+      "lat": 33.4587,
+      "lng": 126.3315,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "gujwa",
+      "name": "구좌읍",
+      "city": "jeju-si",
+      "lat": 33.5193,
+      "lng": 126.8541,
+      "mid_ta": "seongsan"
+    },
+    {
+      "id": "jocheon",
+      "name": "조천읍",
+      "city": "jeju-si",
+      "lat": 33.5312,
+      "lng": 126.6362,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "hangyeong",
+      "name": "한경면",
+      "city": "jeju-si",
+      "lat": 33.3474,
+      "lng": 126.186,
+      "mid_ta": "gosan"
+    },
+    {
+      "id": "chuja",
+      "name": "추자면",
+      "city": "jeju-si",
+      "lat": 33.9595,
+      "lng": 126.2961,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "udo",
+      "name": "우도면",
+      "city": "jeju-si",
+      "lat": 33.5033,
+      "lng": 126.9554,
+      "mid_ta": "seongsan"
+    },
+    {
+      "id": "ildo1",
+      "name": "일도1동",
+      "city": "jeju-si",
+      "lat": 33.5117,
+      "lng": 126.5282,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "ildo2",
+      "name": "일도2동",
+      "city": "jeju-si",
+      "lat": 33.5085,
+      "lng": 126.5403,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "ido1",
+      "name": "이도1동",
+      "city": "jeju-si",
+      "lat": 33.5052,
+      "lng": 126.5276,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "ido2",
+      "name": "이도2동",
+      "city": "jeju-si",
+      "lat": 33.4939,
+      "lng": 126.5374,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "samdo1",
+      "name": "삼도1동",
+      "city": "jeju-si",
+      "lat": 33.5004,
+      "lng": 126.5203,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "samdo2",
+      "name": "삼도2동",
+      "city": "jeju-si",
+      "lat": 33.5084,
+      "lng": 126.5239,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "yongdam1",
+      "name": "용담1동",
+      "city": "jeju-si",
+      "lat": 33.5063,
+      "lng": 126.5157,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "yongdam2",
+      "name": "용담2동",
+      "city": "jeju-si",
+      "lat": 33.5082,
+      "lng": 126.5137,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "geonip",
+      "name": "건입동",
+      "city": "jeju-si",
+      "lat": 33.5117,
+      "lng": 126.5337,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "hwabuk",
+      "name": "화북동",
+      "city": "jeju-si",
+      "lat": 33.517,
+      "lng": 126.5674,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "samyang",
+      "name": "삼양동",
+      "city": "jeju-si",
+      "lat": 33.5187,
+      "lng": 126.5875,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "bonggae",
+      "name": "봉개동",
+      "city": "jeju-si",
+      "lat": 33.4885,
+      "lng": 126.5969,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "ara",
+      "name": "아라동",
+      "city": "jeju-si",
+      "lat": 33.4731,
+      "lng": 126.547,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "ora",
+      "name": "오라동",
+      "city": "jeju-si",
+      "lat": 33.4919,
+      "lng": 126.5136,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "yeon",
+      "name": "연동",
+      "city": "jeju-si",
+      "lat": 33.4849,
+      "lng": 126.4989,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "nohyeong",
+      "name": "노형동",
+      "city": "jeju-si",
+      "lat": 33.4798,
+      "lng": 126.4792,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "oedo",
+      "name": "외도동",
+      "city": "jeju-si",
+      "lat": 33.4896,
+      "lng": 126.4342,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "iho",
+      "name": "이호동",
+      "city": "jeju-si",
+      "lat": 33.4965,
+      "lng": 126.4602,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "dodu",
+      "name": "도두동",
+      "city": "jeju-si",
+      "lat": 33.4999,
+      "lng": 126.4701,
+      "mid_ta": "jeju"
+    },
+    {
+      "id": "daejeong",
+      "name": "대정읍",
+      "city": "seogwipo-si",
+      "lat": 33.2236,
+      "lng": 126.2542,
+      "mid_ta": "gosan"
+    },
+    {
+      "id": "namwon",
+      "name": "남원읍",
+      "city": "seogwipo-si",
+      "lat": 33.2764,
+      "lng": 126.7221,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "seongsan",
+      "name": "성산읍",
+      "city": "seogwipo-si",
+      "lat": 33.4387,
+      "lng": 126.9129,
+      "mid_ta": "seongsan"
+    },
+    {
+      "id": "andeok",
+      "name": "안덕면",
+      "city": "seogwipo-si",
+      "lat": 33.2464,
+      "lng": 126.3391,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "pyoseon",
+      "name": "표선면",
+      "city": "seogwipo-si",
+      "lat": 33.3238,
+      "lng": 126.8336,
+      "mid_ta": "seongsan"
+    },
+    {
+      "id": "songsan",
+      "name": "송산동",
+      "city": "seogwipo-si",
+      "lat": 33.2418,
+      "lng": 126.5681,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "jeongbang",
+      "name": "정방동",
+      "city": "seogwipo-si",
+      "lat": 33.2426,
+      "lng": 126.5673,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "jungang",
+      "name": "중앙동",
+      "city": "seogwipo-si",
+      "lat": 33.2474,
+      "lng": 126.567,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "cheonji",
+      "name": "천지동",
+      "city": "seogwipo-si",
+      "lat": 33.2446,
+      "lng": 126.5633,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "hyodon",
+      "name": "효돈동",
+      "city": "seogwipo-si",
+      "lat": 33.26,
+      "lng": 126.6176,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "yeongcheon",
+      "name": "영천동",
+      "city": "seogwipo-si",
+      "lat": 33.2656,
+      "lng": 126.589,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "donghong",
+      "name": "동홍동",
+      "city": "seogwipo-si",
+      "lat": 33.263,
+      "lng": 126.5691,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "seohong",
+      "name": "서홍동",
+      "city": "seogwipo-si",
+      "lat": 33.2606,
+      "lng": 126.5527,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "daeryun",
+      "name": "대륜동",
+      "city": "seogwipo-si",
+      "lat": 33.2448,
+      "lng": 126.5134,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "daecheon",
+      "name": "대천동",
+      "city": "seogwipo-si",
+      "lat": 33.2475,
+      "lng": 126.4796,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "jungmun",
+      "name": "중문동",
+      "city": "seogwipo-si",
+      "lat": 33.2482,
+      "lng": 126.4368,
+      "mid_ta": "seogwipo"
+    },
+    {
+      "id": "yerae",
+      "name": "예래동",
+      "city": "seogwipo-si",
+      "lat": 33.251,
+      "lng": 126.3999,
+      "mid_ta": "seogwipo"
+    }
   ]
 }
