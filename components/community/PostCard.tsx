@@ -9,6 +9,7 @@ import { TAG_LABEL, friendlyError, placeSearchUrl, timeAgo, type Post, type TagT
 import type { SamplePost } from "@/lib/community/samples";
 import { Chip, SpinRing } from "../ui";
 import { removePhotos, usePhotoUrls } from "./photos";
+import { Lightbox } from "./Lightbox";
 
 const TAG_ICON: Record<TagType, typeof MapPin> = { event: PartyPopper, market: ShoppingBasket, place: MapPin, free: Smile };
 
@@ -102,6 +103,7 @@ function TagChip({ p }: { p: PostView }) {
 function Photos({ p }: { p: PostView }) {
   const urls = usePhotoUrls(p.photos);
   const [i, setI] = useState(0);
+  const [big, setBig] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   if (!p.photos.length) return null;
   return (
@@ -116,8 +118,10 @@ function Photos({ p }: { p: PostView }) {
         {urls.map((u, k) => (
           <div key={k} className="aspect-[4/3] w-full shrink-0 snap-center">
             {u ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 서명된 임시 주소·예시 사진을 그대로 보여 준다
-              <img src={u} alt={p.alts[k] ?? ""} loading="lazy" className="h-full w-full object-cover" />
+              <button type="button" onClick={() => setBig(k)} aria-label={`${p.alts[k] || `사진 ${k + 1}`} 크게 보기`} className="block h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element -- 서명된 임시 주소·예시 사진을 그대로 보여 준다 */}
+                <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+              </button>
             ) : (
               <div className="flex h-full w-full items-center justify-center">
                 <SpinRing size={20} />
@@ -132,6 +136,7 @@ function Photos({ p }: { p: PostView }) {
           {i + 1}/{p.photos.length}
         </span>
       )}
+      {big !== null && <Lightbox urls={urls} alts={p.alts} start={big} onClose={() => setBig(null)} />}
     </div>
   );
 }

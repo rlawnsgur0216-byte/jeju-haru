@@ -49,6 +49,8 @@
   --color-warn-soft: var(--warn-soft);
   --color-risk: var(--state-risk);
   --color-risk-soft: var(--risk-soft);
+  /* 특보 카드 테두리: 눈에 확 띄는 붉은 형광(글자색으로는 쓰지 않음) */
+  --color-alert-neon: #ff2d2d;
   --color-on-brand: var(--on-brand);
   --color-on-deep: var(--on-deep);
   --color-on-deep-muted: var(--on-deep-muted);
@@ -71,6 +73,7 @@
 
   --shadow-card: 0 1px 2px rgba(18, 24, 27, 0.04), 0 8px 24px -4px rgba(18, 24, 27, 0.06);
   --shadow-float: 0 -4px 24px rgba(18, 24, 27, 0.08), 0 12px 32px -8px rgba(18, 24, 27, 0.1);
+  --shadow-alert: 0 0 0 1px rgba(255, 45, 45, 0.35), 0 0 16px rgba(255, 45, 45, 0.45);
 
   /* 글자 크기/줄높이/자간/굵기 */
   --text-display-temp: 72px;

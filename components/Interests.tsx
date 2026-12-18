@@ -1,6 +1,8 @@
 "use client";
 // 관심 등록 하트: 누르면 기기에만 저장(로그인 불필요). 같은 기기의 다른 화면·탭에도 바로 반영된다.
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { Toast } from "./Toast";
 import { Heart } from "lucide-react";
 import { INTEREST_KEY, interestKey, parseInterests, toggleInterest, type Interest } from "@/lib/interests";
 import { kst } from "@/lib/date";
@@ -33,13 +35,16 @@ const EMPTY: Interest[] = [];
 
 export function useInterests() {
   const list = useSyncExternalStore(subscribe, read, () => EMPTY);
-  const toggle = useCallback((item: Interest) => {
+  /** 등록되면 "on", 해제되면 "off", 저장 못 하면 "fail" */
+  const toggle = useCallback((item: Interest): "on" | "off" | "fail" => {
     try {
       const next = toggleInterest(read(), { ...item, addedAt: new Date().toISOString() }, kst().ymd);
       localStorage.setItem(INTEREST_KEY, JSON.stringify(next));
       window.dispatchEvent(new Event(EVENT));
+      return next.some((x) => interestKey(x) === interestKey(item)) ? "on" : "off";
     } catch {
       /* 저장소를 못 쓰는 브라우저(사생활 보호 모드 등)는 하트가 바뀌지 않는다 */
+      return "fail";
     }
   }, []);
   const has = useCallback((kind: Interest["kind"], id: string) => list.some((x) => interestKey(x) === `${kind}:${id}`), [list]);
@@ -50,7 +55,10 @@ export function useInterests() {
 export function HeartButton({ item, name, className = "" }: { item: Interest; name: string; className?: string }) {
   const { has, toggle } = useInterests();
   const on = has(item.kind, item.id);
+  const [msg, setMsg] = useState<string | null>(null);
+  const done = useCallback(() => setMsg(null), []);
   return (
+    <>
     <button
       type="button"
       aria-pressed={on}
@@ -59,11 +67,15 @@ export function HeartButton({ item, name, className = "" }: { item: Interest; na
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        toggle(item);
+        const r = toggle(item);
+        setMsg(r === "on" ? "관심 등록했어요 · 3일 전부터 알림에 떠요" : r === "off" ? "관심 등록을 해제했어요" : "이 브라우저에서는 저장할 수 없어요");
       }}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-bg-sunken ${className}`}
     >
       <Heart size={22} strokeWidth={1.75} className={on ? "fill-risk text-risk" : "text-ink-tertiary"} aria-hidden />
     </button>
+    {/* 카드 안의 움직임·잘림에 영향받지 않게 화면 맨 위(body)에 띄운다 */}
+    {msg && createPortal(<Toast message={msg} onDone={done} ms={1800} />, document.body)}
+    </>
   );
 }

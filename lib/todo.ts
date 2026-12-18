@@ -52,7 +52,7 @@ export interface TodoInput {
 }
 
 /** 예비특보 날짜를 오늘 기준 말로: "19일 오전" → "내일 오전" */
-function relWhen(when: string, today: Ymd): string {
+export function relWhen(when: string, today: Ymd): string {
   const m = /^(\d+)일\s*(.*)$/.exec(when);
   if (!m) return when;
   const d = Number(m[1]);

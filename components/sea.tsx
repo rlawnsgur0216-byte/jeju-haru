@@ -3,6 +3,9 @@
 import { AlertTriangle, ExternalLink, Sunrise, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { describeWind } from "@/lib/wind";
+import { kst } from "@/lib/date";
+import { groupPreliminary } from "@/lib/sea/warnText";
+import { relWhen } from "@/lib/todo";
 import type { AirGrade, Part, SeaPayload, TideDay } from "@/lib/sea/types";
 import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing } from "./ui";
 
@@ -10,10 +13,15 @@ type SeaState = { status: "loading" | "ok" | "stale" | "error"; data: SeaPayload
 
 // ---------- 특보 띠 (특보가 있을 때만) ----------
 
-export function WarningBanner({ sea }: { sea: SeaState }) {
+/** 홈 맨 위: 자연재해 관련 기상특보(발효 중)와 예비특보만. 없으면 아무것도 그리지 않아 날씨 카드가 맨 위로 온다 */
+export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }) {
   const p = sea.data?.warnings;
   const items = p?.data?.items ?? [];
-  if (!p || !items.length) return null;
+  const today = kst(now ?? new Date()).ymd;
+  const pre = groupPreliminary(p?.data?.preliminary ?? []).map((g) =>
+    g.whens.length ? `${g.whens.map((w, k) => (k === 0 ? relWhen(w, today) : w.replace(/^\d+일\s*/, ""))).join("·")} ${g.kind}` : g.kind,
+  );
+  if (!p || (!items.length && !pre.length)) return null;
   const severe = items.some((w) => w.level === "경보");
   const mountain = items.some((w) => conf.mountain.kinds.includes(w.kind));
   const names = [...new Set(items.map((w) => w.name))].join(" · ");
@@ -22,17 +30,28 @@ export function WarningBanner({ sea }: { sea: SeaState }) {
     <section
       aria-labelledby="warn-title"
       role="status"
-      className={`rounded-r20 px-4 pt-3 ${mountain ? "pb-1" : "pb-3"} ${severe ? "bg-risk text-on-brand" : "border border-risk/30 bg-risk-soft text-ink-primary"}`}
+      className={`rounded-r20 border-2 border-alert-neon px-4 pt-3 shadow-alert ${mountain ? "pb-1" : "pb-3"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle size={20} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 text-body font-semibold">
-            {names} 발효 중{p.status === "demo" && <DemoChip label="데모 특보" />}
+          <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 break-keep text-body font-semibold">
+            {items.length ? `${names} 발효 중` : "기상 특보 예고"}
+            {p.status === "demo" && <DemoChip label="데모 특보" />}
           </h2>
-          <p className={`truncate text-caption ${severe ? "" : "text-ink-secondary"}`} title={areas}>
-            {areas} · 기상청{p.status === "stale" ? " · 이전 자료" : ""}
-          </p>
+          {items.length > 0 && (
+            <p className={`truncate text-caption ${severe ? "" : "text-ink-secondary"}`} title={areas}>
+              {areas}
+            </p>
+          )}
+          {pre.length > 0 && (
+            <ul className={`mt-0.5 text-caption font-medium ${severe ? "" : "text-risk"}`}>
+              {pre.slice(0, 3).map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+          <p className={`mt-0.5 text-label ${severe ? "" : "text-ink-secondary"}`}>기상청 특보·예비특보{p.status === "stale" ? " · 이전 자료" : ""}</p>
           {mountain && (
             <a href={conf.mountain.hallasan_url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-caption font-medium underline">
               한라산·산간도로 통제 가능 · 공식 안내 보기 <ExternalLink size={12} strokeWidth={1.75} aria-hidden />
