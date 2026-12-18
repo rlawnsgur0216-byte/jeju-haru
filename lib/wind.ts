@@ -38,8 +38,9 @@ export function windText(ms: number | null | undefined): string | null {
 }
 
 /** 기준을 글자로 밝힌 풍속: "지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s" */
-export function windBasisText(now: number | null | undefined, restMax: number | null | undefined): string | null {
-  const parts = [windText(now) && `지금 ${windText(now)}`, windText(restMax) && `오늘 남은 시간 최대 ${windText(restMax)}`].filter(Boolean);
+export function windBasisText(now: number | null | undefined, restMax: number | null | undefined, maxAt?: string | null): string | null {
+  const at = maxAt && maxAt !== "지금" ? `(${maxAt} 무렵)` : "";
+  const parts = [windText(now) && `지금 ${windText(now)}`, windText(restMax) && `오늘 남은 시간 최대 ${windText(restMax)}${at}`].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
 

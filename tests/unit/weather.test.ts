@@ -127,9 +127,9 @@ describe("남은 오늘(지금~자정)", () => {
     item("1800", "WSD", "5"),
   ] as never);
   it("이미 지난 새벽 비·강수확률·바람은 빼고 판단", () => {
-    expect(restOfToday({ ymd: "2026-12-17", hour: 15 }, grid, { cond: "clear", wind: 3 })).toEqual({ pop: 30, windMax: 5, wetFrom: null });
+    expect(restOfToday({ ymd: "2026-12-17", hour: 15 }, grid, { cond: "clear", wind: 3 })).toEqual({ pop: 30, windMax: 5, windMaxAt: expect.any(String), wetFrom: null });
   });
   it("아침에는 새벽 6시 비가 남은 시간에 들어간다", () => {
-    expect(restOfToday({ ymd: "2026-12-17", hour: 5 }, grid, { cond: "clear", wind: 3 })).toEqual({ pop: 60, windMax: 9, wetFrom: "6시" });
+    expect(restOfToday({ ymd: "2026-12-17", hour: 5 }, grid, { cond: "clear", wind: 3 })).toEqual({ pop: 60, windMax: 9, windMaxAt: expect.any(String), wetFrom: "6시" });
   });
 });

@@ -141,7 +141,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
         </span>
       </div>
       <p className="mt-1 text-body font-medium text-on-deep">{line.text}</p>
-      <WindFeelLine now={w.now.wind} restMax={w.rest?.windMax ?? null} />
+      <WindFeelLine now={w.now.wind} restMax={w.rest?.windMax ?? null} maxAt={w.rest?.windMaxAt ?? null} />
 
       <div className="mt-2.5 border-t border-on-deep/15 pt-2">
         <ol className="grid grid-cols-5 text-center" aria-label="시간대별 예보">

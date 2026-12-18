@@ -75,8 +75,8 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
 const AIR_DOT: Record<AirGrade, string> = { 좋음: "bg-ok", 보통: "bg-sea", 나쁨: "bg-citrus", 매우나쁨: "bg-risk" };
 
 /** 날씨 카드 아래쪽: 풍속은 기준을 글자로 밝히고("지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s"), 느낌은 남은 시간 최대 풍속으로 */
-export function WindFeelLine({ now, restMax }: { now: number | null; restMax: number | null }) {
-  const basis = windBasisText(now, restMax);
+export function WindFeelLine({ now, restMax, maxAt }: { now: number | null; restMax: number | null; maxAt?: string | null }) {
+  const basis = windBasisText(now, restMax, maxAt);
   const f = describeWind(restMax ?? now);
   if (!basis || !f) return null;
   return (

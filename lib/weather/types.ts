@@ -47,6 +47,8 @@ export interface RestOfToday {
   pop: number | null;
   /** 지금 바람과 남은 시간 예보 중 가장 센 바람 */
   windMax: number | null;
+  /** 가장 센 바람이 예보된 시각("22시", 지금이면 "지금"). 시간대 줄은 3시간 간격이라 그 사이일 수 있어 따로 알려 준다 */
+  windMaxAt?: string | null;
   /** 남은 시간에 비·눈이 예보된 첫 시각("15시"), 없으면 null */
   wetFrom: string | null;
 }

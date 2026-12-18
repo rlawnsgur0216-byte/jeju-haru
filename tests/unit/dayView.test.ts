@@ -74,6 +74,7 @@ describe("바람 문구: 보여 주는 숫자로 고른다", () => {
     expect(windBasisText(2.5, 4.8)).toBe("지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s");
     expect(windBasisText(null, 4.8)).toBe("오늘 남은 시간 최대 4.8m/s");
     expect(windBasisText(null, null)).toBeNull();
+    expect(windBasisText(2.3, 5, "22시")).toBe("지금 2.3m/s · 오늘 남은 시간 최대 5.0m/s(22시 무렵)");
     expect(windText(5)).toBe("5.0m/s");
   });
   it("값이 없으면 null", () => {

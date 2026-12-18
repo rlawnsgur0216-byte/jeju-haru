@@ -191,6 +191,8 @@ export function summarizeShortDay(date: Ymd, day: Map<string, Record<string, str
 export function restOfToday(nowParts: { ymd: Ymd; hour: number }, grid: Grid, current: { cond: Cond; wind: number | null }): RestOfToday {
   const pops: number[] = [];
   const winds: number[] = current.wind != null ? [current.wind] : [];
+  let maxW = current.wind;
+  let maxAt: string | null = current.wind != null ? "지금" : null;
   let wetFrom: string | null = WET_CONDS.has(current.cond) ? "지금" : null;
   const day = grid.get(nowParts.ymd);
   for (const [time, v] of [...(day ?? new Map<string, Record<string, string>>())].sort(([a], [b]) => a.localeCompare(b))) {
@@ -199,10 +201,16 @@ export function restOfToday(nowParts: { ymd: Ymd; hour: number }, grid: Grid, cu
     const p = num(v.POP);
     if (p !== null) pops.push(p);
     const w = num(v.WSD);
-    if (w !== null) winds.push(w);
+    if (w !== null) {
+      winds.push(w);
+      if (maxW == null || w > maxW) {
+        maxW = w;
+        maxAt = hh === nowParts.hour ? "지금" : `${hh}시`;
+      }
+    }
     if (!wetFrom && (num(v.PTY) ?? 0) > 0) wetFrom = hh === nowParts.hour ? "지금" : `${hh}시`;
   }
-  return { pop: pops.length ? Math.max(...pops) : null, windMax: winds.length ? Math.max(...winds) : null, wetFrom };
+  return { pop: pops.length ? Math.max(...pops) : null, windMax: winds.length ? Math.max(...winds) : null, windMaxAt: maxAt, wetFrom };
 }
 const WET_CONDS = new Set<Cond>(["rain", "sleet", "snow", "shower"]);
 

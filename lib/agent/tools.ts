@@ -186,7 +186,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             // 비·눈 구간(3시간 예보 기준). 시각은 이 값을 그대로 인용한다("내일 밤부터"처럼 넓히지 않음)
             rain_periods: rainPeriods(w.timeline ?? []),
             rain_note: "rain_periods의 start는 비가 처음 잡힌 예보 시각, last_wet은 마지막으로 비가 잡힌 예보 시각, dry_from은 비 소식이 없는 첫 예보 시각(3시간 간격 예보라 정확한 시작·끝은 그 사이). 비어 있으면 오늘~모레 3시간 예보에 비 소식 없음.",
-            rest_of_today: w.rest ? { pop_max: w.rest.pop, wind_max_ms: w.rest.windMax, wind_max_text: windText(w.rest.windMax), wind_feel_at_max: describeWind(w.rest.windMax)?.feel, rain_from: w.rest.wetFrom } : undefined,
+            rest_of_today: w.rest ? { pop_max: w.rest.pop, wind_max_ms: w.rest.windMax, wind_max_text: windText(w.rest.windMax), wind_max_at: w.rest.windMaxAt ?? null, wind_feel_at_max: describeWind(w.rest.windMax)?.feel, rain_from: w.rest.wetFrom } : undefined,
             // 홈·주간과 같은 "하루 보기": 오늘은 지금 하늘 + 지금부터 자정까지(basis: rest), 내일부터는 하루 요약
             daily: dayViews(w, ctx.now).slice(0, days).map((d) => ({
               date: d.date,
