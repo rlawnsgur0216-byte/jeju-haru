@@ -1,6 +1,6 @@
 "use client";
 // 바다·하늘 자료 화면 조각: 특보 띠, 날씨 카드 안 한 줄, 오늘 바다 카드, 주간 날짜 상세 줄.
-import { AlertTriangle, ExternalLink, Sunrise, Waves } from "lucide-react";
+import { AlertTriangle, ExternalLink, Sunrise, Sunset, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { describeWind, windBasisText } from "@/lib/wind";
 import { kst } from "@/lib/date";
@@ -106,22 +106,29 @@ export function SkyFacts({ sea }: { sea: SeaState }) {
             <span className={`h-2 w-2 rounded-full ${AIR_DOT[air.data.worst]}`} aria-hidden />
             미세먼지 {air.data.worst}
             {air.status === "demo" && <span className="font-semibold text-citrus">데모</span>}
+            {air.status === "stale" && <span className="text-on-deep-muted">(이전 자료)</span>}
           </>
+        ) : air?.status === "error" ? (
+          "미세먼지 잠시 못 불러왔어요"
         ) : (
           "미세먼지 정보 없음"
         )}
       </li>
-      <li className="inline-flex items-center gap-1 font-num">
-        {sun?.sunrise ? (
-          <>
+      {sun?.sunrise ? (
+        <>
+          <li className="inline-flex items-center gap-1 font-num whitespace-nowrap">
             <Sunrise size={14} strokeWidth={1.75} aria-hidden />
-            일출 {sun.sunrise} · 일몰 {sun.sunset}
+            일출 {sun.sunrise}
             {sea.data?.sun.status === "demo" && <span className="font-sans font-semibold text-citrus">데모</span>}
-          </>
-        ) : (
-          "해 시각 정보 없음"
-        )}
-      </li>
+          </li>
+          <li className="inline-flex items-center gap-1 font-num whitespace-nowrap">
+            <Sunset size={14} strokeWidth={1.75} aria-hidden />
+            일몰 {sun.sunset}
+          </li>
+        </>
+      ) : (
+        <li>해 시각 정보 없음</li>
+      )}
     </ul>
   );
 }
