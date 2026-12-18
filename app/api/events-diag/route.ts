@@ -87,5 +87,25 @@ export async function GET(req: Request) {
   } catch (e) {
     out.culture = { error: String(e) };
   }
+  // 전국 기간 목록(period2)에서 장소·시군 이름으로 제주 찾기: area2(sido=제주)가 빠뜨리는 게 있는지
+  if (u.searchParams.get("period2")) {
+    try {
+      const raw: Record<string, string>[] = [];
+      let total: string | undefined;
+      for (let page = 1; page <= 40; page++) {
+        const p = new URLSearchParams({ from: compact(from), to: compact(to), PageNo: String(page), numOfrows: "100" });
+        const xml = await (await fetch(`${cultConf.endpoint.replace("area2", "period2")}?serviceKey=${keyPart}&${p}`, { cache: "no-store" })).text();
+        total = xml.match(/<totalCount>(\d+)</)?.[1];
+        const items = cultureItems(xml);
+        raw.push(...items);
+        if (items.length < 100) break;
+      }
+      const jeju = raw.filter((r) => /제주|서귀포/.test([r.area, r.sigungu, r.place].join(" ")));
+      const titles = new Set(parseCulture(raw.filter((r) => /제주|서귀포/.test([r.area, r.sigungu, r.place].join(" "))).map((r) => ({ ...r, area: r.area || "제주" })), from, to).map((e) => e.title));
+      out.period2 = { total, received: raw.length, jejuByText: jeju.length, jejuEmptyArea: jeju.filter((r) => !r.area).length, jejuKeptTitles: titles.size };
+    } catch (e) {
+      out.period2 = { error: String(e) };
+    }
+  }
   return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 }
