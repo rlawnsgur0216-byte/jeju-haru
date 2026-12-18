@@ -10,6 +10,7 @@ import { eventBadge, ongoingEvents, upcomingEvents } from "@/lib/events/parse";
 import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
+import { Thumb } from "./Thumb";
 
 type Variant = "now" | "week";
 
@@ -33,6 +34,7 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
   const b = eventBadge(e, today);
   return (
     <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-start gap-3 py-2.5">
+      <Thumb src={e.image} alt={e.imageCredit ? `${e.title} 사진(${e.imageCredit})` : ""} />
       <span className="min-w-0 flex-1">
         <span className="block text-body font-medium">{e.title}</span>
         <span className="block font-num text-caption text-ink-secondary">
@@ -73,6 +75,9 @@ export function EventsSource({ data }: { data: EventsPayload }) {
         {data.source.name}
       </a>{" "}
       · 오늘 {at} 확인 · 일정은 바뀔 수 있으니 공식 안내를 확인하세요.
+      {data.events.some((e) => e.image) && (
+        <span className="block">사진: {[...new Set(data.events.map((e) => e.imageCredit).filter(Boolean))].join(" · ")} 제공(공공누리 출처 표시)</span>
+      )}
       {data.extra?.map((x) => (
         <span key={x.name} className="block">
           공연·전시:{" "}

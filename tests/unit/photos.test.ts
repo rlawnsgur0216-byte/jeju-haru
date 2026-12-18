@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { norm, pickPhoto } from "@/lib/photos/tour";
+import { httpsImage, parseEvents } from "@/lib/events/parse";
+
+describe("장소 사진 고르기", () => {
+  const items = [
+    { title: "제주민속오일시장 주차장", firstimage: "http://tong.visitkorea.or.kr/a.jpg", cpyrhtDivCd: "Type3" },
+    { title: "제주민속오일시장", firstimage2: "http://tong.visitkorea.or.kr/b.jpg", cpyrhtDivCd: "Type1" },
+    { title: "사진 없는 곳", firstimage: "" },
+  ];
+  it("이름이 같은 곳을 먼저, http는 https로", () => {
+    expect(pickPhoto(items, "제주민속오일시장")).toMatchObject({ image: "https://tong.visitkorea.or.kr/b.jpg", credit: "한국관광공사" });
+  });
+  it("같은 이름이 없으면 포함하는 곳", () => {
+    expect(pickPhoto([items[0]], "민속오일시장")?.image).toBe("https://tong.visitkorea.or.kr/a.jpg");
+  });
+  it("공공누리(Type1·3)가 아닌 사진, 사진 없는 곳, 너무 짧은 이름은 빈 칸", () => {
+    expect(pickPhoto([{ title: "성산일출봉", firstimage: "http://x/y.jpg", cpyrhtDivCd: "Type2" }], "성산일출봉")).toBeNull();
+    expect(pickPhoto(items, "사진 없는 곳")).toBeNull();
+    expect(pickPhoto(items, "제")).toBeNull();
+  });
+  it("비교할 때 띄어쓰기·괄호·앞의 '제주'는 무시", () => {
+    expect(norm("제주 민속 오일시장(제주시)")).toBe(norm("민속오일시장"));
+  });
+});
+
+describe("행사 사진", () => {
+  it("작은 사진 먼저, 주소가 아니면 없음", () => {
+    expect(httpsImage("ftp://x")).toBeNull();
+    const [e] = parseEvents([{ contentid: "1", title: "축제", eventstartdate: "20261220", firstimage: "http://t/a.jpg", firstimage2: "http://t/b.jpg" }], "2026-12-18", "2027-01-16", "https://k/?q=");
+    expect(e).toMatchObject({ image: "https://t/b.jpg", imageCredit: "한국관광공사" });
+    const [n] = parseEvents([{ contentid: "2", title: "사진없음", eventstartdate: "20261220" }], "2026-12-18", "2027-01-16", "https://k/?q=");
+    expect(n.image).toBeNull();
+  });
+});

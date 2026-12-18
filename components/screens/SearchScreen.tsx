@@ -2,6 +2,7 @@
 // 검색 화면(떠 있는 돋보기 버튼으로 들어옴): 장소(카카오 지도 검색, 클린하우스 포함)·오일장·제주 행사를 찾고, 무엇이든 AI에게 물어볼 수 있다.
 // 카카오 검색 결과(좌표·주소·장소 ID)는 이 화면의 메모리에만 두고 저장·캐시하지 않는다(CLAUDE.md 데이터 규칙).
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { PlacePhoto, PhotoCredit } from "@/components/PlacePhoto";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -259,7 +260,7 @@ export function SearchScreen() {
                 {places.hits.map((h) => (
                   <li key={h.id} className="flex items-center gap-1 py-1">
                     <a href={h.url} target="_blank" rel="noopener noreferrer" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-1" aria-label={`${h.name} 카카오맵에서 보기(새 창)`}>
-                      <MapPin size={20} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
+                      <PlacePhoto name={h.name} size={48} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-body font-medium text-ink-primary">{h.name}</span>
                         <span className="block truncate text-caption text-ink-secondary">
@@ -276,7 +277,10 @@ export function SearchScreen() {
                 ))}
               </ul>
             )}
-            <p className="pb-2 text-label text-ink-secondary">장소는 카카오 지도 검색 결과이며 저장하지 않아요 · 거리는 {place.name} 기준</p>
+            <p className="pb-2 text-label text-ink-secondary">
+              장소는 카카오 지도 검색 결과이며 저장하지 않아요 · 거리는 {place.name} 기준
+              <PhotoCredit />
+            </p>
           </Card>
           {ev.data && ev.data.events.length > 0 && events.length === 0 && (
             <p className="mt-2 px-1 text-caption text-ink-secondary">

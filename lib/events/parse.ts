@@ -8,6 +8,12 @@ const ymdOf = (v: unknown): Ymd | null => {
   const d = String(v ?? "").replace(/\D/g, "");
   return d.length >= 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
 };
+/** 이미지 주소: http는 https로(배포 사이트가 https라 섞인 주소는 막힌다) */
+export const httpsImage = (v: unknown): string | null => {
+  const s = String(v ?? "").trim();
+  if (!/^https?:\/\//i.test(s)) return null;
+  return s.replace(/^http:\/\//i, "https://");
+};
 const text = (v: unknown) => {
   const s = String(v ?? "").replace(/<[^>]*>/g, "").trim();
   return s ? s : null;
@@ -45,7 +51,9 @@ export function parseEvents(raw: any[], from: Ymd, to: Ymd, linkBase: string): J
     if (seen.has(id)) continue;
     seen.add(id);
     const addr = [text(r.addr1), text(r.addr2)].filter(Boolean).join(" ") || null;
-    out.push({ id, title, start, end, addr, tel: text(r.tel), link: linkBase + encodeURIComponent(title) });
+    // 목록용 작은 사진(firstimage2) 먼저. 관광공사 사진은 공공누리(출처 표시)
+    const image = httpsImage(r.firstimage2) ?? httpsImage(r.firstimage);
+    out.push({ id, title, start, end, addr, tel: text(r.tel), link: linkBase + encodeURIComponent(title), image, imageCredit: image ? "한국관광공사" : undefined });
   }
   return out.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
 }

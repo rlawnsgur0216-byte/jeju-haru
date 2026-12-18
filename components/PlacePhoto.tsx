@@ -1,0 +1,37 @@
+"use client";
+// 장소 이름으로 관광공사 사진을 찾아 사진 칸에 넣는다. 못 찾으면 빈 칸.
+import { useEffect, useState } from "react";
+import { Thumb } from "./Thumb";
+
+type Photo = { image: string; title: string; credit: string } | null;
+const memo = new Map<string, Promise<Photo>>();
+
+function lookup(name: string): Promise<Photo> {
+  let p = memo.get(name);
+  if (!p) {
+    p = fetch(`/api/photo?q=${encodeURIComponent(name)}`)
+      .then((r) => (r.ok ? r.json() : { photo: null }))
+      .then((j) => (j?.photo ?? null) as Photo)
+      .catch(() => null);
+    memo.set(name, p);
+  }
+  return p;
+}
+
+export function PlacePhoto({ name, size = 56, className = "" }: { name: string; size?: 48 | 56 | 64; className?: string }) {
+  const [photo, setPhoto] = useState<Photo>(null);
+  useEffect(() => {
+    let alive = true;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    lookup(name).then((p) => alive && setPhoto(p));
+    return () => {
+      alive = false;
+    };
+  }, [name]);
+  return <Thumb src={photo?.image} alt={photo ? `${name} 사진(${photo.credit})` : ""} size={size} className={className} />;
+}
+
+/** 사진 출처 한 줄(목록 아래) */
+export function PhotoCredit() {
+  return <span className="block text-label text-ink-secondary">사진: 한국관광공사 제공(공공누리 출처 표시) · 사진이 없는 곳은 빈 칸</span>;
+}

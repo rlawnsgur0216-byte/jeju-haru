@@ -7,6 +7,7 @@ import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel
 import { usePlace } from "../PlaceProvider";
 import { MarketEventsSwitch } from "../MarketEventsSwitch";
 import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
+import { PlacePhoto } from "../PlacePhoto";
 import { useNow } from "../hooks";
 
 export function MarketScreen() {
@@ -136,7 +137,7 @@ export function MarketScreen() {
                 {list.map(({ market: m, uncertain, km }) => (
                   <li key={m.id}>
                     <RowLink href={`/market/${m.id}`} label={`${m.name}, ${daysLabel(m)}, ${m.verified && !uncertain ? "확인됨" : "확인 필요"}`}>
-                      <IconTile icon={Store} size={36} />
+                      <PlacePhoto name={m.name} size={48} />
                       <span className="min-w-0">
                         <span className="block truncate text-body font-medium">{m.name}</span>
                         <span className="block truncate text-caption text-ink-secondary">

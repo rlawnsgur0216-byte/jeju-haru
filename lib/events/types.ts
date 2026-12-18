@@ -12,6 +12,10 @@ export interface JejuEvent {
   link: string;
   /** 공연·전시 같은 분류(문화정보 자료만, 관광공사 행사는 비움) */
   kind?: string;
+  /** 대표 이미지(포스터·사진) 주소. 없으면 화면에 빈 칸 */
+  image?: string | null;
+  /** 이미지 출처 표시("한국관광공사" 등) */
+  imageCredit?: string;
 }
 
 export interface EventsPayload {

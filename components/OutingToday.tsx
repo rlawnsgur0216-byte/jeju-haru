@@ -2,6 +2,7 @@
 // 오늘 가기 좋은 곳: 오늘 날씨·바람·특보로 야외/실내를 추천하고, 고른 동네 근처 장소를 카카오에서 그때그때 찾아 보여 준다.
 // 카카오 응답(장소 이름·주소·좌표·ID)은 이 화면의 메모리에만 두고 저장·캐시하지 않는다. 내 위치(GPS)는 쓰지 않고 고른 동네 기준.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { PlacePhoto, PhotoCredit } from "./PlacePhoto";
 import { useEffect, useMemo, useState } from "react";
 import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Trees } from "lucide-react";
 import { planFromView, type PlanMode } from "@/lib/outing";
@@ -263,6 +264,7 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
             {search.spots.map((s) => (
               <li key={s.id}>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-2">
+                  <PlacePhoto name={s.name} size={48} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{s.name}</span>
                     <span className="block truncate text-caption text-ink-secondary">{s.kind}</span>
@@ -277,7 +279,9 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
           </>
         )}
       </div>
-      <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}</p>
+      <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
+        <PhotoCredit />
+      </p>
     </>
   );
 }

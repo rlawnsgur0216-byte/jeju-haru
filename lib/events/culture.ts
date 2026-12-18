@@ -3,6 +3,7 @@
 // 지역 조건은 area2(sido=제주)에서만 먹고, 한 쪽 크기·쪽 번호 이름은 numOfrows·PageNo다(period2의 sido, rows·cPage는 무시됨).
 import conf from "@/data/culture-source.json";
 import { addDays, type Ymd } from "../date";
+import { httpsImage } from "./parse";
 import { ApiError } from "../sea/parse";
 import type { JejuEvent } from "./types";
 
@@ -70,6 +71,8 @@ export function parseCulture(raw: Record<string, string>[], from: Ymd, to: Ymd):
       tel: null,
       link: url && /^https?:\/\//.test(url) ? url : conf.detail_search + encodeURIComponent(`제주 ${title}`),
       kind: pick(r, "realmName", "realmname") ?? "공연·전시",
+      image: httpsImage(pick(r, "thumbnail", "imgUrl")),
+      imageCredit: pick(r, "thumbnail", "imgUrl") ? "한국문화정보원" : undefined,
     });
   }
   return out;

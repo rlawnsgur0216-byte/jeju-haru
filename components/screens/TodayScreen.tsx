@@ -10,6 +10,7 @@ import type { Place } from "@/lib/locations";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
 import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RefreshButton, RowLink, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
+import { PlacePhoto } from "../PlacePhoto";
 import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea, useWeather } from "../hooks";
@@ -222,7 +223,7 @@ function MarketCard({ now, place }: { now: Date; place: Place }) {
             return (
               <li key={m.id}>
                 <RowLink href={`/market/${m.id}`} label={`${m.name}, ${sub}${check ? ", 확인 필요" : ""}`}>
-                  <IconTile icon={Store} size={36} />
+                  <PlacePhoto name={m.name} size={48} />
                   <span className="min-w-0">
                     <span className="block truncate text-body font-medium">{m.name}</span>
                     <span className="block truncate text-caption text-ink-secondary">{sub}</span>

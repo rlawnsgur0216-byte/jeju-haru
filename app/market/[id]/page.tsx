@@ -3,6 +3,7 @@ import { ExternalLink, Store } from "lucide-react";
 import { BackLink } from "@/components/BackLink";
 import { marketById, marketData, daysLabel } from "@/lib/markets";
 import { Card, IconTile, VerifyChip } from "@/components/ui";
+import { PlacePhoto, PhotoCredit } from "@/components/PlacePhoto";
 import { UpcomingDates } from "./UpcomingDates";
 import { MarketLocation } from "./MarketLocation";
 
@@ -25,12 +26,13 @@ export default async function MarketDetail({ params }: { params: Promise<{ id: s
         <BackLink fallback="/market" />
       </div>
       <header className="flex items-center gap-3 pt-2 pb-4">
-        <IconTile icon={Store} size={44} />
+        <PlacePhoto name={m.name} size={64} />
         <div className="min-w-0">
           <h1 className="text-title-m">{m.name}</h1>
           <p className="text-caption text-ink-secondary">
             {daysLabel(m)} · {m.area}
           </p>
+          <PhotoCredit />
         </div>
       </header>
 
