@@ -111,7 +111,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
             <span>지금 · {formatClock(updated.hour, updated.minute)}</span>
             {w.mode === "demo" ? <DemoChip label="데모 날씨" /> : <span>· 기상청</span>}
           </p>
-          <p className="font-num text-display-temp" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
+          <p className="font-num text-display-temp whitespace-nowrap" aria-label={`현재 기온 ${temp ?? "알 수 없음"}도`}>
             {temp ?? "–"}°
           </p>
         </div>
