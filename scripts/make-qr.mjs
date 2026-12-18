@@ -1,8 +1,11 @@
 // 배포 주소로 바로 가는 QR 코드를 만든다 (외부 패키지 없음, QR 표준 ISO/IEC 18004 바이트 모드 + 오류 정정 M).
-// 사용: node scripts/make-qr.mjs [주소]  → docs/qr/jeju-haru-qr.svg
+// 사용: node scripts/make-qr.mjs [주소] [파일 이름]  → docs/qr/파일이름.svg, .png(1200px, 검정·흰색)
+// 예: node scripts/make-qr.mjs https://github.com/rlawnsgur0216-byte/jeju-haru/releases/latest/download/jeju-haru.apk qr-apk-download
 import fs from "node:fs";
+import zlib from "node:zlib";
 
 const TEXT = process.argv[2] ?? "https://jeju-haru.vercel.app";
+const OUT = process.argv[3] ?? "jeju-haru-qr";
 const ECL = { bits: 0, idx: 1 }; // M (L=1, M=0, Q=3, H=2 형식 비트)
 
 // 버전 1~6 표 (인덱스 0은 안 씀). [L, M, Q, H]
@@ -184,8 +187,26 @@ applyMask(best); drawFormat(best);
 const q = 4, n = size + q * 2;
 let path = "";
 mod.forEach((row, y) => row.forEach((d, x) => { if (d) path += `M${x + q},${y + q}h1v1h-1z`; }));
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#0C2A33"/></svg>\n`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#000"/></svg>\n`;
 fs.mkdirSync("docs/qr", { recursive: true });
-fs.writeFileSync("docs/qr/jeju-haru-qr.svg", svg);
-fs.writeFileSync("docs/qr/matrix.json", JSON.stringify({ text: TEXT, version: ver, ecl: "M", mask: best, size, modules: mod.map((r) => r.map((d) => (d ? 1 : 0)).join("")) }));
-console.log(`QR 버전 ${ver}(${size}×${size}), 오류 정정 M, 마스크 ${best}, 글자 ${bytes.length}바이트 → docs/qr/jeju-haru-qr.svg`);
+fs.writeFileSync(`docs/qr/${OUT}.svg`, svg);
+
+// 6) PNG (흑백, 한 칸을 여러 픽셀로 키워 1200px 안팎)
+const scale = Math.ceil(1200 / n), W = n * scale;
+const raw = Buffer.alloc((W + 1) * W);
+for (let py = 0; py < W; py++) {
+  raw[py * (W + 1)] = 0;
+  const y = Math.floor(py / scale) - q;
+  for (let px = 0; px < W; px++) {
+    const x = Math.floor(px / scale) - q;
+    const dark = y >= 0 && y < size && x >= 0 && x < size && mod[y][x];
+    raw[py * (W + 1) + 1 + px] = dark ? 0 : 255;
+  }
+}
+const crcTable = Array.from({ length: 256 }, (_, k) => { let c = k; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(W, 4); ihdr[8] = 8; ihdr[9] = 0; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+fs.writeFileSync(`docs/qr/${OUT}.png`, png);
+console.log(`QR 버전 ${ver}(${size}×${size}), 오류 정정 M, 마스크 ${best}, ${bytes.length}바이트, PNG ${W}px → docs/qr/${OUT}.svg, .png`);
