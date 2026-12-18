@@ -18,8 +18,9 @@ describe("내 제주 설정 입력 검사", () => {
     expect(checkStay({ home: "", arrive: "abc", depart: "" }, T).errors.arrive).toBeTruthy();
   });
   it("극단적인 연도·범위 밖 날짜는 이유와 함께 거절", () => {
-    expect(checkStay({ home: "", arrive: "0001-01-01", depart: "" }, T).errors.arrive).toBeTruthy();
-    expect(checkStay({ home: "", arrive: "", depart: "9999-12-31" }, T).errors.depart).toBeTruthy();
+    expect(checkStay({ home: "", arrive: "0001-01-01", depart: "" }, T).errors.arrive).toMatch(/2025-12-18 ~ 2027-12-18/);
+    expect(checkStay({ home: "", arrive: "", depart: "9999-12-31" }, T).errors.depart).toMatch(/2025-12-18 ~ 2028-12-18/);
+    expect(checkStay({ home: "", arrive: "2026-12-01", depart: "9999-12-31" }, T).errors.depart).toMatch(/2027-12-01까지/);
     expect(checkStay({ home: "", arrive: "2025-12-17", depart: "" }, T).errors.arrive).toMatch(/1년 전부터 1년 뒤/);
     expect(checkStay({ home: "", arrive: "2027-12-19", depart: "" }, T).errors.arrive).toMatch(/2025-12-18 ~ 2027-12-18/);
     expect(checkStay({ home: "", arrive: "2025-12-18", depart: "" }, T).stay.arrive).toBe("2025-12-18");

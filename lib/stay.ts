@@ -62,7 +62,8 @@ export function checkStay(input: { home: string; arrive: string; depart: string;
   if (input.arriveBad && !a) errors.arrive = "입도일을 읽을 수 없어요. 연·월·일을 끝까지 넣어 주세요(예: 2026-12-01).";
   else if (a) {
     const v = toValidYmd(a);
-    if (!v) errors.arrive = "달력에 있는 날짜를 넣어 주세요(예: 2026-12-01).";
+    if (!v && /^\d{4}-\d{2}-\d{2}$/.test(a) && (a < "2000" || a > "2101")) errors.arrive = `입도일은 오늘 기준 1년 전부터 1년 뒤까지(${b0.arriveMin} ~ ${b0.arriveMax}) 넣을 수 있어요.`;
+    else if (!v) errors.arrive = "달력에 있는 날짜를 넣어 주세요(예: 2026-12-01).";
     else if (v < b0.arriveMin || v > b0.arriveMax) errors.arrive = `입도일은 오늘 기준 1년 전부터 1년 뒤까지(${b0.arriveMin} ~ ${b0.arriveMax}) 넣을 수 있어요.`;
     else stay.arrive = v;
   }
@@ -70,7 +71,8 @@ export function checkStay(input: { home: string; arrive: string; depart: string;
   if (input.departBad && !d) errors.depart = "퇴도일을 읽을 수 없어요. 연·월·일을 끝까지 넣어 주세요(예: 2027-01-15).";
   else if (d) {
     const v = toValidYmd(d);
-    if (!v) errors.depart = "달력에 있는 날짜를 넣어 주세요(예: 2027-01-15).";
+    if (!v && /^\d{4}-\d{2}-\d{2}$/.test(d) && (d < "2000" || d > "2101")) errors.depart = stay.arrive ? `퇴도일은 입도일부터 1년 안(${b.departMax}까지)으로 넣어 주세요.` : `퇴도일은 ${b.departMin} ~ ${b.departMax} 사이로 넣어 주세요.`;
+    else if (!v) errors.depart = "달력에 있는 날짜를 넣어 주세요(예: 2027-01-15).";
     else if (stay.arrive && v < stay.arrive) errors.depart = "퇴도일이 입도일보다 빨라요. 날짜를 확인해 주세요.";
     else if (stay.arrive && v > b.departMax) errors.depart = `퇴도일은 입도일부터 1년 안(${b.departMax}까지)으로 넣어 주세요.`;
     else if (!stay.arrive && !errors.arrive && (v < b.departMin || v > b.departMax)) errors.depart = `퇴도일은 ${b.departMin} ~ ${b.departMax} 사이로 넣어 주세요.`;
