@@ -99,7 +99,8 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
   const samples = allSamples.filter((p) => matchesQuery(p, query));
   const posts = allPosts.filter((p) => matchesQuery(p, query));
   // 태그·관련 검색어는 실제 사용자 글에서만 센다(예시 글은 빼서, 공유 글이 없으면 이 줄을 숨긴다)
-  const related = relatedTerms(allPosts, query, 8);
+  // 추천 태그(글 0개)는 빼고, 실제 글에 쓰인 것만 남긴다. 공유 글이 없으면 이 줄 전체가 숨는다.
+  const related = allPosts.length ? relatedTerms(allPosts, query, 8).filter((r) => r.count > 0) : [];
   const searchTag = (tag: string) => {
     setQuery(`#${tag}`);
     searchRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });

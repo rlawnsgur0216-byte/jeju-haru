@@ -140,14 +140,15 @@ export function MarketScreen() {
                     <div className="min-w-0 flex-1">
                     <RowLink href={`/market/${m.id}`} label={`${m.name}, ${daysLabel(m)}, ${m.verified && !uncertain ? "확인됨" : "확인 필요"}`}>
                       <PlacePhoto name={m.name} size={48} icon={Store} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-body font-medium">{m.name}</span>
-                        <span className="block truncate text-caption text-ink-secondary">
+                      {/* 좁은 화면(320px)에서도 시장 이름이 잘리지 않게 확인 표시는 이름 아래 줄에 둔다 */}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-body font-medium break-keep">{m.name}</span>
+                        <span className="block text-caption break-keep text-ink-secondary">
                           {daysLabel(m)} · {m.area.replace(/^(제주시|서귀포시) /, "")}
                           {km != null ? ` · ${place.name}에서 ${kmLabel(km)}` : ""}
                         </span>
+                        <span className="mt-1 block">{m.verified && !uncertain ? <Chip tone="ok">확인됨</Chip> : <Chip tone="warn">확인 필요</Chip>}</span>
                       </span>
-                      <span className="ml-auto">{m.verified && !uncertain ? <Chip tone="ok">확인됨</Chip> : <Chip tone="warn">확인 필요</Chip>}</span>
                     </RowLink>
                     </div>
                     <HeartButton item={{ kind: "market", id: m.id, title: m.name, addedAt: "" }} name={m.name} />

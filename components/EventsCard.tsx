@@ -38,7 +38,11 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
     <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-start gap-3 py-2.5">
       <PlacePhoto name={e.title} src={e.image} icon={e.kind && /전시/.test(e.kind) ? Palette : e.kind ? Ticket : CalendarHeart} />
       <span className="min-w-0 flex-1">
-        <span className="block text-body font-medium">{e.title}</span>
+        {/* 좁은 화면(320px)에서 제목이 한두 글자씩 세로로 쪼개지지 않게, 상태 표시는 제목 위 줄에 둔다 */}
+        <span className="mb-1 block">
+          <Chip tone={b.tone}>{b.label}</Chip>
+        </span>
+        <span className="block text-body font-medium break-keep">{e.title}</span>
         <span className="block font-num text-caption text-ink-secondary">
           {e.kind && <span className="font-sans">{e.kind} · </span>}
           {dateText(e.start, e.end)}
@@ -50,7 +54,6 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
           </span>
         )}
       </span>
-      <Chip tone={b.tone}>{b.label}</Chip>
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
       <span className="sr-only">자세히 보기(새 창)</span>
     </a>
