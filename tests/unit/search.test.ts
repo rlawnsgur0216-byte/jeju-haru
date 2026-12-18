@@ -79,3 +79,34 @@ describe("장소별 오늘의 조건", () => {
     expect(conditionParts("market", { today: "2026-12-18", market: m })[0]).toMatch(/장날이에요|다음 장/);
   });
 });
+
+describe("본 장소에만 조건 줄", () => {
+  it("부속시설은 종류 없음, 본 장소는 종류", async () => {
+    const { placeKind, isFacility } = await import("@/lib/search/conditions");
+    expect(placeKind("협재해수욕장", "여행 > 관광,명소 > 해수욕장")).toBe("sea");
+    expect(placeKind("협재해수욕장 주차장", "교통,수송 > 교통시설 > 주차장")).toBeNull();
+    expect(placeKind("협재해수욕장 샤워장", "여행 > 관광,명소 > 관광지부속시설")).toBeNull();
+    expect(placeKind("협재해수욕장 화장실", "여행 > 공중화장실")).toBeNull();
+    expect(placeKind("협재해변 야영장", "여행 > 야영,캠핑장")).toBeNull();
+    expect(placeKind("오름식당", "음식점 > 한식")).toBeNull();
+    expect(placeKind("천지연폭포", "여행 > 관광,명소 > 폭포")).toBe("attraction");
+    expect(placeKind("제주항", "교통,수송 > 항구")).toBe("sea");
+    expect(isFacility("성산일출봉", "여행 > 관광,명소 > 산")).toBe(false);
+  });
+  it("같은 동네·같은 조건이 이어지면 첫 결과에만", async () => {
+    const { showConditionFlags } = await import("@/lib/search/conditions");
+    expect(showConditionFlags(["sea|hallim", null, "sea|hallim", "mountain|hallim", "sea|hallim"])).toEqual([true, false, false, true, true]);
+    expect(showConditionFlags([null, null])).toEqual([false, false]);
+  });
+});
+
+describe("검색 주소 q 정리", () => {
+  it("공백·제어 문자 정리, 300자 자르기, 이상한 값은 빈 문자열", async () => {
+    const { cleanQuery } = await import("@/lib/search/keywords");
+    expect(cleanQuery("  협재  해수욕장 ")).toBe("협재 해수욕장");
+    expect(cleanQuery("a\u0000b\nc")).toBe("a b c");
+    expect(cleanQuery("가".repeat(400))).toHaveLength(300);
+    expect(cleanQuery(null)).toBe("");
+    expect(cleanQuery("   ")).toBe("");
+  });
+});

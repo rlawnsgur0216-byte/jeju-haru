@@ -74,3 +74,10 @@ export function answerTopic(query: string): AnswerTopic | null {
 export function isGenericPlaceWord(query: string): boolean {
   return GENERIC_PLACE_WORDS.includes(normQuery(query));
 }
+
+/** 주소의 ?q= 값을 검색어로: 제어 문자를 지우고 공백을 하나로, 서버 질문 한도(LIMITS.userChars, 300자)로 자른다. 이상하면 "" */
+export function cleanQuery(raw: string | null | undefined, max = 300): string {
+  if (typeof raw !== "string") return "";
+  // eslint-disable-next-line no-control-regex -- 제어 문자 제거
+  return raw.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max).trim();
+}

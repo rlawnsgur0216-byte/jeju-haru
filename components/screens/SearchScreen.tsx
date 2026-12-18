@@ -5,8 +5,8 @@
 import { PlacePhoto, PhotoCredit } from "@/components/PlacePhoto";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, CalendarHeart, ExternalLink, MapPin, Phone, Search, Sparkles, Store, Trash2, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, CalendarHeart, ChevronDown, ExternalLink, MapPin, Phone, Search, Sparkles, Store, Trash2, X } from "lucide-react";
 import { PENDING_QUESTION_KEY, MAX_QUESTION } from "@/components/AskBar";
 import { usePlace } from "@/components/PlaceProvider";
 import { useEvents, useNow, useOnline } from "@/components/hooks";
@@ -20,15 +20,20 @@ function endsWithFinal(word: string) {
   return c >= 0 && c <= 11171 && c % 28 !== 0;
 }
 import { daysLabel, marketData } from "@/lib/markets";
-import { answerTopic, isGenericPlaceWord } from "@/lib/search/keywords";
+import { answerTopic, cleanQuery as cleanQ, isGenericPlaceWord } from "@/lib/search/keywords";
+const cleanQuery = (raw: string | null) => cleanQ(raw, MAX_QUESTION);
 import { rankPlaces } from "@/lib/search/rank";
 import { AnswerCard } from "@/components/search/AnswerCard";
 import { PlaceConditions } from "@/components/search/PlaceConditions";
+import { conditionKey, showConditionFlags } from "@/lib/search/conditions";
+
 
 interface PlaceHit {
   id: string;
   name: string;
   category: string;
+  /** 카카오 분류 경로 전체(예: "여행 > 관광,명소 > 해수욕장"). 본 장소인지 고르는 데만 쓴다 */
+  categoryPath: string;
   address: string;
   phone: string;
   url: string;
@@ -62,6 +67,8 @@ function norm(s: string) {
 
 export function SearchScreen() {
   const router = useRouter();
+  const params = useSearchParams();
+  const urlQ = cleanQuery(params.get("q"));
   const online = useOnline();
   const now = useNow();
   const { place } = usePlace();
@@ -69,10 +76,27 @@ export function SearchScreen() {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<PlaceState>({ status: "idle" });
+  /** 정답 카드가 있을 때 장소 결과를 펼쳤는지(기본 접힘) */
+  const [placesOpen, setPlacesOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
-  useEffect(() => inputRef.current?.focus(), []);
+  // 주소(/search?q=…)가 검색어의 기준: 직접 열거나 뒤로 가기로 돌아와도 그 검색어로 찾는다
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- 주소가 바뀌면 화면 검색어를 맞춘다 */
+    setQ(urlQ);
+    setQuery(urlQ);
+    setPlacesOpen(false);
+    if (urlQ) void searchPlaces(urlQ);
+    else setPlaces({ status: "idle" });
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 주소의 검색어·동네가 바뀔 때만
+  }, [urlQ, place.id]);
+
+  useEffect(() => {
+    if (!urlQ) inputRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 처음 열 때만
+  }, []);
 
   function ask(text: string) {
     const t = text.trim().slice(0, MAX_QUESTION);
@@ -106,6 +130,7 @@ export function SearchScreen() {
                 id: String(d.id),
                 name: d.place_name,
                 category: String(d.category_name ?? "").split(" > ").slice(-1)[0] ?? "",
+                categoryPath: String(d.category_name ?? ""),
                 address: d.road_address_name || d.address_name || "",
                 phone: d.phone ?? "",
                 url: d.place_url,
@@ -130,10 +155,11 @@ export function SearchScreen() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const t = q.trim();
+    const t = cleanQuery(q);
     if (!t) return;
-    setQuery(t);
-    void searchPlaces(t);
+    // 제출할 때만 주소에 남긴다(입력 중에는 기록을 쌓지 않음). 같은 검색어를 다시 누르면 그 자리에서 다시 찾는다
+    if (t === urlQ) void searchPlaces(t);
+    else router.push(`/search?q=${encodeURIComponent(t)}`, { scroll: false });
   }
 
   const k = norm(query);
@@ -142,6 +168,11 @@ export function SearchScreen() {
   const topic = query ? answerTopic(query) : null;
   const wantsCleanhouse = !topic && /클린하우스|재활용|분리수거|쓰레기/.test(query);
   const today = now ? kst(now).ymd : null;
+  // 정답 카드가 나온 검색은 장소 결과를 접어 둔다(결과가 0곳이면 카드째 숨김)
+  const folded = !!topic && !(places.status === "ok" && places.hits.length === 0);
+  const hideEmptyPlaces = !!topic && places.status === "ok" && places.hits.length === 0;
+  // 조건 줄은 본 장소에만, 같은 동네·같은 조건이 이어지면 첫 결과에만
+  const condShow = places.status === "ok" ? showConditionFlags(places.hits.map((h) => conditionKey(h.name, h.categoryPath, h.lat, h.lng))) : [];
 
   return (
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
@@ -165,7 +196,7 @@ export function SearchScreen() {
             className="h-full min-w-0 flex-1 self-stretch bg-transparent text-body text-ink-primary outline-none placeholder:text-ink-tertiary"
           />
           {q && (
-            <button type="button" onClick={() => { setQ(""); setQuery(""); setPlaces({ status: "idle" }); inputRef.current?.focus(); }} aria-label="검색어 지우기" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-tertiary">
+            <button type="button" onClick={() => { setQ(""); if (urlQ) router.replace("/search", { scroll: false }); else { setQuery(""); setPlaces({ status: "idle" }); } inputRef.current?.focus(); }} aria-label="검색어 지우기" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-tertiary">
               <X size={18} strokeWidth={1.75} aria-hidden />
             </button>
           )}
@@ -266,6 +297,21 @@ export function SearchScreen() {
             </Card>
           )}
 
+          {folded && (
+            <button
+              type="button"
+              onClick={() => setPlacesOpen((v) => !v)}
+              aria-expanded={placesOpen}
+              aria-controls="sr-places-card"
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-1 rounded-r16 border border-line bg-bg-raised px-4 text-caption font-medium text-sea"
+            >
+              {placesOpen ? "장소 검색 결과 접기" : places.status === "ok" ? `장소 검색 결과 ${places.hits.length}곳 더 보기` : "장소 검색 결과 더 보기"}
+              <ChevronDown size={16} strokeWidth={1.75} className={placesOpen ? "rotate-180" : ""} aria-hidden />
+            </button>
+          )}
+          {/* 접힌 동안에도 영역은 두고 숨겨서 aria-controls가 가리키는 곳이 있게 */}
+          {!hideEmptyPlaces && (
+          <div id="sr-places-card" hidden={folded && !placesOpen}>
           <Card className="mt-3 px-4 py-2" aria-labelledby="sr-places">
             <h2 id="sr-places" className="pt-2 text-label font-semibold text-ink-secondary">
               장소 {places.status === "ok" ? places.hits.length : ""}
@@ -277,7 +323,7 @@ export function SearchScreen() {
             )}
             {places.status === "ok" && places.hits.length > 0 && (
               <ul className="divide-y divide-line">
-                {places.hits.map((h) => (
+                {places.hits.map((h, i) => (
                   <li key={h.id} className="py-2">
                     <div className="flex items-start gap-3">
                       <PlacePhoto name={h.name} size={48} />
@@ -286,7 +332,7 @@ export function SearchScreen() {
                         <p className="truncate text-caption text-ink-secondary">
                           {[h.category, h.distance != null ? (h.distance < 1000 ? `${h.distance}m` : `${(h.distance / 1000).toFixed(1)}km`) : null, h.address].filter(Boolean).join(" · ")}
                         </p>
-                        {today && now && <PlaceConditions name={h.name} category={h.category} lat={h.lat} lng={h.lng} today={today} now={now} />}
+                        {today && now && condShow[i] && <PlaceConditions name={h.name} category={h.categoryPath} lat={h.lat} lng={h.lng} today={today} now={now} />}
                       </div>
                     </div>
                     <div className="mt-1 flex items-center gap-2 pl-[60px]">
@@ -309,7 +355,9 @@ export function SearchScreen() {
               <PhotoCredit />
             </p>
           </Card>
-          {ev.data && ev.data.events.length > 0 && events.length === 0 && (
+          </div>
+          )}
+          {!topic && ev.data && ev.data.events.length > 0 && events.length === 0 && (
             <p className="mt-2 px-1 text-caption text-ink-secondary">
               앞으로 60일 제주 행사({formatRange(ev.data.from, ev.data.to)}) 중에는 &lsquo;{query}&rsquo;{endsWithFinal(query) ? "이" : "가"} 들어간 행사가 없어요.
             </p>

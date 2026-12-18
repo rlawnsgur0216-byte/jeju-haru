@@ -8,22 +8,46 @@ import { normQuery } from "./keywords";
 import type { DayView } from "../weather/dayView";
 import type { TideDay, WarningData } from "../sea/types";
 import { groupPreliminary, prelimCompact } from "../sea/warnText";
+import kindRules from "@/data/search-place-kinds.json";
 
 export { prelimCompact };
 
 export type Condition = "wind" | "pop" | "warn-sea" | "warn-land" | "tide" | "market-today";
-export type PlaceKind = "sea" | "mountain" | "market";
+export type PlaceKind = "sea" | "mountain" | "market" | "attraction";
 
-/** 장소 종류 → 보여 줄 조건(순서대로). 카카오 분류 이름과 장소 이름을 함께 본다 */
-export const CONDITION_RULES: { kind: PlaceKind; label: string; test: RegExp; shows: Condition[] }[] = [
-  { kind: "market", label: "시장", test: /오일장|오일시장|민속시장|전통시장/, shows: ["market-today"] },
-  { kind: "sea", label: "바다·해안", test: /해수욕장|해변|해안|포구|항구|항$|방파제|등대|선착장|갯바위|낚시|바다|해녀|해양/, shows: ["wind", "warn-sea", "tide"] },
-  { kind: "mountain", label: "오름·산·숲", test: /오름|한라산|산$|봉$|휴양림|숲|둘레길|올레|곶자왈|등산|트레킹/, shows: ["wind", "pop", "warn-land"] },
-];
+/** 장소 종류 → 보여 줄 조건(순서대로). 어떤 장소가 어느 종류인지는 data/search-place-kinds.json(사용자가 고칠 수 있음) */
+const SHOWS: Record<PlaceKind, Condition[]> = {
+  market: ["market-today"],
+  sea: ["wind", "warn-sea", "tide"],
+  mountain: ["wind", "pop", "warn-land"],
+  attraction: ["wind", "pop", "warn-land"],
+};
+export const CONDITION_RULES = kindRules.kinds.map((k) => ({
+  kind: k.kind as PlaceKind,
+  label: k.label,
+  contains: k.contains,
+  endsWith: k.endsWith,
+  shows: SHOWS[k.kind as PlaceKind],
+}));
+export const EXCLUDE_WORDS: string[] = kindRules.exclude;
 
-/** 이 장소 종류(없으면 null = 조건 줄 숨김) */
+const squash = (s: string) => s.replace(/\s/g, "");
+
+/** 부속시설(주차장·화장실·샤워장·캠핑장·식당 등)인지: 분류 경로 어디에든, 또는 이름 끝에 제외 낱말 */
+export function isFacility(name: string, category: string): boolean {
+  const c = squash(category);
+  const n = squash(name);
+  return EXCLUDE_WORDS.some((w) => c.includes(w) || n.endsWith(w));
+}
+
+/** 이 장소 종류(없으면 null = 조건 줄 숨김). category는 카카오 분류 경로 전체를 넘긴다 */
 export function placeKind(name: string, category: string): PlaceKind | null {
-  for (const r of CONDITION_RULES) if (r.test.test(category) || r.test.test(name)) return r.kind;
+  if (isFacility(name, category)) return null;
+  const c = squash(category);
+  const n = squash(name);
+  for (const r of CONDITION_RULES) {
+    if (r.contains.some((w) => c.includes(w) || n.includes(w)) || r.endsWith.some((w) => n.endsWith(w))) return r.kind;
+  }
   return null;
 }
 
@@ -32,6 +56,29 @@ export function weatherPlaceFor(lat: number | null, lng: number | null): Place |
   if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const p = nearestPlace(lat, lng);
   return distanceKm(lat, lng, p.lat, p.lng) <= 10 ? p : null;
+}
+
+/** 조건 줄이 같아지는 묶음 키(종류 + 빌려 올 동네 또는 시장). 줄을 붙이지 않을 장소면 null */
+export function conditionKey(name: string, category: string, lat: number | null, lng: number | null): string | null {
+  const kind = placeKind(name, category);
+  if (!kind) return null;
+  if (kind === "market") {
+    const m = marketForName(name);
+    return m ? `market|${m.id}` : null;
+  }
+  const loc = weatherPlaceFor(lat, lng);
+  return loc ? `${kind}|${loc.id}` : null;
+}
+
+/** 목록 순서대로 조건 줄을 보일지: 바로 앞에 보인 줄과 키가 같으면 숨김(같은 동네·같은 조건 반복 방지) */
+export function showConditionFlags(keys: (string | null)[]): boolean[] {
+  let last: string | null = null;
+  return keys.map((k) => {
+    if (!k) return false;
+    const show = k !== last;
+    last = k;
+    return show;
+  });
 }
 
 /** 장소 이름에 맞는 오일장(이름이 서로를 품으면) */
