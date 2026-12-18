@@ -30,7 +30,7 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
     <section
       aria-labelledby="warn-title"
       role="status"
-      className={`rounded-r20 border-2 border-alert-neon px-4 pt-3 shadow-alert ${mountain ? "pb-1" : "pb-3"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
+      className={`rounded-r20 border-2 border-risk px-4 pt-3 ${mountain ? "pb-1" : "pb-3"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
     >
       <div className="flex items-start gap-2.5">
         <AlertTriangle size={20} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
