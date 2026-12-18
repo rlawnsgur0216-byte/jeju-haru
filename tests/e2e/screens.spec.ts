@@ -130,7 +130,7 @@ test.describe("390px 첫 화면", () => {
     await page.goto("/?simulate=warn");
     await settle(page);
     await expect(page.getByRole("heading", { level: 1, name: /제주 ᄒᆞ루/ })).toBeVisible();
-    await expect(page.getByText("제주에 머무는 하루, 날씨·배출·장터를 한눈에")).toBeVisible();
+    await expect(page.getByText("제주에 머무는 하루, 필요한 정보를 한눈에")).toBeVisible();
     await page.getByRole("link", { name: /^알림/ }).click();
     await expect(page.getByRole("heading", { name: "알림", exact: true })).toBeVisible();
     await expect(page.getByText(/발효 중/).first()).toBeVisible(); // 시험용 특보가 새 알림 맨 위

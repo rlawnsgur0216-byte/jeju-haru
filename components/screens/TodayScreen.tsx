@@ -19,7 +19,7 @@ import { EventsCard } from "../EventsCard";
 import { alertsFor, NotificationBell } from "../alerts";
 
 /** 로고 아래 한 줄 소개(바꾸려면 여기만 고치면 된다) */
-const TAGLINE = "제주에 머무는 하루, 날씨·배출·장터를 한눈에";
+const TAGLINE = "제주에 머무는 하루, 필요한 정보를 한눈에";
 
 export function TodayScreen() {
   const now = useNow();
