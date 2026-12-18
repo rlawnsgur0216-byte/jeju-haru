@@ -32,10 +32,31 @@ export function pickPhoto(items: any[], name: string): TourPhoto | null {
   return near ? { image: near.image!, title: near.title, credit: "한국관광공사", license: near.lic } : null;
 }
 
+/** 관광공사에 다른 이름으로 올라간 곳을 위해 바꿔 볼 이름들(예: 세화오일시장 → 세화민속오일시장, 제주민속오일시장 → 민속오일시장) */
+export function nameVariants(name: string): string[] {
+  const n = name.trim();
+  const out = [n];
+  if (/오일시장$/.test(n) && !/민속오일시장$/.test(n)) out.push(n.replace(/오일시장$/, "민속오일시장"));
+  if (/오일시장$/.test(n)) out.push(n.replace(/(민속)?오일시장$/, "오일장"));
+  if (/^제주\s?/.test(n) && n.replace(/^제주\s?/, "").length >= 3) out.push(n.replace(/^제주\s?/, ""));
+  return [...new Set(out)];
+}
+
 export async function findTourPhoto(name: string, key: string): Promise<TourPhoto | null> {
   const k = norm(name);
   const hit = cache.get(k);
   if (hit && Date.now() - hit.at < TTL) return hit.v;
+  let v: TourPhoto | null = null;
+  for (const variant of nameVariants(name)) {
+    v = await searchOnce(variant, key);
+    if (v) break;
+  }
+  cache.set(k, { at: Date.now(), v });
+  if (cache.size > 2000) cache.delete(cache.keys().next().value as string);
+  return v;
+}
+
+async function searchOnce(name: string, key: string): Promise<TourPhoto | null> {
   const keyPart = key.includes("%") ? key : encodeURIComponent(key);
   const params = new URLSearchParams({ numOfRows: "20", pageNo: "1", MobileOS: "ETC", MobileApp: "jeju-haru", _type: "json", arrange: "A", keyword: name, lDongRegnCd: "50" });
   const res = await fetch(`${ENDPOINT}?serviceKey=${keyPart}&${params}`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
@@ -46,8 +67,5 @@ export async function findTourPhoto(name: string, key: string): Promise<TourPhot
   } catch {
     throw new Error(`photo lookup failed (HTTP ${res.status})`);
   }
-  const v = pickPhoto(items, name);
-  cache.set(k, { at: Date.now(), v });
-  if (cache.size > 2000) cache.delete(cache.keys().next().value as string);
-  return v;
+  return pickPhoto(items, name);
 }

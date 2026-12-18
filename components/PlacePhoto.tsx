@@ -9,7 +9,7 @@ const memo = new Map<string, Promise<Photo>>();
 function lookup(name: string): Promise<Photo> {
   let p = memo.get(name);
   if (!p) {
-    p = fetch(`/api/photo?q=${encodeURIComponent(name)}`)
+    p = fetch(`/api/photo?v=2&q=${encodeURIComponent(name)}`)
       .then((r) => (r.ok ? r.json() : { photo: null }))
       .then((j) => (j?.photo ?? null) as Photo)
       .catch(() => null);

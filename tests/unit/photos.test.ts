@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { norm, pickPhoto } from "@/lib/photos/tour";
+import { nameVariants, norm, pickPhoto } from "@/lib/photos/tour";
 import { httpsImage, parseEvents } from "@/lib/events/parse";
 
 describe("장소 사진 고르기", () => {
@@ -31,5 +31,13 @@ describe("행사 사진", () => {
     expect(e).toMatchObject({ image: "https://t/b.jpg", imageCredit: "한국관광공사" });
     const [n] = parseEvents([{ contentid: "2", title: "사진없음", eventstartdate: "20261220" }], "2026-12-18", "2027-01-16", "https://k/?q=");
     expect(n.image).toBeNull();
+  });
+});
+
+describe("바꿔 찾을 이름", () => {
+  it("오일시장은 민속오일시장·오일장으로, 앞의 '제주'를 뗀 이름도", () => {
+    expect(nameVariants("세화오일시장")).toEqual(["세화오일시장", "세화민속오일시장", "세화오일장"]);
+    expect(nameVariants("제주민속오일시장")).toEqual(["제주민속오일시장", "제주오일장", "민속오일시장"]);
+    expect(nameVariants("성산일출봉")).toEqual(["성산일출봉"]);
   });
 });
