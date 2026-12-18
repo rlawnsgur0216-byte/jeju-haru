@@ -59,6 +59,8 @@ describe("장소별 오늘의 조건", () => {
   it("바다: 바람·특보·물때", () => {
     expect(conditionParts("sea", { today: "2026-12-18", view, warnings, tide })).toEqual(["오늘 바람 최대 6m/s", "풍랑 예비특보(19일 오전)", "만조 05:21·17:17"]);
     expect(prelimCompact("풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 구역")).toBe("풍랑 예비특보(19일 새벽)");
+    const two = { ...warnings, preliminary: ["풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 남서쪽먼바다", "풍랑 예비특보 · 12월 19일 오전(06시~12시) : 서부앞바다"] };
+    expect(conditionParts("sea", { today: "2026-12-18", warnings: two })).toEqual(["풍랑 예비특보(19일 새벽·오전)"]);
   });
   it("오름: 바람·강수·육상 특보(풍랑은 빼고)", () => {
     expect(conditionParts("mountain", { today: "2026-12-18", view, warnings })).toEqual(["오늘 바람 최대 6m/s", "강수확률 30%", "특보 없음"]);

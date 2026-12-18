@@ -55,7 +55,16 @@ export function prelimCompact(line: string): string {
 function warnText(w: WarningData | null, re: RegExp): string | null {
   if (!w) return null;
   const active = w.items.filter((i) => re.test(i.kind)).map((i) => `${i.name} 발효 중`);
-  const pre = w.preliminary.filter((l) => re.test(l)).map(prelimCompact);
+  // 같은 종류 예비특보는 한 덩어리로: "풍랑 예비특보(19일 새벽·오전)"
+  const groups = new Map<string, string[]>();
+  for (const l of w.preliminary.filter((x) => re.test(x))) {
+    const m = /^(.+ 예비특보)\((.+)\)$/.exec(prelimCompact(l));
+    const [k, when] = m ? [m[1], m[2]] : [prelimCompact(l), ""];
+    const list = groups.get(k) ?? [];
+    if (when && !list.includes(when)) list.push(when);
+    groups.set(k, list);
+  }
+  const pre = [...groups].map(([k, whens]) => (whens.length ? `${k}(${whens.map((x, i) => (i === 0 ? x : x.replace(/^\d+일\s*/, ""))).join("·")})` : k));
   const all = [...new Set([...active, ...pre])];
   if (all.length === 0) return "특보 없음";
   return all.length > 2 ? `${all.slice(0, 2).join(" · ")} 외 ${all.length - 2}건` : all.join(" · ");
