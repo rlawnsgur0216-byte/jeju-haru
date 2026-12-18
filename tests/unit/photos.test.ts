@@ -11,16 +11,17 @@ describe("장소 사진 고르기", () => {
   it("이름이 같은 곳을 먼저, http는 https로", () => {
     expect(pickPhoto(items, "제주민속오일시장")).toMatchObject({ image: "https://tong.visitkorea.or.kr/b.jpg", credit: "한국관광공사" });
   });
-  it("같은 이름이 없으면 포함하는 곳", () => {
-    expect(pickPhoto([items[0]], "민속오일시장")?.image).toBe("https://tong.visitkorea.or.kr/a.jpg");
+  it("같은 이름이 없으면 우리 이름으로 시작하는 곳만(일부만 겹치는 다른 곳은 안 씀)", () => {
+    expect(pickPhoto([items[0]], "제주민속오일시장")?.image).toBe("https://tong.visitkorea.or.kr/a.jpg");
+    expect(pickPhoto([{ title: "세화민속오일시장(5일, 0일)", firstimage: "http://t/s.jpg", cpyrhtDivCd: "Type3" }], "민속오일시장")).toBeNull();
   });
   it("공공누리(Type1·3)가 아닌 사진, 사진 없는 곳, 너무 짧은 이름은 빈 칸", () => {
     expect(pickPhoto([{ title: "성산일출봉", firstimage: "http://x/y.jpg", cpyrhtDivCd: "Type2" }], "성산일출봉")).toBeNull();
     expect(pickPhoto(items, "사진 없는 곳")).toBeNull();
     expect(pickPhoto(items, "제")).toBeNull();
   });
-  it("비교할 때 띄어쓰기·괄호·앞의 '제주'는 무시", () => {
-    expect(norm("제주 민속 오일시장(제주시)")).toBe(norm("민속오일시장"));
+  it("비교할 때 띄어쓰기·괄호 안 글자는 무시", () => {
+    expect(norm("세화 민속오일시장(5일, 0일)")).toBe(norm("세화민속오일시장"));
   });
 });
 
@@ -35,9 +36,9 @@ describe("행사 사진", () => {
 });
 
 describe("바꿔 찾을 이름", () => {
-  it("오일시장은 민속오일시장·오일장으로, 앞의 '제주'를 뗀 이름도", () => {
+  it("오일시장은 민속오일시장·오일장으로, '제주○○'는 '제주시○○'로도", () => {
     expect(nameVariants("세화오일시장")).toEqual(["세화오일시장", "세화민속오일시장", "세화오일장"]);
-    expect(nameVariants("제주민속오일시장")).toEqual(["제주민속오일시장", "제주오일장", "민속오일시장"]);
+    expect(nameVariants("제주민속오일시장")).toEqual(["제주민속오일시장", "제주오일장", "제주시민속오일시장"]);
     expect(nameVariants("성산일출봉")).toEqual(["성산일출봉"]);
   });
 });

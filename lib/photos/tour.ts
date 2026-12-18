@@ -14,10 +14,11 @@ export interface TourPhoto {
   license: string | null;
 }
 
-/** 비교용: 띄어쓰기·괄호·'제주' 앞말 무시 */
-export const norm = (s: string) => s.replace(/\(.*?\)|\[.*?\]|\s/g, "").replace(/^제주(특별자치도)?/, "").toLowerCase();
+/** 비교용: 띄어쓰기·괄호 안 글자 무시 */
+export const norm = (s: string) => s.replace(/\(.*?\)|\[.*?\]|\s/g, "").toLowerCase();
 
-/** 검색 결과 중 이름이 같은 곳 → 한쪽이 다른 쪽을 포함하는 곳 순으로, 사진이 있는 것만. 공공누리(Type1·Type3)가 아닌 사진은 쓰지 않는다. */
+/** 검색 결과 중 이름이 같은 곳 → 우리 이름으로 시작하는 곳(예: 서우봉 → 서우봉둘레길) 순으로, 사진이 있는 것만.
+ *  이름 일부만 겹치는 곳(제주민속오일시장 ↔ 세화민속오일시장)은 다른 곳 사진이 붙을 수 있어 쓰지 않는다. 공공누리(Type1·Type3)가 아닌 사진도 쓰지 않는다. */
 export function pickPhoto(items: any[], name: string): TourPhoto | null {
   const want = norm(name);
   if (want.length < 2) return null;
@@ -25,20 +26,17 @@ export function pickPhoto(items: any[], name: string): TourPhoto | null {
     .map((r) => ({ r, title: String(r.title ?? ""), image: httpsImage(r.firstimage2) ?? httpsImage(r.firstimage), lic: r.cpyrhtDivCd ? String(r.cpyrhtDivCd) : null }))
     .filter((x) => x.image && x.title && (!x.lic || /^Type[13]$/i.test(x.lic)));
   const exact = withImg.find((x) => norm(x.title) === want);
-  const near = exact ?? withImg.find((x) => {
-    const t = norm(x.title);
-    return t.length >= 2 && (t.includes(want) || want.includes(t));
-  });
+  const near = exact ?? withImg.find((x) => norm(x.title).startsWith(want));
   return near ? { image: near.image!, title: near.title, credit: "한국관광공사", license: near.lic } : null;
 }
 
-/** 관광공사에 다른 이름으로 올라간 곳을 위해 바꿔 볼 이름들(예: 세화오일시장 → 세화민속오일시장, 제주민속오일시장 → 민속오일시장) */
+/** 관광공사에 다른 이름으로 올라간 곳을 위해 바꿔 볼 이름들(예: 세화오일시장 → 세화민속오일시장, 제주민속오일시장 → 제주시민속오일시장) */
 export function nameVariants(name: string): string[] {
   const n = name.trim();
   const out = [n];
   if (/오일시장$/.test(n) && !/민속오일시장$/.test(n)) out.push(n.replace(/오일시장$/, "민속오일시장"));
   if (/오일시장$/.test(n)) out.push(n.replace(/(민속)?오일시장$/, "오일장"));
-  if (/^제주\s?/.test(n) && n.replace(/^제주\s?/, "").length >= 3) out.push(n.replace(/^제주\s?/, ""));
+  if (/^제주(?!시)/.test(n)) out.push(n.replace(/^제주\s?/, "제주시"));
   return [...new Set(out)];
 }
 
