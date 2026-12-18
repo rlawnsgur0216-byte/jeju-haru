@@ -14,7 +14,8 @@ export function MyMonthCard({ now, place }: { now: Date; place: Place }) {
   const m = myMonth(stay, kst(now).ymd, home);
   if (!m) {
     return (
-      <Link href="/me#stay" className="flex min-h-11 items-center gap-2 rounded-r16 bg-sea-soft px-4 text-caption font-medium text-sea">
+      // 오른쪽 끝은 떠 있는 검색 버튼(56px)이 놓일 수 있는 자리라, 좁은 화면에서는 글과 화살표를 그만큼 안쪽에 둔다
+      <Link href="/me#stay" className="flex min-h-11 items-center gap-2 rounded-r16 bg-sea-soft py-2 pr-16 pl-4 text-caption font-medium text-sea xs:pr-4">
         <CalendarDays size={16} strokeWidth={1.75} aria-hidden />
         <span className="flex-1">체류 기간을 설정하면 내 한 달을 보여줘요</span>
         <ChevronRight size={16} strokeWidth={1.75} aria-hidden />

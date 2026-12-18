@@ -55,7 +55,7 @@ export function EventCalendarButton({ e, today, className = "", panelClassName =
             <span className="sr-only">(새 창)</span>
           </a>
         </div>
-        <p className="mt-1 text-caption text-ink-secondary">
+        <p className="mt-1 pr-14 text-caption text-ink-secondary xs:pr-0">
           {e.start < today ? "이미 시작한 행사라 오늘부터 끝나는 날까지 넣어요. " : ""}하루 종일 일정으로 들어가요. 일정은 바뀔 수 있으니 공식 안내를 확인하세요.
         </p>
       </div>
