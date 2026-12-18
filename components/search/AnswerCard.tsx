@@ -12,6 +12,7 @@ import { placeById, type Place } from "@/lib/locations";
 import { useStay } from "../useStay";
 import type { EventsPayload } from "@/lib/events/types";
 import { Card, VerifyChip } from "../ui";
+import { SourceNote } from "../SourceNote";
 
 /** 숙소 동네가 있으면 지도가 그 동네로 열리므로 글자도 맞춘다 */
 function CleanhouseLink({ place }: { place: Place }) {
@@ -24,17 +25,18 @@ const dayText = (d: Ymd) => `${formatMonthDay(d)}(${WEEKDAYS[dayOfWeek(d)]})`;
 
 function Source({ name, verified, lastVerified, url }: { name: string; verified: boolean; lastVerified?: string; url?: string | null }) {
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-ink-secondary">
-      <VerifyChip verified={verified} />
-      {lastVerified && <span>마지막 확인 {lastVerified}</span>}
-      {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-          {name}
-        </a>
-      ) : (
-        <span>{name}</span>
-      )}
-    </p>
+    <SourceNote className="mt-1" badge={<VerifyChip verified={verified} />}>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {lastVerified && <span>마지막 확인 {lastVerified}</span>}
+        {url ? (
+          <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            {name}
+          </a>
+        ) : (
+          <span>{name}</span>
+        )}
+      </p>
+    </SourceNote>
   );
 }
 

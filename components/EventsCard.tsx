@@ -14,6 +14,7 @@ import { useEvents } from "./hooks";
 import { PlacePhoto } from "./PlacePhoto";
 import { HeartButton } from "./Interests";
 import { EventCalendarButton } from "./EventCalendarButton";
+import { SourceNote } from "./SourceNote";
 
 const kstClock = (iso: string) => {
   const k = kst(new Date(iso));
@@ -87,10 +88,7 @@ export function EventsStatusChips({ data, stale }: { data: EventsPayload | null;
 export function EventsSource({ data }: { data: EventsPayload }) {
   const at = new Date(data.fetchedAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
   return (
-    <details className="mt-1 text-caption text-ink-secondary">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-medium text-ink-secondary marker:content-none">
-        출처·확인 시각 보기 <span aria-hidden>▾</span>
-      </summary>
+    <SourceNote label="출처·확인 시각 보기">
       <p>
       <a href={data.source.url} target="_blank" rel="noopener noreferrer" className="underline">
         {data.source.name}
@@ -109,7 +107,7 @@ export function EventsSource({ data }: { data: EventsPayload }) {
         </span>
       ))}
       </p>
-    </details>
+    </SourceNote>
   );
 }
 

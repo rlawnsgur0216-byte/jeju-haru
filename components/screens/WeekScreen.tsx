@@ -20,6 +20,7 @@ import { WeatherIcon } from "../WeatherIcon";
 import { EventsCard } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
+import { SourceNote } from "../SourceNote";
 
 export function WeekScreen() {
   const now = useNow();
@@ -316,9 +317,9 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
               </ul>
             </div>
           )}
-          <p className="mt-3 text-caption text-ink-secondary">
+          <SourceNote className="mt-2">
             기상청 예보로 계산한 참고예요{noWind ? ". 바람 예보가 없는 날(5일째부터)은 하늘·비만 봐요" : ""}.
-          </p>
+          </SourceNote>
         </>
       )}
     </Card>
@@ -348,9 +349,9 @@ function PrelimCard({ sea }: { sea: SeaPayload | null }) {
           );
         })}
       </ul>
-      <p className="mt-2 text-caption text-ink-secondary">
+      <SourceNote>
         기상청 예비특보{w.data?.issuedAt ? ` · ${w.data.issuedAt} 발표` : ""}. 실제 특보는 바뀌거나 발표되지 않을 수 있어요.
-      </p>
+      </SourceNote>
     </Card>
   );
 }

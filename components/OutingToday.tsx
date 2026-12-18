@@ -12,6 +12,7 @@ import type { WeatherPayload } from "@/lib/weather/types";
 import type { SeaPayload } from "@/lib/sea/types";
 import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing } from "./ui";
 import { KAKAO_KEY, loadKakao } from "./kakao/loadKakao";
+import { SourceNote } from "./SourceNote";
 
 interface Group {
   key: string;
@@ -290,9 +291,10 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
           </>
         )}
       </div>
-      <p className="mt-2 text-caption text-ink-secondary">{place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
+      <SourceNote className="mt-2">
+        {place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
         <PhotoCredit />
-      </p>
+      </SourceNote>
     </>
   );
 }

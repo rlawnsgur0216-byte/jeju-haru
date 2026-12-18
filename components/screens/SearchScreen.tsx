@@ -26,6 +26,7 @@ import { rankPlaces } from "@/lib/search/rank";
 import { AnswerCard } from "@/components/search/AnswerCard";
 import { PlaceConditions } from "@/components/search/PlaceConditions";
 import { conditionKey, showConditionFlags } from "@/lib/search/conditions";
+import { SourceNote } from "../SourceNote";
 
 
 interface PlaceHit {
@@ -350,10 +351,10 @@ export function SearchScreen() {
                 ))}
               </ul>
             )}
-            <p className="pb-2 text-label text-ink-secondary">
+            <SourceNote className="pb-1">
               장소는 카카오 지도 검색 결과이며 저장하지 않아요 · {isGenericPlaceWord(query) ? `${place.name}에서 가까운 순` : "이름이 맞는 곳 먼저, 그다음 가까운 순"} · 거리는 {place.name} 기준 · 영업시간·리뷰는 카카오맵에서 확인하세요
               <PhotoCredit />
-            </p>
+            </SourceNote>
           </Card>
           </div>
           )}

@@ -15,6 +15,7 @@ import { EventRow, EventsSource, EventsStatusChips } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea } from "../hooks";
 import { Card, EmptyState, ErrorState, LoadingBlock, Notice } from "../ui";
+import { SourceNote } from "../SourceNote";
 
 type Tab = "new" | "notice" | "events";
 const TABS: { id: Tab; label: string }[] = [
@@ -174,7 +175,7 @@ function NewAlerts({ alerts, isNew, seaStatus, seaError, onRetry, loadingEvents 
           );
         })
       )}
-      <p className="px-1 text-caption text-ink-secondary">특보는 기상청 특보현황, 행사는 한국관광공사·한국문화정보원, 장날·배출은 제주도청 기준이에요.</p>
+      <SourceNote className="px-1">특보는 기상청 특보현황, 행사는 한국관광공사·한국문화정보원, 장날·배출은 제주도청 기준이에요.</SourceNote>
     </>
   );
 }
