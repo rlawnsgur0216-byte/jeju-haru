@@ -1,6 +1,7 @@
 "use client";
 // 글쓰기·고치기 창: 종류(일상·행사·오일장·장소), 사진 최대 4장, 글, 다녀온 날, 공개/나만 보기.
 // 사진은 고르는 순간 기기에서 줄이고 위치정보를 지운다(photos.ts). 올리기를 눌러야 서버에 올라간다.
+import { SUGGESTED_TAGS, extractTags, insertTag, typingTag } from "@/lib/community/hashtags";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Lock, Globe, X } from "lucide-react";
 import { marketData } from "@/lib/markets";
@@ -28,6 +29,21 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [cursor, setCursor] = useState(edit?.body.length ?? 0);
+  const typing = typingTag(body, cursor);
+  const used = extractTags(body);
+  const tagIdeas = SUGGESTED_TAGS.filter((t) => !used.includes(t) && (typing === null || (typing !== t && t.startsWith(typing))));
+  function addTag(tag: string) {
+    const next = insertTag(body, cursor, tag);
+    if (next.body.length > LIMIT.body) return;
+    setBody(next.body);
+    setCursor(next.cursor);
+    requestAnimationFrame(() => {
+      bodyRef.current?.focus();
+      bodyRef.current?.setSelectionRange(next.cursor, next.cursor);
+    });
+  }
   const keptUrls = usePhotoUrls(kept);
 
   // 미리보기 주소 정리
@@ -195,17 +211,40 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
         <label className="mt-3 block text-caption font-medium text-ink-secondary">
           글
           <textarea
+            ref={bodyRef}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => {
+              setBody(e.target.value);
+              setCursor(e.target.selectionStart ?? e.target.value.length);
+            }}
+            onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
             maxLength={LIMIT.body}
             rows={5}
-            placeholder="어땠나요? 가기 좋은 시간, 주차, 아이와 가도 되는지 등 자유롭게 적어 주세요"
+            placeholder="어땠나요? 가기 좋은 시간, 주차, 아이와 가도 되는지 등 자유롭게 적어 주세요. #오름 처럼 #을 붙이면 태그가 돼요"
             className={`${field} resize-none py-2`}
           />
           <span className={`mt-1 block text-right font-num font-normal ${body.length >= LIMIT.body ? "text-risk" : ""}`} aria-live="polite">
             {body.length}/{LIMIT.body}
           </span>
         </label>
+        <div className="mt-1">
+          <p id="tag-help" className="text-caption font-medium text-ink-secondary">
+            {typing !== null ? (typing ? `'#${typing}'로 시작하는 태그` : "태그 고르기") : "태그 추가"}
+            <span className="font-normal"> · 커뮤니티에서 태그로 검색할 수 있어요</span>
+          </p>
+          {tagIdeas.length > 0 ? (
+            <div role="group" aria-describedby="tag-help" className="no-scrollbar -mx-5 mt-1 flex gap-2 overflow-x-auto px-5 pb-1">
+              {tagIdeas.map((t) => (
+                <button key={t} type="button" onClick={() => addTag(t)} className="min-h-11 shrink-0 rounded-full border border-line bg-bg-raised px-3 text-body text-sea">
+                  #{t}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1 text-caption text-ink-secondary">{typing ? "새 태그예요. 띄어쓰기 전까지가 태그가 돼요." : "추천 태그를 모두 넣었어요."}</p>
+          )}
+          {used.length > 0 && <p className="mt-1 text-caption text-ink-secondary">넣은 태그: {used.map((t) => `#${t}`).join(" ")}</p>}
+        </div>
 
         <label className="mt-1 block text-caption font-medium text-ink-secondary">
           다녀온 날(선택)

@@ -2,7 +2,9 @@
 // 커뮤니티 피드와 그 부품(로그인 안내, 신고 창). 예전 '행사 | 후기' 화면이 2026-12-18에 커뮤니티 탭으로 커졌다.
 // 피드에는 숨겨지지 않은 '공개' 글만, 그 아래에 예시 글(data/sample-posts.json, '예시' 표시)을 둔다.
 // 저장하는 것: 닉네임, 글, 사진(위치정보 지움), 고른 행사·장터 번호와 이름, 직접 적은 장소 이름, 다녀온 날. 위치·좌표는 저장하지 않는다.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+import { matchesQuery, normQuery, relatedTerms } from "@/lib/community/hashtags";
 import Link from "next/link";
 import { supabase } from "@/lib/community/client";
 import { POST_SELECT, REPORT_REASONS, TAG_LABEL, friendlyError, type Post, type ReportReason, type TagType } from "@/lib/community/posts";
@@ -70,6 +72,8 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
   const [filter, setFilter] = useState<Filter>("all");
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [reporting, setReporting] = useState<PostView | null>(null);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const me = auth.status === "signedIn" ? auth.user.id : null;
 
   const load = useCallback(async () => {
@@ -89,8 +93,16 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
     void load();
   }, [load, auth.status, me, reloadKey]);
 
-  const samples = samplePosts.filter((s) => filter === "all" || s.tag_type === filter).map(fromSample);
-  const posts = list.status === "ok" ? list.posts.map(fromPost) : [];
+  const allSamples = samplePosts.filter((s) => filter === "all" || s.tag_type === filter).map(fromSample);
+  const allPosts = list.status === "ok" ? list.posts.map(fromPost) : [];
+  const searching = normQuery(query) !== "";
+  const samples = allSamples.filter((p) => matchesQuery(p, query));
+  const posts = allPosts.filter((p) => matchesQuery(p, query));
+  const related = relatedTerms([...allPosts, ...allSamples], query, 8);
+  const searchTag = (tag: string) => {
+    setQuery(`#${tag}`);
+    searchRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
 
   return (
     <div>
@@ -108,6 +120,52 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
         ))}
       </div>
 
+      <div role="search" className="mt-3">
+        <label className="relative block">
+          <span className="sr-only">글 검색(낱말이나 #태그)</span>
+          <Search size={18} strokeWidth={1.75} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-tertiary" aria-hidden />
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="낱말이나 #태그로 글 찾기"
+            enterKeyHint="search"
+            className="h-11 w-full rounded-full border border-line bg-bg-raised pr-11 pl-10 text-body text-ink-primary outline-none focus:border-sea"
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery("")} aria-label="검색어 지우기" className="absolute top-0 right-0 flex h-11 w-11 items-center justify-center text-ink-secondary">
+              <X size={18} strokeWidth={1.75} aria-hidden />
+            </button>
+          )}
+        </label>
+        {related.length > 0 && (
+          <div className="mt-2">
+            <p id="related-title" className="px-1 text-label font-semibold text-ink-secondary">
+              {searching ? "관련 검색어" : "많이 쓰인 태그"}
+            </p>
+            <div role="group" aria-labelledby="related-title" className="no-scrollbar -mx-5 mt-1 flex gap-2 overflow-x-auto px-5 pb-1">
+              {related.map((r) => (
+                <button
+                  key={r.term}
+                  type="button"
+                  onClick={() => setQuery(r.isTag ? `#${r.term}` : r.term)}
+                  className="min-h-11 shrink-0 rounded-full border border-line bg-bg-raised px-3 text-body text-sea"
+                >
+                  {r.isTag ? `#${r.term}` : r.term}
+                  {r.count > 0 && <span className="ml-1 font-num text-caption text-ink-secondary">{r.count}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {searching && (
+          <p className="mt-1 px-1 text-caption text-ink-secondary" aria-live="polite">
+            &lsquo;{query.trim()}&rsquo; 검색 결과 {posts.length + samples.length}개{list.status === "ok" && list.posts.length >= 50 ? " · 최근 글 50개 안에서 찾아요" : ""}
+          </p>
+        )}
+      </div>
+
       <h2 className="sr-only">공유된 글</h2>
       {auth.status === "off" && (
         <div className="mt-3">
@@ -120,7 +178,12 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
           <ErrorState title="공유된 글을 불러오지 못했어요" body={list.error} onRetry={load} />
         </Card>
       )}
-      {auth.status !== "off" && list.status === "ok" && posts.length === 0 && (
+      {auth.status !== "off" && list.status === "ok" && posts.length === 0 && searching && (
+        <Card className="mt-3">
+          <EmptyState title={`'${query.trim()}'이(가) 들어간 공유 글이 없어요`} body="다른 낱말로 찾거나 위의 관련 검색어를 눌러 보세요." />
+        </Card>
+      )}
+      {auth.status !== "off" && list.status === "ok" && posts.length === 0 && !searching && (
         <Card className="mt-3">
           <EmptyState title={filter === "all" ? "아직 공유된 글이 없어요" : `${TAG_LABEL[filter]} 글이 아직 없어요`} body="다녀온 곳의 첫 기록을 공유해 보세요. 아래는 이렇게 쓰면 된다는 예시예요." />
         </Card>
@@ -141,6 +204,7 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
                 flash("글을 지웠어요.");
               }}
               onReport={me ? () => setReporting(p) : undefined}
+              onTag={searchTag}
             />
           </li>
         ))}
@@ -154,7 +218,7 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
           <ul className="mt-2 flex flex-col gap-3">
             {samples.map((p) => (
               <li key={p.id}>
-                <PostCard p={p} me={me} canAct={false} />
+                <PostCard p={p} me={me} canAct={false} onTag={searchTag} />
               </li>
             ))}
           </ul>

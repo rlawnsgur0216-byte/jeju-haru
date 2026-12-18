@@ -404,3 +404,14 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByRole("link", { name: /카카오맵/ })).toBeVisible();
   });
 });
+
+test("커뮤니티: 태그 검색과 관련 검색어", async ({ page }) => {
+  await page.goto("/community");
+  const box = page.getByRole("searchbox", { name: /글 검색/ });
+  await expect(box).toBeVisible();
+  await page.getByRole("button", { name: "#바다 태그로 검색" }).first().click();
+  await expect(box).toHaveValue("#바다");
+  await expect(page.getByText(/검색 결과 \d+개/)).toBeVisible();
+  await box.fill("오");
+  await expect(page.getByText("관련 검색어")).toBeVisible();
+});

@@ -1,5 +1,6 @@
 "use client";
 // 글 한 장(커뮤니티 피드·내 기록이 같이 씀): 작성자, 글, 사진(옆으로 넘기기), 다녀온 곳 태그, 고치기·지우기·신고.
+import { splitBody } from "@/lib/community/hashtags";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Flag, Lock, MapPin, PartyPopper, Pencil, ShoppingBasket, Smile, Trash2 } from "lucide-react";
@@ -142,6 +143,7 @@ export function PostCard({
   onEdit,
   onDeleted,
   onReport,
+  onTag,
 }: {
   p: PostView;
   me: string | null;
@@ -149,6 +151,8 @@ export function PostCard({
   onEdit?: () => void;
   onDeleted?: () => void;
   onReport?: () => void;
+  /** 태그를 누르면 그 태그로 검색(커뮤니티 목록에서만) */
+  onTag?: (tag: string) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -194,7 +198,21 @@ export function PostCard({
         </div>
       </header>
 
-      <p className="mt-3 text-body break-words whitespace-pre-line text-ink-primary">{p.body}</p>
+      <p className="mt-3 text-body break-words whitespace-pre-line text-ink-primary">
+        {splitBody(p.body).map((part, i) =>
+          !part.tag ? (
+            part.text
+          ) : onTag ? (
+            <button key={i} type="button" onClick={() => onTag(part.tag!)} className="inline-flex min-h-11 items-center font-medium text-sea underline-offset-2 hover:underline" aria-label={`${part.text} 태그로 검색`}>
+              {part.text}
+            </button>
+          ) : (
+            <span key={i} className="font-medium text-sea">
+              {part.text}
+            </span>
+          ),
+        )}
+      </p>
       <Photos p={p} />
       {p.credits && (
         <p className="mt-1 text-label text-ink-secondary">
