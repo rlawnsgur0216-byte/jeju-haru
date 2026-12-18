@@ -387,10 +387,13 @@ function PrelimCard({ sea }: { sea: SeaPayload | null }) {
           );
         })}
       </ul>
-      <MoreButton open={more.open} hidden={long ? 1 : 0} onToggle={more.toggle} label={lines.length > 2 ? `${lines.length - 2}개 더 · 자세히 보기` : "자세히 보기"} />
-      <SourceNote>
-        기상청 예비특보{w.data?.issuedAt ? ` · ${w.data.issuedAt} 발표` : ""}. 실제 특보는 바뀌거나 발표되지 않을 수 있어요.
-      </SourceNote>
+      {/* 자세히 보기와 출처 보기를 한 줄에(카드 높이 줄이기, 2026-12-19 사용자 요청). 출처를 펼치면 아래 줄로 넓게 */}
+      <div className="flex flex-wrap items-start gap-x-4">
+        <MoreButton open={more.open} hidden={long ? 1 : 0} onToggle={more.toggle} label={lines.length > 2 ? `${lines.length - 2}개 더 · 자세히 보기` : "자세히 보기"} />
+        <SourceNote className="mt-0! open:basis-full">
+          기상청 예비특보{w.data?.issuedAt ? ` · ${w.data.issuedAt} 발표` : ""}. 실제 특보는 바뀌거나 발표되지 않을 수 있어요.
+        </SourceNote>
+      </div>
     </Card>
   );
 }
