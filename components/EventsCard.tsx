@@ -87,7 +87,11 @@ export function EventsStatusChips({ data, stale }: { data: EventsPayload | null;
 export function EventsSource({ data }: { data: EventsPayload }) {
   const at = new Date(data.fetchedAt).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
   return (
-    <p className="mt-1 text-caption text-ink-secondary">
+    <details className="mt-1 text-caption text-ink-secondary">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-medium text-ink-secondary marker:content-none">
+        출처·확인 시각 보기 <span aria-hidden>▾</span>
+      </summary>
+      <p>
       <a href={data.source.url} target="_blank" rel="noopener noreferrer" className="underline">
         {data.source.name}
       </a>{" "}
@@ -104,7 +108,8 @@ export function EventsSource({ data }: { data: EventsPayload }) {
           {x.status === "live" ? `${x.count}개 함께 보여요${x.verified ? "" : " (항목 확인 필요)"}` : x.status === "stale" ? `지금 불러오지 못해 마지막으로 받은 자료 ${x.count}개를 보여요${x.fetchedAt ? `(${kstClock(x.fetchedAt)} 기준)` : ""}` : x.status === "pending" ? "활용신청 승인 대기 중이라 아직 빠져 있어요" : "지금 불러오지 못해 빠져 있어요"}
         </span>
       ))}
-    </p>
+      </p>
+    </details>
   );
 }
 
@@ -120,9 +125,9 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
     <div className="flex items-center justify-between gap-2">
       <h2 id={titleId} className="flex items-center gap-2 text-heading">
         {variant === "now" ? (
-          <PartyPopper size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
+          <PartyPopper size={20} strokeWidth={1.75} className="text-citrus" aria-hidden />
         ) : (
-          <CalendarHeart size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
+          <CalendarHeart size={20} strokeWidth={1.75} className="text-citrus" aria-hidden />
         )}{" "}
         {t.title}
       </h2>

@@ -28,7 +28,7 @@ export function TabBar() {
           return (
             <li key={href} className="flex justify-center">
               <Link href={href} aria-current={active ? "page" : undefined} className="flex min-h-11 min-w-14 flex-col items-center gap-1">
-                <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-sea-soft text-sea" : "text-ink-tertiary"}`}>
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-deep text-gold" : "text-ink-tertiary"}`}>
                   <I size={22} strokeWidth={1.75} aria-hidden />
                 </span>
                 <span className={`text-label ${active ? "text-ink-primary" : "text-ink-secondary"}`}>{label}</span>

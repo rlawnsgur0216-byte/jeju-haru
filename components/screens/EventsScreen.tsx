@@ -21,7 +21,7 @@ function Section({ id, icon: I, title, empty, events, today, fallback = [] }: { 
   return (
     <Card className="mt-3 px-5 py-4" aria-labelledby={id}>
       <h2 id={id} className="flex items-center gap-2 text-heading">
-        <I size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> {title}
+        <I size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> {title}
         <span className="font-num text-caption font-normal text-ink-secondary">{events.length}개</span>
       </h2>
       {events.length === 0 ? (

@@ -212,7 +212,7 @@ export function SearchScreen() {
       {/* AI에게 묻기: 검색어가 있으면 그 말로, 없으면 예시 질문 */}
       <Card className="px-4 py-3" aria-labelledby="ai-title">
         <h2 id="ai-title" className="flex items-center gap-2 text-label font-semibold text-ink-secondary">
-          <Sparkles size={16} strokeWidth={1.75} className="text-sea" aria-hidden /> AI에게 물어보기
+          <Sparkles size={16} strokeWidth={1.75} className="text-citrus" aria-hidden /> AI에게 물어보기
         </h2>
         {q.trim() ? (
           <button type="button" disabled={!online} onClick={() => ask(q)} className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-r12 text-left text-body text-ink-primary disabled:opacity-50">

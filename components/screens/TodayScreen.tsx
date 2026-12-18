@@ -40,9 +40,9 @@ export function TodayScreen() {
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <header className="pt-2">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="flex items-center gap-2 text-title-l whitespace-nowrap text-ink-primary xs:text-brand">
+          <h1 className="flex items-center gap-2 font-hangul-old text-title-l whitespace-nowrap text-ink-primary xs:text-brand">
             <LogoMark size={36} className="-mt-1 shrink-0" />
-            제주하루<span className="sr-only"> · 오늘의 제주</span>
+            제주 ᄒᆞ루<span className="sr-only"> · 오늘의 제주</span>
           </h1>
           <span className="flex items-center gap-1">
             <PlacePicker />
@@ -131,7 +131,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
 
       <div className="mt-1 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-label text-on-deep-muted">
-          <Sparkles size={14} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘의 한 줄
+          <Sparkles size={14} strokeWidth={1.75} className="text-gold" aria-hidden /> 오늘의 한 줄
         </p>
         <span className="-my-3 flex items-center gap-1">
           {line.windAlert === "warn" && (
@@ -176,7 +176,7 @@ function WasteCard({ now }: { now: Date }) {
     <Card className="px-4 pt-4 pb-4" aria-labelledby="waste-title">
       <div className="flex items-center justify-between">
         <h2 id="waste-title" className="flex items-center gap-2 text-heading">
-          <Trash2 size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 배출
+          <Trash2 size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 배출
         </h2>
         <span className="flex items-center gap-1">
           {w.rule && !w.rule.verified && <VerifyChip verified={false} />}
@@ -233,7 +233,7 @@ function MarketCard({ now, place }: { now: Date; place: Place }) {
     <Card className="px-2 pt-4 pb-2" aria-labelledby="market-title">
       <div className="flex items-center justify-between px-2">
         <h2 id="market-title" className="flex items-center gap-2 text-heading">
-          <Store size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 열리는 장
+          <Store size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 열리는 장
         </h2>
         <Chip tone={list.length ? "citrus" : "neutral"}>{list.length ? `${list.length}곳` : nearest ? "근처 없음" : "0곳"}</Chip>
       </div>

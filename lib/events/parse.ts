@@ -96,11 +96,11 @@ export function mergeEvents(...lists: JejuEvent[][]): JejuEvent[] {
 }
 
 /** 행사 날짜 배지: 진행 중 / 오늘까지 / 오늘 시작 / D-3 */
-export function eventBadge(e: Pick<JejuEvent, "start" | "end">, today: Ymd): { label: string; tone: "ok" | "sea" | "neutral" } {
+export function eventBadge(e: Pick<JejuEvent, "start" | "end">, today: Ymd): { label: string; tone: "gold" | "sea" | "neutral" } {
   if (e.start <= today && today <= e.end) {
-    if (e.end === today) return { label: "오늘까지", tone: "ok" };
-    if (e.start === today) return { label: "오늘 시작", tone: "ok" };
-    return { label: "진행 중", tone: "ok" };
+    if (e.end === today) return { label: "오늘까지", tone: "gold" };
+    if (e.start === today) return { label: "오늘 시작", tone: "gold" };
+    return { label: "진행 중", tone: "gold" };
   }
   const days = Math.round((Date.parse(e.start) - Date.parse(today)) / 86400000);
   return { label: `D-${days}`, tone: days <= 3 ? "sea" : "neutral" };

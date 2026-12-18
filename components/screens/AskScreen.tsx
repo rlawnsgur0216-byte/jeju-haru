@@ -263,7 +263,7 @@ function Intro({ placeName, demo }: { placeName: string; demo: boolean }) {
   return (
     <section className="rounded-r20 border border-line bg-bg-raised p-5">
       <p className="flex items-center gap-2 text-heading text-ink-primary">
-        <Sparkles size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 무엇이든 물어보세요
+        <Sparkles size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 무엇이든 물어보세요
       </p>
       <p className="mt-2 text-body text-ink-secondary">
         날씨·바람, 배출 요일, 오일장, 제주 행사, 근처 클린하우스는 실제 자료를 확인하고 답해요(지금은 <strong className="font-semibold text-ink-primary">{placeName}</strong> 기준). 여행 팁·음식·상식 같은 다른 질문도 편하게 물어보세요.

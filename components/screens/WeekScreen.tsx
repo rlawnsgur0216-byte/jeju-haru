@@ -93,7 +93,7 @@ export function WeekScreen() {
           <ErrorState title="날씨를 불러오지 못했어요" body="잠시 뒤 다시 시도해 주세요." onRetry={weather.retry} />
         </Card>
       )}
-      {weather.data && <p className="mt-2 text-caption text-ink-secondary">바람 숫자는 그날 가장 센 바람(초속 m/s)이에요. {weather.data.windNote}</p>}
+      {weather.data && <p className="mt-2 text-caption text-ink-secondary">바람의 단위는 초속(m/s)이에요.</p>}
 
       {offset === 0 && <PrelimCard sea={sea.data} />}
       {/* 순서(2026-12-18 사용자 결정): 날씨 → 배출(작게) → 행사 → 장 → 나들이 → 물때 */}
@@ -274,7 +274,7 @@ function SectionTitle({ id, icon: I, children, right }: { id: string; icon: type
   return (
     <div className="flex items-center justify-between">
       <h2 id={id} className="flex items-center gap-2 text-heading">
-        <I size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> {children}
+        <I size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> {children}
       </h2>
       {right}
     </div>

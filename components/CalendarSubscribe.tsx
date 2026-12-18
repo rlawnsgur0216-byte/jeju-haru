@@ -58,7 +58,7 @@ export function CalendarSubscribe() {
   return (
     <Card className="mt-3 px-5 py-4" aria-labelledby="cal-title">
       <h2 id="cal-title" className="flex items-center gap-2 text-heading">
-        <CalendarPlus size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 장날 캘린더 구독
+        <CalendarPlus size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 장날 캘린더 구독
       </h2>
       {!url ? (
         <p className="mt-2 text-body text-ink-primary">

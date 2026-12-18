@@ -52,7 +52,7 @@ export function StaySettings() {
   return (
     <Card className="mt-3 px-5 py-4" aria-labelledby="stay-title">
       <h2 id="stay-title" className="flex scroll-mt-4 items-center gap-2 text-heading">
-        <House size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 내 제주 설정
+        <House size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 내 제주 설정
       </h2>
       <p className="mt-1 text-caption text-ink-secondary">모두 선택 사항이에요. 이 기기에만 저장되고 서버로 보내지 않아요.</p>
       <form id="stay" onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-3">

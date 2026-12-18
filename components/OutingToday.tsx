@@ -186,7 +186,7 @@ export function OutingToday({
     <Card className="px-4 py-4" aria-labelledby="outing-today-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="outing-today-title" className="flex items-center gap-2 text-heading">
-          <MapPin size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 가기 좋은 곳
+          <MapPin size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 가기 좋은 곳
         </h2>
         <span className="flex items-center gap-1">
           {plan && <Chip tone={plan.mode === "outdoor" ? "ok" : "sea"}>{plan.title}</Chip>}

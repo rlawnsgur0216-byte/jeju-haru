@@ -72,7 +72,7 @@ export function HeartButton({ item, name, className = "" }: { item: Interest; na
       }}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-bg-sunken ${className}`}
     >
-      <Heart size={22} strokeWidth={1.75} className={on ? "fill-risk text-risk" : "text-ink-tertiary"} aria-hidden />
+      <Heart size={22} strokeWidth={1.75} className={on ? "fill-citrus text-citrus-ink" : "text-ink-tertiary"} aria-hidden />
     </button>
     {/* 카드 안의 움직임·잘림에 영향받지 않게 화면 맨 위(body)에 띄운다 */}
     {msg && createPortal(<Toast message={msg} onDone={done} ms={1800} />, document.body)}

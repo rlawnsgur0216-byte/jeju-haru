@@ -2,7 +2,7 @@ import type { ReactNode, ComponentType, SVGProps } from "react";
 import Link from "next/link";
 import { AlertCircle, ChevronLeft, ChevronRight, Inbox, RotateCw } from "lucide-react";
 
-export type Tone = "ok" | "risk" | "warn" | "neutral" | "sea" | "citrus";
+export type Tone = "ok" | "risk" | "warn" | "neutral" | "sea" | "citrus" | "gold";
 
 const TONE: Record<Tone, string> = {
   ok: "bg-ok-soft text-ok",
@@ -11,6 +11,7 @@ const TONE: Record<Tone, string> = {
   neutral: "bg-bg-sunken text-ink-secondary",
   sea: "bg-sea-soft text-sea",
   citrus: "bg-citrus-soft text-citrus-ink",
+  gold: "bg-warn-soft text-ink-primary",
 };
 
 export function Chip({ tone = "neutral", children, className = "" }: { tone?: Tone; children: ReactNode; className?: string }) {

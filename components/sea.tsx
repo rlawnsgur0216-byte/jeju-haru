@@ -149,7 +149,7 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
     return (
       <Card className="px-4 py-4" aria-labelledby="sea-title">
         <h2 id="sea-title" className="flex items-center gap-2 text-heading">
-          <Waves size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 바다
+          <Waves size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 바다
         </h2>
         <p role="alert" className="mt-2 text-caption text-ink-secondary">{sea.error ?? "바다 정보를 불러오지 못했어요."}</p>
         <button type="button" onClick={onRetry} className="mt-1 inline-flex min-h-11 items-center text-caption font-medium text-sea">다시 시도</button>
@@ -162,7 +162,7 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
     <Card className="px-2 pt-4 pb-2" aria-labelledby="sea-title">
       <div className="flex items-center justify-between px-2">
         <h2 id="sea-title" className="flex items-center gap-2 text-heading">
-          <Waves size={20} strokeWidth={1.75} className="text-sea" aria-hidden /> 오늘 바다
+          <Waves size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 바다
         </h2>
         <span className="flex items-center gap-1">
           {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}

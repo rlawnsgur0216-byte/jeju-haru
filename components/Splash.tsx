@@ -18,7 +18,7 @@ export function Splash() {
     <div aria-hidden className="splash pointer-events-none fixed inset-0 z-[60] flex flex-col items-center justify-center bg-deep">
       <div className="splash-title flex flex-col items-center">
         <LogoMark size={112} />
-        <p className="mt-4 text-title-l text-on-deep">제주하루</p>
+        <p className="mt-4 font-hangul-old text-title-l text-on-deep">제주 ᄒᆞ루</p>
         <p className="mt-0.5 font-num text-label tracking-[0.2em] text-gold">JEJU HARU</p>
       </div>
     </div>
