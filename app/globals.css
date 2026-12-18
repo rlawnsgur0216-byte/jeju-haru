@@ -11,6 +11,8 @@
   --line-hairline: #e3dfd4;
   --brand-sea: #0f4c5c;
   --brand-sea-soft: #dcebee;
+  /* 소개 문구용 한 단계 밝은 바다색(배경 대비 4.9:1, AA) */
+  --brand-sea-mid: #357181;
   --brand-deep: #0c2a33;
   --brand-citrus: #e8630a;
   --brand-citrus-soft: #fce8d6;
@@ -38,6 +40,7 @@
   --color-ink-tertiary: var(--ink-tertiary);
   --color-line: var(--line-hairline);
   --color-sea: var(--brand-sea);
+  --color-sea-mid: var(--brand-sea-mid);
   --color-sea-soft: var(--brand-sea-soft);
   --color-deep: var(--brand-deep);
   --color-citrus: var(--brand-citrus);

@@ -47,7 +47,7 @@ export function TodayScreen() {
           </span>
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <p className="min-w-0 break-keep text-body font-semibold text-sea">{TAGLINE}</p>
+          <p className="min-w-0 break-keep text-body font-semibold text-sea-mid">{TAGLINE}</p>
           <p className="shrink-0 font-num text-caption text-ink-secondary">{now ? `${formatMonthDay(kst(now).ymd)}(${WEEKDAYS[dayOfWeek(kst(now).ymd)]})` : ""}</p>
         </div>
       </header>
