@@ -281,7 +281,7 @@ export function PostCard({
           !part.tag ? (
             part.text
           ) : onTag ? (
-            <button key={i} type="button" onClick={() => onTag(part.tag!)} className="inline-flex min-h-11 items-center font-medium text-sea underline-offset-2 hover:underline" aria-label={`${part.text} 태그로 검색`}>
+            <button key={i} type="button" onClick={() => onTag(part.tag!)} className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-sea underline-offset-2 hover:underline" aria-label={`${part.text} 태그로 검색`}>
               {part.text}
             </button>
           ) : (

@@ -133,6 +133,10 @@ test.describe("390px 첫 화면", () => {
     await expect(page.getByText("제주에 머무는 하루, 필요한 정보를 한눈에")).toBeVisible();
     await page.getByRole("link", { name: /^알림/ }).click();
     await expect(page.getByRole("heading", { name: "알림", exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/alerts/);
+    // 벨 링크는 시험용 ?simulate를 넘기지 않아 알림 화면을 시험용 특보로 다시 연다
+    await page.goto("/alerts?simulate=warn");
+    await settle(page);
     await expect(page.getByText(/발효 중/).first()).toBeVisible(); // 시험용 특보가 새 알림 맨 위
     await page.getByRole("tab", { name: "공지사항" }).click();
     await expect(page.getByText("공연·전시 정보가 추가됐어요")).toBeVisible();
@@ -231,9 +235,10 @@ test.describe("바다·하늘 정보", () => {
     await fixClock(page);
     await page.goto("/?simulate=warn");
     await settle(page);
-    await expect(page.getByText(/^바람 \d+m\/s$/)).toBeVisible();
+    await expect(page.getByText(/^바람 지금 [\d.]+m\/s/)).toBeVisible();
     await expect(page.getByText(/미세먼지 (좋음|보통|나쁨|매우나쁨)/)).toBeVisible();
-    await expect(page.getByText(/^일출 \d\d:\d\d · 일몰 \d\d:\d\d/)).toBeVisible();
+    await expect(page.locator("li", { hasText: /^일출\s*\d\d:\d\d/ })).toBeVisible();
+    await expect(page.locator("li", { hasText: /^일몰\s*\d\d:\d\d$/ })).toBeVisible();
     await expect(page.getByRole("region", { name: "오늘 바다" }).getByText("섬 배편")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "오늘 바다" })).toBeVisible();
     await expect(page.getByText(/^만조 /)).toBeVisible();
@@ -254,9 +259,12 @@ test.describe("바다·하늘 정보", () => {
     const plastic = waste.getByRole("row", { name: /플라스틱/ });
     await expect(plastic.getByRole("cell").nth(0).getByLabel("낼 수 있어요")).toBeVisible();
     const market = page.getByRole("region", { name: "이번 주 오일장" });
+    // 기본은 날마다 한 줄 요약(간략히), 펼치면 시장 링크
     await expect(market.getByRole("listitem")).toHaveCount(7);
+    await expect(market.getByText(/제주/).first()).toBeVisible();
+    await market.getByRole("button", { name: "거리·상세 보기" }).click();
     await expect(market.getByRole("link", { name: /제주민속오일시장/ }).first()).toBeVisible();
-    await expect(page.getByText(/초속 m\/s/)).toBeVisible();
+    await expect(page.getByText(/초속\(m\/s\)/)).toBeVisible();
     await expect(page.getByText(/^일출 /)).toHaveCount(0);
   });
 

@@ -8,6 +8,7 @@ import { kst } from "@/lib/date";
 import { Card } from "./ui";
 import { useStay } from "./useStay";
 import { Toast } from "./Toast";
+import { useNow } from "./hooks";
 
 export function StaySettings() {
   const { stay, save } = useStay();
@@ -24,8 +25,10 @@ export function StaySettings() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [stay]);
 
-  const today = kst().ymd;
-  const bounds = stayBounds(today);
+  // 오늘 날짜는 화면이 뜬 뒤(기기 시각)에 정한다: 서버 HTML과 달라 생기는 불일치 방지
+  const now = useNow();
+  const today = kst(now ?? undefined).ymd;
+  const bounds = now ? stayBounds(today) : null;
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,7 +73,7 @@ export function StaySettings() {
         <div aria-live="assertive">{err("home")}</div>
         <label className="block text-label font-medium text-ink-secondary">
           입도일(제주에 온 날)
-          <input type="date" name="arrive" min={bounds.arriveMin} max={bounds.arriveMax} value={arrive} onChange={(e) => setArrive(e.target.value)} className={field} aria-invalid={!!errors.arrive} aria-describedby={errors.arrive ? "stay-arrive-err" : undefined} />
+          <input type="date" name="arrive" min={bounds?.arriveMin} max={bounds?.arriveMax} value={arrive} onChange={(e) => setArrive(e.target.value)} className={field} aria-invalid={!!errors.arrive} aria-describedby={errors.arrive ? "stay-arrive-err" : undefined} />
         </label>
         {/* 오류 문장은 이 칸에 넣는다: 화면 읽기 프로그램이 바로 읽도록 aria-live를 항상 두고 내용만 바꾼다 */}
         <div aria-live="assertive" aria-atomic="true">
