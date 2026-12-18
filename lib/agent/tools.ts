@@ -1,5 +1,5 @@
 // Agent 도구: 실제 데이터(날씨 서비스, data/*.json)를 그대로 쓴다. 서버 전용.
-import { warningSentence } from "../sea/warnText";
+import { preliminaryShort } from "../sea/warnText";
 import { z } from "zod";
 import { addDays, diffDays, formatMonthDay, kst, range, WEEKDAYS, dayOfWeek, type Ymd, toValidYmd } from "../date";
 import { wasteForDate, disposalNow, wasteData, type Region } from "../waste";
@@ -339,7 +339,7 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
         const demo = parts.some((p) => p.status === "demo");
         const warn = sea.warnings.data?.items ?? [];
         const pre = sea.warnings.data?.preliminary ?? [];
-        const warnText = sea.warnings.status === "error" ? null : warningSentence(sea.warnings.data);
+        const wd = sea.warnings.status === "error" ? null : sea.warnings.data;
         return {
           ok: true,
           summary: `바다·하늘 · ${place.name} · 특보 ${warn.length ? warn.map((w) => w.name).join("·") : "없음"}${pre.length ? ` · 예비특보 ${pre.length}건` : ""}${demo ? " · 일부 데모" : ""}`,
@@ -348,7 +348,13 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             place: place.name,
             note: demo ? "status가 demo인 자료는 활용신청 승인 전 데모라 실제가 아님. 답에 반드시 데모라고 밝힐 것." : undefined,
             // 바다·낚시·갯바위·배 질문이면 이 문장(발효 중 + 예비특보)을 답에 꼭 넣는다. 사용자가 말한 특보가 여기 없으면 먼저 바로잡는다.
-            warning_summary: warnText ?? "특보 자료를 받지 못함(기상청 날씨누리 확인 안내)",
+            warning_summary: wd
+              ? {
+                  active_now: wd.items.length ? wd.items.map((w) => `${w.name}(${w.areas.join(", ")})`).join(", ") : "없음",
+                  upcoming_preliminary: wd.preliminary.length ? wd.preliminary.map(preliminaryShort).join(", ") : "없음",
+                  how_to_say: "두 항목을 자기 말로 한 번씩만 말한다(같은 문장을 되풀이하지 않는다). 예: '지금 발효 중인 특보는 없지만, 12월 19일 새벽 풍랑 예비특보가 있어요.'",
+                }
+              : "특보 자료를 받지 못함(기상청 날씨누리 확인 안내)",
             warnings: { ...partMeta(sea.warnings), items: warn, preliminary: sea.warnings.data?.preliminary, effective_at: sea.warnings.data?.effectiveAt },
             air: { ...partMeta(sea.air), ...sea.air.data },
             sun: { ...partMeta(sea.sun), days: sea.sun.data },
