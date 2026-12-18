@@ -4,13 +4,13 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { MapPin, Store } from "lucide-react";
 import { Thumb } from "./Thumb";
 
-type Photo = { image: string; title: string; credit: string } | null;
+type Photo = { image: string; fallback?: string | null; title: string; credit: string } | null;
 const memo = new Map<string, Promise<Photo>>();
 
 function lookup(name: string): Promise<Photo> {
   let p = memo.get(name);
   if (!p) {
-    p = fetch(`/api/photo?v=7&q=${encodeURIComponent(name)}`)
+    p = fetch(`/api/photo?v=8&q=${encodeURIComponent(name)}`)
       .then((r) => (r.ok ? r.json() : { photo: null }))
       .then((j) => (j?.photo ?? null) as Photo)
       .catch(() => null);
@@ -31,7 +31,7 @@ export function PlacePhoto({ name, size = 56, className = "", icon = MapPin, src
     };
   }, [name, src]);
   if (src) return <Thumb src={src} alt={`${name} 사진`} size={size} className={className} icon={icon} />;
-  return <Thumb src={photo?.image} alt={photo ? `${name} 사진(${photo.credit})` : ""} size={size} className={className} icon={icon} />;
+  return <Thumb src={photo?.image} fallbackSrc={photo?.fallback} alt={photo ? `${name} 사진(${photo.credit})` : ""} size={size} className={className} icon={icon} />;
 }
 
 /** 시장 사진(없으면 가게 그림). 서버 화면에서 아이콘(함수)을 넘길 수 없어 따로 둔다. */

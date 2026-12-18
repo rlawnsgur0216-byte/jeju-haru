@@ -8,6 +8,8 @@ const cache = new Map<string, { at: number; v: TourPhoto | null }>();
 
 export interface TourPhoto {
   image: string;
+  /** 작은 사진(image)이 깨졌을 때 대신 쓸 큰 사진. 관광공사 썸네일 주소가 404인 곳이 있다(2026-12-18 넥슨뮤지엄 확인) */
+  fallback?: string | null;
   title: string;
   credit: "한국관광공사";
   /** 관광공사 저작권 유형(Type1 = 공공누리 1유형 등). 응답에 없으면 null */
@@ -23,12 +25,12 @@ export function pickPhoto(items: any[], name: string): TourPhoto | null {
   const want = norm(name);
   if (want.length < 2) return null;
   const withImg = items
-    .map((r) => ({ r, title: String(r.title ?? ""), image: httpsImage(r.firstimage2) ?? httpsImage(r.firstimage), lic: r.cpyrhtDivCd ? String(r.cpyrhtDivCd) : null }))
+    .map((r) => ({ r, title: String(r.title ?? ""), image: httpsImage(r.firstimage2) ?? httpsImage(r.firstimage), big: httpsImage(r.firstimage), lic: r.cpyrhtDivCd ? String(r.cpyrhtDivCd) : null }))
     .filter((x) => x.image && x.title && (!x.lic || /^Type[13]$/i.test(x.lic)));
   const exact = withImg.find((x) => norm(x.title) === want);
   // 두 글자 이름은 "카페"→"카페○○"처럼 엉뚱한 곳이 붙을 수 있어 이름이 같을 때만 쓴다
   const near = exact ?? (want.length >= 3 ? withImg.find((x) => norm(x.title).startsWith(want)) : undefined);
-  return near ? { image: near.image!, title: near.title, credit: "한국관광공사", license: near.lic } : null;
+  return near ? { image: near.image!, ...(near.big && near.big !== near.image ? { fallback: near.big } : {}), title: near.title, credit: "한국관광공사", license: near.lic } : null;
 }
 
 /** 관광공사에 다른 이름으로 올라간 곳을 위해 바꿔 볼 이름들(예: 세화오일시장 → 세화민속오일시장, 제주민속오일시장 → 제주시민속오일시장) */

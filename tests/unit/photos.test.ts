@@ -19,6 +19,8 @@ describe("장소 사진 고르기", () => {
     expect(pickPhoto([{ title: "성산일출봉", firstimage: "http://x/y.jpg", cpyrhtDivCd: "Type2" }], "성산일출봉")).toBeNull();
     expect(pickPhoto(items, "사진 없는 곳")).toBeNull();
     expect(pickPhoto(items, "제")).toBeNull();
+    // 작은 사진이 깨질 때를 대비해 큰 사진도 함께 준다
+    expect(pickPhoto([{ title: "넥슨뮤지엄", firstimage2: "http://t/s3.png", firstimage: "http://t/s2.png" }], "넥슨뮤지엄")).toMatchObject({ image: "https://t/s3.png", fallback: "https://t/s2.png" });
     // 두 글자 이름은 이름이 같을 때만(카페 → 카페○○ 사진이 붙지 않게)
     expect(pickPhoto([{ title: "카페거리", firstimage: "http://x/c.jpg" }], "카페")).toBeNull();
     expect(pickPhoto([{ title: "서우봉 둘레길", firstimage: "http://x/s.jpg" }], "서우봉")?.image).toBe("https://x/s.jpg");
