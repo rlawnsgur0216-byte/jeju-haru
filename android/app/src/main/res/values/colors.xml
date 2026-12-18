@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 웹 manifest의 theme_color·background_color(#F5F3EE)와 같게 -->
+    <color name="themeColor">#F5F3EE</color>
+    <color name="backgroundColor">#F5F3EE</color>
+</resources>

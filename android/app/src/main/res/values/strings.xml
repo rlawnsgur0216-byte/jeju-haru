@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 런처 이름: 옛 한글(ᄒᆞ)은 폰 글꼴에 따라 깨질 수 있어 일반 한글로 -->
+    <string name="app_name">제주 하루</string>
+    <string name="launch_url">https://jeju-haru.vercel.app/</string>
+    <string name="host_name">jeju-haru.vercel.app</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://jeju-haru.vercel.app\"}}]</string>
+</resources>

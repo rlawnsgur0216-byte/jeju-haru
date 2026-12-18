@@ -25,3 +25,20 @@ Thumbs.db
 *.log
 .vercel
 .claude/settings.local.json
+
+# 안드로이드 앱 서명 키·설정(절대 올리지 않음)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+local.properties
+
+# 안드로이드 빌드 산출물(릴리스 APK는 GitHub Releases에만 올림)
+android/**/build/
+android/.gradle/
+android/.idea/
+android/**/.cxx/
+*.apk
+*.aab
+*.idsig
