@@ -3,7 +3,6 @@
 // 끌어서 원하는 곳으로 옮길 수 있고, 놓은 자리는 이 기기에만 기억한다(위치 정보 아님, 화면 좌표).
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
 
 const KEY = "jh.searchFab";
 const SIZE = 56;
@@ -81,7 +80,7 @@ export function SearchFab() {
       aria-label="검색하거나 AI에게 물어보기"
       title="검색 · AI에게 물어보기 (끌어서 옮길 수 있어요)"
       ref={btn}
-      className={`fixed z-40 flex touch-none items-center justify-center rounded-full bg-deep text-on-deep shadow-card outline-offset-2 select-none motion-safe:transition-[opacity,transform] motion-safe:duration-200 active:scale-95 ${tucked ? "pointer-events-none translate-y-6 opacity-0" : "opacity-100"}`}
+      className={`fixed z-40 flex touch-none items-center justify-center overflow-hidden rounded-full border-2 border-citrus bg-bg-raised shadow-float outline-offset-2 select-none motion-safe:transition-[opacity,transform] motion-safe:duration-200 active:scale-95 ${tucked ? "pointer-events-none translate-y-6 opacity-0" : "opacity-100"}`}
       style={{ left: pos.x, top: pos.y, width: SIZE, height: SIZE }}
       onFocus={() => setTucked(false)}
       onPointerDown={(e) => {
@@ -114,7 +113,9 @@ export function SearchFab() {
         router.push("/search");
       }}
     >
-      <Search size={26} strokeWidth={2} aria-hidden />
+      {/* 돋보기 든 하르방(브랜드 시안 그림, 배경 투명). 끌 때 그림만 따로 끌리지 않게 draggable 끔 */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- 작은 고정 그림 하나 */}
+      <img src="/brand/harubang-search.webp" alt="" width={SIZE - 10} height={SIZE - 10} draggable={false} className="pointer-events-none mt-1.5 h-[calc(100%-6px)] w-auto object-contain" />
     </button>
   );
 }
