@@ -16,13 +16,6 @@ import { signInWithKakao, type AuthState } from "./useAuth";
 import { PostCard, fromPost, fromSample, type PostView } from "./PostCard";
 
 type Filter = "all" | TagType;
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "전체" },
-  { id: "event", label: "행사" },
-  { id: "market", label: "오일장" },
-  { id: "place", label: "장소" },
-  { id: "free", label: "일상" },
-];
 
 type ListState = { status: "loading" } | { status: "error"; error: string } | { status: "ok"; posts: Post[] };
 
@@ -69,7 +62,7 @@ export function LoginCard({ next, message, compact = false }: { next: string; me
 
 export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthState; reloadKey: number; onEdit: (p: Post) => void; flash: (m: string) => void }) {
   const online = useOnline();
-  const [filter, setFilter] = useState<Filter>("all");
+  const filter = "all" as Filter;
   const [list, setList] = useState<ListState>({ status: "loading" });
   const [reporting, setReporting] = useState<PostView | null>(null);
   const [query, setQuery] = useState("");
@@ -117,21 +110,8 @@ export function CommunityFeed({ auth, reloadKey, onEdit, flash }: { auth: AuthSt
 
   return (
     <div>
-      <div role="group" aria-label="글 종류" className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-        {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={filter === f.id}
-            onClick={() => setFilter(f.id)}
-            className={`min-h-11 shrink-0 rounded-full border px-4 text-body ${filter === f.id ? "border-sea bg-sea-soft font-medium text-sea" : "border-line bg-bg-raised text-ink-secondary"}`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      <div role="search" className="mt-3">
+      {/* 글 종류 칩(전체·행사·오일장·장소·일상)은 2026-12-19 사용자 요청으로 뺐다. 검색으로 찾는다 */}
+      <div role="search">
         <label className="relative block">
           <span className="sr-only">글 검색(낱말이나 #태그)</span>
           <Search size={18} strokeWidth={1.75} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-tertiary" aria-hidden />

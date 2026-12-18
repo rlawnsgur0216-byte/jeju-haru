@@ -115,9 +115,6 @@ export function MarketScreen() {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 flex items-center gap-1.5 px-2 text-label text-ink-secondary">
-            <span className="h-[5px] w-[5px] rounded-full bg-exit" aria-hidden /> 점 개수 = 그날 열리는 장 수
-          </p>
         </Card>
 
         <section className="mt-6" aria-labelledby="day-title" aria-live="polite">

@@ -12,7 +12,7 @@ import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
 import { PlacePhoto } from "./PlacePhoto";
-import { MoreButton } from "./MoreButton";
+import { CardFooter, MoreButton } from "./MoreButton";
 import { HeartButton } from "./Interests";
 import { EventCalendarButton } from "./EventCalendarButton";
 import { SourceNote } from "./SourceNote";
@@ -183,7 +183,10 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
           ))}
         </ul>
       )}
-      <MoreButton open={all} hidden={events.length - t.show} onToggle={() => setAll((v) => !v)} />
+      <CardFooter>
+        <MoreButton open={all} hidden={events.length - t.show} onToggle={() => setAll((v) => !v)} />
+        <EventsSource data={d} />
+      </CardFooter>
       {long.length > 0 && (
         <Link href="/events#ev-long" className="mt-1 flex min-h-11 items-center gap-1.5 border-t border-line pt-2 text-caption font-medium text-sea">
           <Palette size={16} strokeWidth={1.75} aria-hidden /> 상설·장기 전시 {long.length}개 · 행사 탭에서 보기
@@ -194,7 +197,6 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
           {variant === "now" ? `다가오는 행사 ${rest}개 · 행사 탭에서 보기` : `다른 행사 ${rest}개 · 행사 탭에서 전체 보기`}
         </Link>
       )}
-      <EventsSource data={d} />
     </Card>
   );
 }

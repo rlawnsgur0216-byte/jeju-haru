@@ -3,7 +3,7 @@
 // 카카오 응답(장소 이름·주소·좌표·ID)은 이 화면의 메모리에만 두고 저장·캐시하지 않는다. 내 위치(GPS)는 쓰지 않고 고른 동네 기준.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { PlacePhoto, PhotoCredit } from "./PlacePhoto";
-import { MoreButton, useMore } from "./MoreButton";
+import { CardFooter, MoreButton, useMore } from "./MoreButton";
 import { useEffect, useMemo, useState } from "react";
 import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Palette, Trees, Waves } from "lucide-react";
 import { planFromView, type PlanMode } from "@/lib/outing";
@@ -291,14 +291,16 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
               </li>
             ))}
           </ul>
-          <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
           </>
         )}
       </div>
-      <SourceNote className="mt-2">
-        {place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
-        <PhotoCredit />
-      </SourceNote>
+      <CardFooter className="mt-1">
+        <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
+        <SourceNote>
+          {place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
+          <PhotoCredit />
+        </SourceNote>
+      </CardFooter>
     </>
   );
 }

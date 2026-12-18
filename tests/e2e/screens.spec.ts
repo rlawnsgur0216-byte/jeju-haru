@@ -344,7 +344,7 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("데모", { exact: true }).first()).toBeVisible();
   });
 
-  test("커뮤니티: 공유 글·예시 글, 종류 거르기, 옛 후기 주소는 커뮤니티로", async ({ page }) => {
+  test("커뮤니티: 공유 글·예시 글, 종류 칩 없음, 옛 후기 주소는 커뮤니티로", async ({ page }) => {
     await fixClock(page);
     const asked: string[] = [];
     await page.route(/supabase\.co\/rest\/v1\/posts/, (route) => {
@@ -363,9 +363,8 @@ test.describe("바다·하늘 정보", () => {
     await expect(post.getByText(/귤밭산책/)).toBeVisible();
     await expect(post.getByRole("link", { name: /제주민속오일시장/ })).toHaveAttribute("href", "/market/jeju-minsok");
     await expect(page.getByText(/예시 글 · 실제 사용자 글이 아니에요/)).toBeVisible();
-    await page.getByRole("button", { name: "장소" }).click();
-    await expect(page.getByText("장소 글이 아직 없어요")).toBeVisible();
-    expect(asked.some((u) => u.includes("tag_type=eq.place"))).toBe(true);
+    // 글 종류 칩(전체·행사·오일장·장소·일상)은 뺐다(2026-12-19)
+    await expect(page.getByRole("group", { name: "글 종류" })).toHaveCount(0);
     await page.goto("/privacy");
     await expect(page.getByRole("heading", { name: "개인정보 처리방침", level: 1 })).toBeVisible();
     await expect(page.getByText(/위치정보\(GPS\)/)).toBeVisible();

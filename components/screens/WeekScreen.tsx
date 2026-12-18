@@ -21,7 +21,7 @@ import { EventsCard } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
 import { SourceNote } from "../SourceNote";
-import { MoreButton, useMore, useOpen } from "../MoreButton";
+import { CardFooter, MoreButton, useMore, useOpen } from "../MoreButton";
 
 export function WeekScreen() {
   const now = useNow();
@@ -312,6 +312,11 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
   if (loading) return <LoadingBlock label="나들이 좋은 날 계산 중…" className="mt-3 h-[132px] rounded-r20" />;
   const { best, indoor, rated } = pickOuting(days, today);
   const noWind = [best, ...indoor].some((d) => d?.noWind);
+  const note = (
+    <SourceNote className="mt-2">
+      기상청 예보로 계산한 참고예요{noWind ? ". 바람 예보가 없는 날(5일째부터)은 하늘·비만 봐요" : ""}.
+    </SourceNote>
+  );
   return (
     <Card className="mt-3 px-5 py-4" aria-labelledby="outing-title">
       <SectionTitle id="outing-title" icon={Mountain} right={demo ? <DemoChip /> : undefined}>
@@ -332,12 +337,10 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
           {indoor.length > 0 && (
             <div className="mt-3">
               <p className="text-label text-ink-secondary">실내 추천 날</p>
-              <IndoorDays indoor={indoor} />
+              <IndoorDays indoor={indoor} note={note} />
             </div>
           )}
-          <SourceNote className="mt-2">
-            기상청 예보로 계산한 참고예요{noWind ? ". 바람 예보가 없는 날(5일째부터)은 하늘·비만 봐요" : ""}.
-          </SourceNote>
+          {indoor.length === 0 && note}
         </>
       )}
     </Card>
@@ -345,7 +348,7 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
 }
 
 /** 실내 추천 날: 기본 2일만, 버튼으로 전부 */
-function IndoorDays({ indoor }: { indoor: ReturnType<typeof pickOuting>["indoor"] }) {
+function IndoorDays({ indoor, note }: { indoor: ReturnType<typeof pickOuting>["indoor"]; note: ReactNode }) {
   const more = useMore(indoor, 2);
   return (
     <>
@@ -356,7 +359,10 @@ function IndoorDays({ indoor }: { indoor: ReturnType<typeof pickOuting>["indoor"
           </li>
         ))}
       </ul>
-      <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="일" />
+      <CardFooter className="mt-1">
+        <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="일" />
+        {note}
+      </CardFooter>
     </>
   );
 }
@@ -387,13 +393,12 @@ function PrelimCard({ sea }: { sea: SeaPayload | null }) {
           );
         })}
       </ul>
-      {/* 자세히 보기와 출처 보기를 한 줄에(카드 높이 줄이기, 2026-12-19 사용자 요청). 출처를 펼치면 아래 줄로 넓게 */}
-      <div className="flex flex-wrap items-start gap-x-4">
+      <CardFooter>
         <MoreButton open={more.open} hidden={long ? 1 : 0} onToggle={more.toggle} label={lines.length > 2 ? `${lines.length - 2}개 더 · 자세히 보기` : "자세히 보기"} />
-        <SourceNote className="mt-0! open:basis-full">
+        <SourceNote>
           기상청 예비특보{w.data?.issuedAt ? ` · ${w.data.issuedAt} 발표` : ""}. 실제 특보는 바뀌거나 발표되지 않을 수 있어요.
         </SourceNote>
-      </div>
+      </CardFooter>
     </Card>
   );
 }

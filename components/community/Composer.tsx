@@ -19,11 +19,11 @@ import { photoError, removePhotos, shrinkPhoto, uploadPhotos, usePhotoUrls } fro
 type NewPhoto = { blob: Blob; url: string };
 
 export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | null; uid: string; today: string; onClose: () => void; onSaved: (p: Post, isNew: boolean) => void }) {
-  const [tagType, setTagType] = useState<TagType>(edit?.tag_type ?? "free");
+  const [tagType] = useState<TagType>(edit?.tag_type ?? "free");
   const ev = useEvents(tagType === "event");
-  const [eventId, setEventId] = useState(edit?.tag_type === "event" ? (edit.tag_ref ?? "") : "");
-  const [marketId, setMarketId] = useState(edit?.tag_type === "market" ? (edit.tag_ref ?? "") : "");
-  const [place, setPlace] = useState(edit?.tag_type === "place" ? (edit.tag_name ?? "") : "");
+  const [eventId] = useState(edit?.tag_type === "event" ? (edit.tag_ref ?? "") : "");
+  const [marketId] = useState(edit?.tag_type === "market" ? (edit.tag_ref ?? "") : "");
+  const [place] = useState(edit?.tag_type === "place" ? (edit.tag_name ?? "") : "");
   const [body, setBody] = useState(edit?.body ?? "");
   const [visited, setVisited] = useState(edit?.visited_on ?? "");
   const [visibility, setVisibility] = useState<Visibility>(edit?.visibility ?? "public");
@@ -136,58 +136,8 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
   return (
     <Sheet title={edit ? "글 고치기" : "내 기록 남기기"} onClose={onClose}>
       <form onSubmit={save} noValidate>
-        <fieldset>
-          <legend className="text-caption font-medium text-ink-secondary">어떤 글인가요?</legend>
-          <div className="mt-1 grid grid-cols-4 gap-2">
-            {(["free", "event", "market", "place"] as TagType[]).map((t) => (
-              <label key={t} className={`flex min-h-11 cursor-pointer items-center justify-center rounded-r12 border text-body has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sea ${tagType === t ? "border-sea bg-sea-soft font-medium text-sea" : "border-line text-ink-secondary"}`}>
-                <input type="radio" name="tag" value={t} checked={tagType === t} onChange={() => setTagType(t)} className="sr-only" />
-                {TAG_LABEL[t]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        {tagType !== "free" && (
-          <div className="mt-3">
-            {tagType === "event" && (
-              <label className="block text-caption font-medium text-ink-secondary">
-                행사 고르기
-                <select value={eventId} onChange={(e) => setEventId(e.target.value)} className={`${field} h-11`}>
-                  <option value="">{ev.status === "loading" ? "행사 불러오는 중…" : eventOptions.length ? "행사를 골라 주세요" : "지금 고를 수 있는 행사가 없어요(장소로 적어 주세요)"}</option>
-                  {eventOptions.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="mt-1 block font-normal">지금 열리는 행사와 앞으로 60일 행사예요. 목록에 없으면 &lsquo;장소&rsquo;로 적어 주세요.</span>
-              </label>
-            )}
-            {tagType === "market" && (
-              <label className="block text-caption font-medium text-ink-secondary">
-                오일장 고르기
-                <select value={marketId} onChange={(e) => setMarketId(e.target.value)} className={`${field} h-11`}>
-                  <option value="">오일장을 골라 주세요</option>
-                  {markets.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {tagType === "place" && (
-              <label className="block text-caption font-medium text-ink-secondary">
-                장소 이름
-                <input value={place} onChange={(e) => setPlace(e.target.value)} maxLength={LIMIT.tagName} placeholder="예: 협재 해변, 사려니숲길" className={`${field} h-11`} />
-                <span className="mt-1 block font-normal">이름만 저장해요. 누르면 카카오맵에서 찾아 줘요.</span>
-              </label>
-            )}
-          </div>
-        )}
-
-        <div className="mt-3">
+        {/* '어떤 글인가요?'(일상·행사·오일장·장소 고르기)는 2026-12-19 사용자 요청으로 뺐다. 새 글은 모두 일상, 고치는 글은 원래 종류를 그대로 둔다 */}
+        <div>
           <p className="text-caption font-medium text-ink-secondary">
             사진 <span className="font-num font-normal">{kept.length + added.length}/{LIMIT.photos}</span>
           </p>
