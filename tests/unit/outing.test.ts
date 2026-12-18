@@ -20,7 +20,7 @@ describe("나들이 좋은 날", () => {
     );
     expect(r.best?.date).toBe("2026-12-18");
     expect(r.indoor.map((a) => a.date)).toEqual(["2026-12-16", "2026-12-19"]);
-    expect(r.best?.reasons).toEqual(["맑음", "강수 10%", "바람 6m/s"]);
+    expect(r.best?.reasons).toEqual(["맑음", "강수 10%", "바람 6.0m/s"]);
   });
   it("지난 날짜와 자료 없는 날은 빼고, 모두 나쁘면 best 없음", () => {
     const r = pickOuting([day("2026-12-15", "clear", 0, 3), day("2026-12-16", "rain", 80, 5), day("2026-12-17", "unknown", null, null, "none")], "2026-12-16");
@@ -82,8 +82,8 @@ describe("오늘 가기 좋은 곳", () => {
     const p = planToday({ cond: "clear", pop: 10, windMax: 4.6, warnings: [] });
     expect(p.mode).toBe("outdoor");
     // 지금 하늘(nowCond)이 없으면 "지금"·"오늘"을 붙이지 않는다(내일 이후 판단에 쓰일 때)
-    expect(p.reason).toBe("맑음 · 강수확률 최대 10% · 바람 최대 5m/s");
-    expect(planToday({ cond: "clear", nowCond: "clear", pop: 10, windMax: 4.6, warnings: [] }).reason).toBe("지금 맑음 · 오늘 강수확률 최대 10% · 바람 최대 5m/s");
+    expect(p.reason).toBe("맑음 · 강수확률 최대 10% · 바람 최대 4.6m/s");
+    expect(planToday({ cond: "clear", nowCond: "clear", pop: 10, windMax: 4.6, warnings: [] }).reason).toBe("지금 맑음 · 오늘 강수확률 최대 10% · 바람 최대 4.6m/s");
     expect(p.seaNote).toBeNull();
   });
   it("바람 7m/s 이상이면 야외지만 낮은 오름·숲길", () => {
@@ -114,7 +114,7 @@ describe("오늘 추천: 남은 오늘 기준", () => {
   it("지금 맑고 남은 시간 비 예보·강수확률이 낮으면 야외", () => {
     const p = planToday({ cond: "clear", nowCond: "clear", pop: 30, windMax: 5, wetFrom: null, warnings: [] });
     expect(p.mode).toBe("outdoor");
-    expect(p.reason).toBe("지금 맑음 · 오늘 강수확률 최대 30% · 바람 최대 5m/s");
+    expect(p.reason).toBe("지금 맑음 · 오늘 강수확률 최대 30% · 바람 최대 5.0m/s");
   });
   it("남은 시간에 비가 예보되면 실내, 근거에 시각을 적는다", () => {
     const p = planToday({ cond: "clear", nowCond: "clear", pop: 40, windMax: 5, wetFrom: "18시", warnings: [] });

@@ -25,12 +25,31 @@ export interface WindFeel {
   impact: string | null;
 }
 
-/** 화면·답변용 바람 설명. 보여 주는 숫자(반올림한 m/s)로 문구를 골라, 같은 숫자면 어디서나 같은 문구가 나온다.
+/** 풍속 숫자 표시: 기상청 풍속 단위(0.1m/s) 그대로 소수 한 자리로 통일("2.5", "5.0"). 홈·주간·물어보기·검색이 모두 이것만 쓴다 */
+export function fmtWind(ms: number | null | undefined): string | null {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return null;
+  return (Math.round(ms * 10) / 10).toFixed(1);
+}
+
+/** "2.5m/s" (없으면 null) */
+export function windText(ms: number | null | undefined): string | null {
+  const f = fmtWind(ms);
+  return f == null ? null : `${f}m/s`;
+}
+
+/** 기준을 글자로 밝힌 풍속: "지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s" */
+export function windBasisText(now: number | null | undefined, restMax: number | null | undefined): string | null {
+  const parts = [windText(now) && `지금 ${windText(now)}`, windText(restMax) && `오늘 남은 시간 최대 ${windText(restMax)}`].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** 화면·답변용 바람 설명. 보여 주는 숫자(소수 한 자리)로 문구를 골라, 같은 숫자면 어디서나 같은 문구가 나온다.
  *  모든 화면과 물어보기는 이 함수만 쓴다. */
 export function describeWind(ms: number | null | undefined): (WindFeel & { ms: number; text: string }) | null {
-  if (ms == null || !Number.isFinite(ms) || ms < 0) return null;
-  const shown = Math.round(ms);
-  return { ...windFeel(shown)!, ms: shown, text: `${shown}m/s` };
+  const f = fmtWind(ms);
+  if (f == null) return null;
+  const shown = Number(f);
+  return { ...windFeel(shown)!, ms: shown, text: `${f}m/s` };
 }
 
 /** 내부용: 숫자 그대로 문구를 고른다(화면에는 describeWind를 쓴다) */

@@ -2,6 +2,7 @@
 // 주간: 이번 주 정보만(오늘 하루 정보는 오늘 화면에). 순서: 7일 날씨·바람 → 다가오는 특보(있을 때만) → 이번 주 나들이
 // → 이번 주 배출(요일표) → 이번 주 오일장 → 다가오는 제주 행사 → 이번 주 물때. (2026-12-17 사용자 요청·추천 순서)
 import { useState } from "react";
+import { fmtWind } from "@/lib/wind";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, CloudSun, Mountain, Store, Trash2, Waves, Wind } from "lucide-react";
@@ -114,7 +115,7 @@ export function WeekScreen() {
 function DayColumn({ date, isToday, weather, loading }: { date: string; isToday: boolean; weather?: DaySummary; loading: boolean }) {
   const dow = dayOfWeek(date);
   const dowColor = dow === 0 ? "text-risk" : dow === 6 ? "text-sea" : "text-ink-secondary";
-  const label = `${formatMonthDay(date)} ${WEEKDAYS[dow]}요일${isToday ? " 오늘" : ""}, ${weather && weather.source !== "none" ? `${COND_LABEL[weather.cond]} 최고 ${weather.tmax ?? "정보 없음"}도 최저 ${weather.tmin ?? "정보 없음"}도` : "날씨 정보 없음"}${weather?.windMax != null ? `, 바람 최대 초속 ${Math.round(weather.windMax)}미터` : ""}`;
+  const label = `${formatMonthDay(date)} ${WEEKDAYS[dow]}요일${isToday ? " 오늘" : ""}, ${weather && weather.source !== "none" ? `${COND_LABEL[weather.cond]} 최고 ${weather.tmax ?? "정보 없음"}도 최저 ${weather.tmin ?? "정보 없음"}도` : "날씨 정보 없음"}${weather?.windMax != null ? `, 바람 최대 초속 ${fmtWind(weather.windMax)}미터` : ""}`;
   return (
     <div role="listitem" className={`flex flex-col items-center rounded-r16 pt-2 pb-2 ${isToday ? "bg-sea-soft" : ""}`}>
       <span className="sr-only">{label}</span>
@@ -135,7 +136,7 @@ function DayColumn({ date, isToday, weather, loading }: { date: string; isToday:
           )}
         </span>
         <span className={`flex h-8 items-center font-num text-num-s ${windTone(weather?.windMax)}`}>
-          {weather?.windMax != null ? Math.round(weather.windMax) : <span className="text-ink-secondary">–</span>}
+          {weather?.windMax != null ? fmtWind(weather.windMax) : <span className="text-ink-secondary">–</span>}
         </span>
       </span>
     </div>

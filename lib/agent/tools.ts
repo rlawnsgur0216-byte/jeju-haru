@@ -7,8 +7,8 @@ import { marketsOn, daysLabel, marketData } from "../markets";
 import { PLACES, placeById, type Place } from "../locations";
 import { getWeather } from "../weather/service";
 import { COND_LABEL } from "../weather/types";
-import { describeWind } from "../wind";
-import { dayViews } from "../weather/dayView";
+import { describeWind, fmtWind, windText } from "../wind";
+import { dayViews, rainPeriods } from "../weather/dayView";
 import { getSea } from "../sea/service";
 import type { Part } from "../sea/types";
 import { getEvents } from "../events/service";
@@ -179,11 +179,14 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
             place: place.name,
             issued: w.issued,
             stale: w.stale ?? false,
-            now: { temp: w.now.temp, cond: COND_LABEL[w.now.cond], wind_ms: w.now.wind, wind_feel: describeWind(w.now.wind)?.feel },
+            now: { temp: w.now.temp, cond: COND_LABEL[w.now.cond], wind_ms: w.now.wind, wind_text: windText(w.now.wind), wind_feel: describeWind(w.now.wind)?.feel },
             hourly: w.hourly.map((h) => ({ at: h.at, cond: COND_LABEL[h.cond], temp: h.temp, wind_ms: h.wind })),
             // 3시간 간격 예보(오늘~모레): "내일 아침"처럼 시간대를 물으면 이걸로 답한다
             timeline: (w.timeline ?? []).map((t) => ({ at: t.at, cond: COND_LABEL[t.cond], temp: t.temp, wind_ms: t.wind, pop: t.pop })),
-            rest_of_today: w.rest ? { pop_max: w.rest.pop, wind_max_ms: w.rest.windMax, rain_from: w.rest.wetFrom } : undefined,
+            // 비·눈 구간(3시간 예보 기준). 시각은 이 값을 그대로 인용한다("내일 밤부터"처럼 넓히지 않음)
+            rain_periods: rainPeriods(w.timeline ?? []),
+            rain_note: "rain_periods의 start는 비가 처음 잡힌 예보 시각, last_wet은 마지막으로 비가 잡힌 예보 시각, dry_from은 비 소식이 없는 첫 예보 시각(3시간 간격 예보라 정확한 시작·끝은 그 사이). 비어 있으면 오늘~모레 3시간 예보에 비 소식 없음.",
+            rest_of_today: w.rest ? { pop_max: w.rest.pop, wind_max_ms: w.rest.windMax, wind_max_text: windText(w.rest.windMax), wind_feel_at_max: describeWind(w.rest.windMax)?.feel, rain_from: w.rest.wetFrom } : undefined,
             // 홈·주간과 같은 "하루 보기": 오늘은 지금 하늘 + 지금부터 자정까지(basis: rest), 내일부터는 하루 요약
             daily: dayViews(w, ctx.now).slice(0, days).map((d) => ({
               date: d.date,
@@ -194,7 +197,8 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
               cond_id: d.cond,
               tmax: d.tmax,
               tmin: d.tmin,
-              wind_max_ms: d.windMax == null ? null : Math.round(d.windMax),
+              wind_max_ms: d.windMax == null ? null : Number(fmtWind(d.windMax)),
+              wind_max_text: windText(d.windMax),
               wind_feel: describeWind(d.windMax)?.feel,
               wind_warning_basis: describeWind(d.windMax)?.impact ?? undefined,
               pop: d.pop,

@@ -59,15 +59,52 @@ describe("하루 보기: 홈·주간·물어보기가 같은 오늘", () => {
 });
 
 describe("바람 문구: 보여 주는 숫자로 고른다", () => {
-  it("3.4m/s는 화면에 3m/s라서 3m/s 문구", () => {
-    expect(describeWind(3.4)!.text).toBe("3m/s");
-    expect(describeWind(3.4)!.feel).toBe(describeWind(3)!.feel);
+  it("반올림 없이 소수 한 자리로, 그 숫자로 문구", () => {
+    expect(describeWind(3.4)!.text).toBe("3.4m/s");
+    expect(describeWind(3.4)!.feel).toContain("나뭇잎");
+    expect(describeWind(3)!.text).toBe("3.0m/s");
     expect(describeWind(3)!.feel).toContain("얼굴에 바람");
+    expect(describeWind(3.36)!.text).toBe("3.4m/s");
   });
   it("같은 숫자면 같은 문구", () => {
     expect(describeWind(4.6)!.feel).toBe(describeWind(5)!.feel);
   });
+  it("기준을 글자로: 지금 · 오늘 남은 시간 최대", async () => {
+    const { windBasisText, windText } = await import("@/lib/wind");
+    expect(windBasisText(2.5, 4.8)).toBe("지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s");
+    expect(windBasisText(null, 4.8)).toBe("오늘 남은 시간 최대 4.8m/s");
+    expect(windBasisText(null, null)).toBeNull();
+    expect(windText(5)).toBe("5.0m/s");
+  });
   it("값이 없으면 null", () => {
     expect(describeWind(null)).toBeNull();
+  });
+});
+
+describe("비 구간(AI 날씨 요약)", () => {
+  it("이어지는 비 예보를 한 구간으로, 시작·마지막·그친 뒤 첫 시각", async () => {
+    const { rainPeriods } = await import("@/lib/weather/dayView");
+    const tl = [
+      { at: "2026-12-19 15:00", cond: "cloudy", pop: 30 },
+      { at: "2026-12-19 18:00", cond: "rain", pop: 60 },
+      { at: "2026-12-19 21:00", cond: "rain", pop: 80 },
+      { at: "2026-12-20 00:00", cond: "mostly-cloudy", pop: 30 },
+      { at: "2026-12-20 03:00", cond: "shower", pop: 60 },
+    ];
+    expect(rainPeriods(tl)).toEqual([
+      { start: "2026-12-19 18:00", last_wet: "2026-12-19 21:00", dry_from: "2026-12-20 00:00", pop_max: 80 },
+      { start: "2026-12-20 03:00", last_wet: "2026-12-20 03:00", dry_from: null, pop_max: 60 },
+    ]);
+    expect(rainPeriods([])).toEqual([]);
+  });
+});
+
+describe("오늘의 한 줄: 남은 시간 최대 풍속 기준", () => {
+  it("지금 2.5m/s라도 남은 시간 최대를 말하고 '잔잔'이라 하지 않음", async () => {
+    const { oneLiner } = await import("@/lib/oneLiner");
+    const w = { hourly: [{ label: "지금", at: "x", cond: "clear", temp: 10, wind: 2.5 }], daily: [{ windMax: 6 }], rest: { pop: 10, windMax: 4.8, wetFrom: null }, today: { tmax: 11, tmin: 7 } } as never;
+    const t = oneLiner(w).text;
+    expect(t).toContain("최대 4.8m/s");
+    expect(t).not.toContain("잔잔");
   });
 });

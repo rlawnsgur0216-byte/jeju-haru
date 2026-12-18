@@ -6,6 +6,7 @@ import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/dat
 import { wasteForDate, disposalNow, verifyAge } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
+import { fmtWind, windText } from "@/lib/wind";
 import type { Place } from "@/lib/locations";
 import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/types";
 import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RefreshButton, RowLink, Spinner, VerifyChip } from "../ui";
@@ -140,7 +141,7 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
         </span>
       </div>
       <p className="mt-1 text-body font-medium text-on-deep">{line.text}</p>
-      <WindFeelLine wind={w.now.wind} />
+      <WindFeelLine now={w.now.wind} restMax={w.rest?.windMax ?? null} />
 
       <div className="mt-2.5 border-t border-on-deep/15 pt-2">
         <ol className="grid grid-cols-5 text-center" aria-label="시간대별 예보">
@@ -149,8 +150,8 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
               <span className="text-label text-on-deep-muted">{s.label}</span>
               <WeatherIcon cond={s.cond} size={22} className="text-on-deep" />
               <span className="font-num text-num-s">{s.temp ?? "–"}°</span>
-              <span className={`font-num text-label ${s.wind !== null && s.wind >= WIND_STRONG ? "rounded-full bg-citrus-soft px-1.5 font-semibold text-citrus-ink" : "text-on-deep-muted"}`} aria-label={`풍속 초속 ${s.wind ?? "알 수 없음"}미터`}>
-                {s.wind ?? "–"}m/s
+              <span className={`font-num text-label ${s.wind !== null && s.wind >= WIND_STRONG ? "rounded-full bg-citrus-soft px-1.5 font-semibold text-citrus-ink" : "text-on-deep-muted"}`} aria-label={`풍속 초속 ${fmtWind(s.wind) ?? "알 수 없음"}미터`}>
+                {windText(s.wind) ?? "–"}
               </span>
             </li>
           ))}

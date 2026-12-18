@@ -2,6 +2,7 @@
 // 비·강풍 날은 "피할 날"이 아니라 "실내 추천 날"로 안내한다.
 // 기준은 오늘 화면과 같다(10m/s 이상 바람 강함, 14m/s 이상 강풍주의보 기준).
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type Cond, type DaySummary } from "@/lib/weather/types";
+import { windText } from "./wind";
 
 const WET = new Set(["rain", "sleet", "snow", "shower"]);
 
@@ -43,7 +44,7 @@ export function rateDay(d: DaySummary & { wetFrom?: string | null; basis?: "rest
   if (d.windMax == null) {
     score -= 15; // 6일째부터처럼 풍속을 모르는 날은 바람을 아는 무난한 날보다 뒤로
   } else {
-    const w = Math.round(d.windMax);
+    const w = windText(d.windMax);
     if (d.windMax >= WIND_WARN) {
       indoor = true;
       indoorWhy ??= "wind";
@@ -52,8 +53,8 @@ export function rateDay(d: DaySummary & { wetFrom?: string | null; basis?: "rest
       indoor = true;
       indoorWhy ??= "wind";
       score -= 35;
-    } else score -= Math.max(0, w - 4) * 3;
-    reasons.push(`바람 ${w}m/s`);
+    } else score -= Math.max(0, Math.round(d.windMax) - 4) * 3;
+    reasons.push(`바람 ${w}`);
   }
   return { date: d.date, score, indoor, indoorWhy, reasons, noWind: d.windMax == null };
 }
@@ -101,13 +102,13 @@ export function planToday(input: { cond: Cond; nowCond?: Cond; pop: number | nul
   const sea = warnings.some((w) => /풍랑|태풍/.test(w.kind + w.name));
   const seaNote = sea ? "풍랑특보 중이라 우도·가파도 같은 섬 배편은 통제될 수 있어요." : null;
   const wet = WET.has(cond) || (nowCond != null && WET.has(nowCond)) || !!wetFrom || (pop != null && pop >= 60);
-  const wind = windMax == null ? null : Math.round(windMax);
+  const wind = windText(windMax);
   // 근거 글: 날씨 카드의 "지금"과 헷갈리지 않게 지금 하늘 + 남은 오늘의 최댓값으로 적는다
   const parts = [
     nowCond ? `지금 ${COND_LABEL[nowCond]}` : COND_LABEL[cond],
     wetFrom && wetFrom !== "지금" ? `${wetFrom}부터 비 예보` : null,
     pop != null ? `${nowCond ? "오늘 " : ""}강수확률 최대 ${pop}%` : null,
-    wind != null ? `바람 최대 ${wind}m/s` : null,
+    wind != null ? `바람 최대 ${wind}` : null,
   ]
     .filter(Boolean)
     .join(" · ");

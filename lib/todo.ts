@@ -3,7 +3,7 @@
 // 자료를 못 받았으면 "확인 못 했어요"라고 그대로 말한다. 문장은 아래 TEXT에만 둔다(고칠 때 여기만).
 import { addDays, type Ymd } from "./date";
 import { groupPreliminary, prelimParts } from "./sea/warnText";
-import { describeWind } from "./wind";
+import { describeWind, fmtWind } from "./wind";
 import { WIND_STRONG } from "./weather/types";
 import type { WarningData } from "./sea/types";
 import type { DayView } from "./weather/dayView";
@@ -30,9 +30,9 @@ export const TEXT = {
   wasteOpen: (chips: string[]) => `지금 ${chips.join("·")} 배출 가능 · 다음 날 오전 4시까지`,
   wasteOvernight: (chips: string[]) => `오전 4시까지 ${chips.join("·")} 배출 가능(어제 요일 기준)`,
   wasteUnknown: "오늘 배출 규칙을 확인 못 했어요 · 확인 필요",
-  windWet: (ms: number | null) => `오늘 비 소식${ms != null ? ` · 바람 ${ms}m/s` : ""}: 빨래는 실내 건조 추천`,
-  windStrong: (ms: number) => `오늘 바람 ${ms}m/s로 강해요: 빨래는 실내 건조 추천`,
-  windOk: (ms: number) => `오늘 바람 ${ms}m/s, 비 소식 없음: 빨래 널기 괜찮아요`,
+  windWet: (ms: number | null) => `오늘 비 소식${ms != null ? ` · 바람 ${fmtWind(ms)}m/s` : ""}: 빨래는 실내 건조 추천`,
+  windStrong: (ms: number) => `오늘 바람 ${fmtWind(ms)}m/s로 강해요: 빨래는 실내 건조 추천`,
+  windOk: (ms: number) => `오늘 바람 ${fmtWind(ms)}m/s, 비 소식 없음: 빨래 널기 괜찮아요`,
   weatherUnknown: "오늘 날씨를 확인 못 했어요",
   weatherStale: (t: string) => ` (마지막 확인 ${t})`,
   market: (names: string[]) => (names.length > 1 ? `${names[0]} 외 ${names.length - 1}곳이 열려요` : `${names[0]}이 열려요`),

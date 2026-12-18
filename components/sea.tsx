@@ -2,7 +2,7 @@
 // 바다·하늘 자료 화면 조각: 특보 띠, 날씨 카드 안 한 줄, 오늘 바다 카드, 주간 날짜 상세 줄.
 import { AlertTriangle, ExternalLink, Sunrise, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
-import { describeWind } from "@/lib/wind";
+import { describeWind, windBasisText } from "@/lib/wind";
 import { kst } from "@/lib/date";
 import { prelimSummary } from "@/lib/todo";
 import type { AirGrade, Part, SeaPayload, TideDay } from "@/lib/sea/types";
@@ -74,13 +74,15 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
 
 const AIR_DOT: Record<AirGrade, string> = { 좋음: "bg-ok", 보통: "bg-sea", 나쁨: "bg-citrus", 매우나쁨: "bg-risk" };
 
-/** 날씨 카드 아래쪽: 지금 바람을 사람이 느끼는 말로 */
-export function WindFeelLine({ wind }: { wind: number | null }) {
-  const f = describeWind(wind);
-  if (!f) return null;
+/** 날씨 카드 아래쪽: 풍속은 기준을 글자로 밝히고("지금 2.5m/s · 오늘 남은 시간 최대 4.8m/s"), 느낌은 남은 시간 최대 풍속으로 */
+export function WindFeelLine({ now, restMax }: { now: number | null; restMax: number | null }) {
+  const basis = windBasisText(now, restMax);
+  const f = describeWind(restMax ?? now);
+  if (!basis || !f) return null;
   return (
     <p className="mt-1 text-caption text-on-deep">
-      <span className="font-num font-semibold">바람 {f.text}</span> · {f.feel}
+      <span className="font-num font-semibold">바람 {basis}</span>
+      <span className="block">{restMax != null ? "가장 셀 때 " : ""}{f.feel}</span>
       {f.impact && <span className="mt-0.5 block font-medium text-citrus">{f.impact}</span>}
     </p>
   );

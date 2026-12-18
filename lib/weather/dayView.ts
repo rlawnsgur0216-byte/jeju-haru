@@ -38,3 +38,26 @@ export function todayView(w: WeatherPayload, now: Date = new Date()): DayView | 
   const views = dayViews(w, now);
   return views.find((v) => v.isToday) ?? views[0] ?? null;
 }
+
+const WET = new Set(["rain", "sleet", "snow", "shower"]);
+
+/** 3시간 간격 예보에서 비·눈이 이어지는 구간: 시작 예보 시각, 마지막으로 비가 잡힌 예보 시각, 비 소식이 없는 첫 예보 시각(없으면 null = 예보 끝까지) */
+export function rainPeriods(timeline: { at: string; cond: string; pop: number | null }[]): { start: string; last_wet: string; dry_from: string | null; pop_max: number | null }[] {
+  const out: { start: string; last_wet: string; dry_from: string | null; pop_max: number | null }[] = [];
+  let cur: (typeof out)[number] | null = null;
+  for (const t of timeline) {
+    if (WET.has(t.cond)) {
+      if (!cur) cur = { start: t.at, last_wet: t.at, dry_from: null, pop_max: t.pop };
+      else {
+        cur.last_wet = t.at;
+        if (t.pop != null) cur.pop_max = Math.max(cur.pop_max ?? 0, t.pop);
+      }
+    } else if (cur) {
+      cur.dry_from = t.at;
+      out.push(cur);
+      cur = null;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}

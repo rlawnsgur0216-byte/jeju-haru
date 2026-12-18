@@ -5,6 +5,7 @@ import { formatMonthDay, type Ymd } from "../date";
 import { distanceKm, nearestPlace, type Place } from "../locations";
 import { marketData, opensOn, upcomingDates, type Market } from "../markets";
 import { normQuery } from "./keywords";
+import { windText } from "../wind";
 import type { DayView } from "../weather/dayView";
 import type { TideDay, WarningData } from "../sea/types";
 import { groupPreliminary, prelimCompact } from "../sea/warnText";
@@ -119,7 +120,7 @@ export function conditionParts(kind: PlaceKind, c: ConditionInput): string[] {
   const rule = CONDITION_RULES.find((r) => r.kind === kind)!;
   const out: string[] = [];
   for (const s of rule.shows) {
-    if (s === "wind" && c.view?.windMax != null) out.push(`오늘 바람 최대 ${Math.round(c.view.windMax)}m/s`);
+    if (s === "wind" && c.view?.windMax != null) out.push(`오늘 남은 시간 바람 최대 ${windText(c.view.windMax)}`);
     if (s === "pop" && c.view?.pop != null) out.push(`강수확률 ${c.view.pop}%`);
     if (s === "warn-sea") { const t = warnText(c.warnings ?? null, SEA_WARN); if (t) out.push(t); }
     if (s === "warn-land") { const t = warnText(c.warnings ?? null, LAND_WARN); if (t) out.push(t); }
