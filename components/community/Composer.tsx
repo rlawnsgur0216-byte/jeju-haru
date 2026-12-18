@@ -1,9 +1,13 @@
 "use client";
-// 글쓰기·고치기 창: 종류(일상·행사·오일장·장소), 사진 최대 4장, 글, 다녀온 날, 공개/나만 보기.
+// 글쓰기·고치기 창: 종류(일상·행사·오일장·장소), 사진 최대 4장, 글, 다녀온 날, 제주살이 경력 붙이기(선택), 공개/나만 보기.
+// 경력은 입도일(기기에만 저장)로 "제주살이 3개월째" 같은 대략 문구만 만들어 글과 함께 올린다. 기본은 붙이지 않음.
 // 사진은 고르는 순간 기기에서 줄이고 위치정보를 지운다(photos.ts). 올리기를 눌러야 서버에 올라간다.
 import { SUGGESTED_TAGS, extractTags, insertTag, typingTag } from "@/lib/community/hashtags";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Lock, Globe, X } from "lucide-react";
+import Link from "next/link";
+import { careerLabel } from "@/lib/stay";
+import { useStay } from "../useStay";
 import { marketData } from "@/lib/markets";
 import { supabase } from "@/lib/community/client";
 import { LIMIT, POST_SELECT, TAG_LABEL, friendlyError, validatePost, type Post, type PostInput, type TagType, type Visibility } from "@/lib/community/posts";
@@ -23,6 +27,10 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
   const [body, setBody] = useState(edit?.body ?? "");
   const [visited, setVisited] = useState(edit?.visited_on ?? "");
   const [visibility, setVisibility] = useState<Visibility>(edit?.visibility ?? "public");
+  const { stay } = useStay();
+  // 고칠 때는 처음 붙인 문구를 그대로 두고, 새로 붙일 때는 오늘 기준으로 만든다
+  const career = edit?.jeju_career ?? careerLabel(stay.arrive, today);
+  const [showCareer, setShowCareer] = useState(!!edit?.jeju_career);
   const [kept, setKept] = useState<string[]>(edit?.photos ?? []);
   const [added, setAdded] = useState<NewPhoto[]>([]);
   const [reading, setReading] = useState(false);
@@ -78,7 +86,7 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
   }
 
   function input(photos: string[]): PostInput {
-    const base = { body, visited_on: visited || null, visibility, photos };
+    const base = { body, visited_on: visited || null, visibility, photos, jeju_career: showCareer && career ? career : null };
     if (tagType === "event") return { ...base, tag_type: "event", tag_ref: eventId || null, tag_name: eventOptions.find((e) => e.id === eventId)?.name.slice(0, LIMIT.tagName) ?? "" };
     if (tagType === "market") return { ...base, tag_type: "market", tag_ref: marketId || null, tag_name: markets.find((m) => m.id === marketId)?.name ?? "" };
     if (tagType === "place") return { ...base, tag_type: "place", tag_ref: null, tag_name: place.trim() };
@@ -102,8 +110,17 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
       return setErr(friendlyError(e2 as { message?: string }, !navigator.onLine));
     }
     const data = input([...kept, ...uploaded]);
-    const clean = { ...data, body: data.body.trim() };
-    const res = edit ? await sb.from("posts").update(clean).eq("id", edit.id).select(POST_SELECT).single() : await sb.from("posts").insert(clean).select(POST_SELECT).single();
+    const clean: PostInput = { ...data, body: data.body.trim() };
+    // 경력을 안 붙였고 원래도 없던 글이면 그 칸은 보내지 않는다(경력 열 SQL을 적용하기 전에도 그대로 올라가게)
+    if (!clean.jeju_career && !edit?.jeju_career) delete clean.jeju_career;
+    const send = (row: PostInput) => (edit ? sb.from("posts").update(row).eq("id", edit.id).select(POST_SELECT).single() : sb.from("posts").insert(row).select(POST_SELECT).single());
+    let res = await send(clean);
+    // 서버에 경력 칸이 아직 없으면(004 SQL 적용 전) 경력만 빼고 다시 올린다
+    if (res.error && "jeju_career" in clean && /jeju_career/.test(res.error.message ?? "")) {
+      const { jeju_career: _skip, ...rest } = clean;
+      void _skip;
+      res = await send(rest);
+    }
     if (res.error) {
       await removePhotos(sb, uploaded).catch(() => {});
       setBusy(false);
@@ -250,6 +267,26 @@ export function Composer({ edit, uid, today, onClose, onSaved }: { edit: Post | 
           다녀온 날(선택)
           <input type="date" value={visited} max={today} onChange={(e) => setVisited(e.target.value)} className={`${field} h-11`} />
         </label>
+
+        <div className="mt-3">
+          <p className="text-caption font-medium text-ink-secondary">제주살이 경력</p>
+          {career ? (
+            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 rounded-r12 border border-line px-3 py-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sea">
+              <input type="checkbox" checked={showCareer} onChange={(e) => setShowCareer(e.target.checked)} className="h-5 w-5 shrink-0 accent-sea" />
+              <span className="flex-1 text-body text-ink-primary">
+                닉네임 옆에 <span className="font-medium text-sea">{career}</span> 보이기
+              </span>
+            </label>
+          ) : (
+            <p className="mt-1 text-caption text-ink-secondary">
+              <Link href="/me#stay" className="inline-flex min-h-11 items-center font-medium text-sea underline">
+                내 정보에서 입도일을 넣으면
+              </Link>{" "}
+              &lsquo;제주살이 3개월째&rsquo;처럼 경력을 붙일 수 있어요.
+            </p>
+          )}
+          <span className="mt-1 block text-caption text-ink-secondary">{showCareer ? "정확한 입도일은 올라가지 않고, 이 문구만 글과 함께 보여요." : "숨김: 경력은 올라가지 않아요."}</span>
+        </div>
 
         <fieldset className="mt-3">
           <legend className="text-caption font-medium text-ink-secondary">누구에게 보일까요?</legend>

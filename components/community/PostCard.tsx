@@ -26,6 +26,8 @@ export interface PostView {
   credits: { author: string; license: string; license_url: string; source_url: string }[] | null;
   visited_on: string | null;
   created_at: string | null;
+  /** 글쓴이가 보이기로 고른 제주살이 경력 문구 */
+  career: string | null;
   edited: boolean;
   visibility: "public" | "private";
   hidden: boolean;
@@ -46,6 +48,7 @@ export function fromPost(p: Post): PostView {
     credits: null,
     visited_on: p.visited_on,
     created_at: p.created_at,
+    career: p.jeju_career ?? null,
     edited: new Date(p.updated_at).getTime() - new Date(p.created_at).getTime() > 1000,
     visibility: p.visibility ?? "public",
     hidden: p.hidden,
@@ -67,6 +70,7 @@ export function fromSample(s: SamplePost): PostView {
     credits: s.photos.map(({ author, license, license_url, source_url }) => ({ author, license, license_url, source_url })),
     visited_on: null,
     created_at: null,
+    career: null,
     edited: false,
     visibility: "public",
     hidden: false,
@@ -188,6 +192,7 @@ export function PostCard({
           <p className="flex flex-wrap items-center gap-1.5 text-body font-semibold text-ink-primary">
             <span className="truncate">{p.nickname}</span>
             {mine && <span className="text-caption font-normal text-ink-secondary">(나)</span>}
+            {p.career && <Chip tone="sea">{p.career}</Chip>}
             {p.sample && <Chip tone="citrus">예시</Chip>}
             {p.visibility === "private" && (
               <Chip tone="neutral">

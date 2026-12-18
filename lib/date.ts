@@ -41,10 +41,11 @@ export function parseYmd(ymd: Ymd): { year: number; month: number; day: number }
 }
 
 /** 주소·AI 도구 등 밖에서 들어온 날짜 글자를 검사한다. "YYYY-MM-DD" 모양이면서 달력에 실제로 있는 날(2026-02-30·13월 등은 아님)만 돌려주고, 아니면 null. */
-export function toValidYmd(v: unknown): Ymd | null {
+/** 달력에 있는 YYYY-MM-DD면 그대로, 아니면 null. 연도는 기본 2000~2100(입도일처럼 더 이른 날이 필요하면 minYear로 넓힌다) */
+export function toValidYmd(v: unknown, minYear = 2000, maxYear = 2100): Ymd | null {
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
   const { year, month, day } = parseYmd(v);
-  if (year < 2000 || year > 2100) return null;
+  if (year < minYear || year > maxYear) return null;
   return makeYmd(year, month, day) === v ? v : null;
 }
 

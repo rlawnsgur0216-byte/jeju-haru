@@ -38,7 +38,7 @@ export function useStay() {
   const stay = useSyncExternalStore(subscribe, read, () => EMPTY);
   const save = useCallback((next: Stay): boolean => {
     try {
-      if (!next.home && !next.arrive && !next.depart) localStorage.removeItem(STAY_KEY);
+      if (!next.home && !next.arrive) localStorage.removeItem(STAY_KEY);
       else localStorage.setItem(STAY_KEY, JSON.stringify(next));
       window.dispatchEvent(new Event(EVENT));
       return true;

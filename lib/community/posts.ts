@@ -34,11 +34,17 @@ export interface Post {
   hidden: boolean;
   created_at: string;
   updated_at: string;
+  /** 글쓴이가 고른 경우에만: "제주살이 3개월째" 같은 대략 문구(004 SQL 적용 전에는 없음) */
+  jeju_career?: string | null;
   author: { nickname: string } | null;
 }
 
-/** posts를 읽을 때 쓰는 열(작성자 닉네임 포함). profiles와 관계가 둘(작성자·신고)이라 외래키 이름으로 고른다. */
-export const POST_SELECT = "id, user_id, body, tag_type, tag_ref, tag_name, visited_on, visibility, photos, hidden, created_at, updated_at, author:profiles!posts_user_id_fkey(nickname)";
+/** posts를 읽을 때 쓰는 열(작성자 닉네임 포함). profiles와 관계가 둘(작성자·신고)이라 외래키 이름으로 고른다.
+ *  열 이름 대신 *: 경력 열(004 SQL)을 적용하기 전에도 같은 요청이 실패하지 않게 */
+export const POST_SELECT = "*, author:profiles!posts_user_id_fkey(nickname)";
+
+/** 경력 문구 모양(lib/stay.ts careerLabel이 만드는 것과 같고, DB 검사와도 같다) */
+export const CAREER_RE = /^제주살이 \d{1,3}(일|개월|년)째$/;
 
 export interface PostInput {
   body: string;
@@ -48,6 +54,7 @@ export interface PostInput {
   visited_on: string | null;
   visibility: Visibility;
   photos: string[];
+  jeju_career?: string | null;
 }
 
 /** 아주 기본적인 욕설 거르기(완벽하지 않음. 신고 3건 자동 숨김이 함께 막는다). */
@@ -69,6 +76,7 @@ export function validatePost(p: PostInput, today?: string): string | null {
   if (BANNED.some((w) => text.includes(w))) return "다른 사람이 불쾌할 수 있는 말이 들어 있어요. 고쳐서 올려 주세요.";
   if (PHONE_RE.test(body)) return "전화번호 같은 개인정보는 올리지 말아 주세요.";
   if (p.visited_on && today && p.visited_on > today) return "다녀온 날은 오늘이나 그 전으로 골라 주세요.";
+  if (p.jeju_career && !CAREER_RE.test(p.jeju_career)) return "제주살이 경력을 다시 골라 주세요.";
   return null;
 }
 
