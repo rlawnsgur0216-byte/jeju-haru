@@ -2,6 +2,16 @@
   "description": "앱 공지사항(알림 화면 '공지사항'). 앱이 바뀐 점만 적는다. 새 공지는 맨 위에 추가.",
   "items": [
     {
+      "id": "2026-12-18-interest",
+      "date": "2026-12-18",
+      "title": "관심 등록(하트)과 앱 안 문의가 생겼어요",
+      "body": "행사·오일장의 하트를 누르면 3일 전부터 당일까지 알림에 떠요(이 기기에만 저장). 문의는 내 정보 > 문의하기에서 로그인 후 사진과 함께 보낼 수 있어요.",
+      "href": "/me",
+      "source_url": "https://github.com/rlawnsgur0216-byte/jeju-haru/commits/main",
+      "last_verified": "2026-12-18",
+      "verified": true
+    },
+    {
       "id": "2026-12-18-culture",
       "date": "2026-12-18",
       "title": "공연·전시 정보가 추가됐어요",

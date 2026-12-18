@@ -1,0 +1,69 @@
+"use client";
+// 관심 등록 하트: 누르면 기기에만 저장(로그인 불필요). 같은 기기의 다른 화면·탭에도 바로 반영된다.
+import { useCallback, useSyncExternalStore } from "react";
+import { Heart } from "lucide-react";
+import { INTEREST_KEY, interestKey, parseInterests, toggleInterest, type Interest } from "@/lib/interests";
+import { kst } from "@/lib/date";
+
+const EVENT = "jh-interests";
+let cacheRaw: string | null | undefined;
+let cacheList: Interest[] = [];
+
+function read(): Interest[] {
+  const raw = typeof localStorage !== "undefined" ? localStorage.getItem(INTEREST_KEY) : null;
+  if (raw !== cacheRaw) {
+    cacheRaw = raw;
+    cacheList = parseInterests(raw);
+  }
+  return cacheList;
+}
+function subscribe(cb: () => void) {
+  const on = (e: Event) => {
+    if (e instanceof StorageEvent && e.key !== INTEREST_KEY) return;
+    cb();
+  };
+  window.addEventListener("storage", on);
+  window.addEventListener(EVENT, on);
+  return () => {
+    window.removeEventListener("storage", on);
+    window.removeEventListener(EVENT, on);
+  };
+}
+const EMPTY: Interest[] = [];
+
+export function useInterests() {
+  const list = useSyncExternalStore(subscribe, read, () => EMPTY);
+  const toggle = useCallback((item: Interest) => {
+    try {
+      const next = toggleInterest(read(), { ...item, addedAt: new Date().toISOString() }, kst().ymd);
+      localStorage.setItem(INTEREST_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event(EVENT));
+    } catch {
+      /* 저장소를 못 쓰는 브라우저(사생활 보호 모드 등)는 하트가 바뀌지 않는다 */
+    }
+  }, []);
+  const has = useCallback((kind: Interest["kind"], id: string) => list.some((x) => interestKey(x) === `${kind}:${id}`), [list]);
+  return { list, toggle, has };
+}
+
+/** 44px 하트 버튼. 목록 줄 안에 있어도 줄 링크가 눌리지 않게 막는다. */
+export function HeartButton({ item, name, className = "" }: { item: Interest; name: string; className?: string }) {
+  const { has, toggle } = useInterests();
+  const on = has(item.kind, item.id);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={on ? `${name} 관심 해제` : `${name} 관심 등록(3일 전부터 알림)`}
+      title={on ? "관심 해제" : "관심 등록"}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggle(item);
+      }}
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-bg-sunken ${className}`}
+    >
+      <Heart size={22} strokeWidth={1.75} className={on ? "fill-risk text-risk" : "text-ink-tertiary"} aria-hidden />
+    </button>
+  );
+}

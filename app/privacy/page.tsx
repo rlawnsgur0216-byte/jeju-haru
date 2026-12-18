@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { BackLink } from "@/components/BackLink";
 import { Card, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "개인정보 처리방침" };
 
-// 커뮤니티·내 기록 기능에서 다루는 개인정보. 실제 저장 구조: supabase/migrations/001_community.sql, 002_posts_photos.sql
+// 커뮤니티·내 기록 기능에서 다루는 개인정보. 실제 저장 구조: supabase/migrations/001_community.sql, 002_posts_photos.sql, 003_inquiries.sql
 const ROWS: { h: string; body: React.ReactNode }[] = [
   {
     h: "모으는 정보",
@@ -11,6 +12,7 @@ const ROWS: { h: string; body: React.ReactNode }[] = [
       <ul className="list-disc space-y-1 pl-5">
         <li>카카오 로그인으로 받는 것: 카카오 회원번호, 닉네임. 로그인 때 동의한 경우에만 이메일과 프로필 사진 주소(둘 다 선택, 동의하지 않아도 로그인돼요)</li>
         <li>내가 쓴 것: 기록 글, 올린 사진(글마다 최대 4장), 공개/나만 보기 설정, 고른 행사·오일장 이름, 직접 적은 장소 이름, 다녀온 날(선택), 신고 기록</li>
+        <li>문의: 문의 종류, 내용, 첨부 사진(최대 3장), 보낸 시각과 답변</li>
         <li>로그인 기록: 로그인 시각과 접속 IP(로그인 서비스가 보안을 위해 남김)</li>
       </ul>
     ),
@@ -21,11 +23,11 @@ const ROWS: { h: string; body: React.ReactNode }[] = [
   },
   {
     h: "쓰는 곳·보이는 범위",
-    body: "'모두에게 공유'한 글과 사진은 로그인하지 않은 사람도 커뮤니티에서 닉네임과 함께 볼 수 있어요. '나만 보기' 글과 사진은 나만 볼 수 있어요(사진은 비공개 저장소에 두고, 볼 때마다 1시간짜리 임시 주소로만 열려요). 같은 사람이 글을 너무 많이 올리거나 신고를 반복하지 않게 막는 데도 써요.",
+    body: "'모두에게 공유'한 글과 사진은 로그인하지 않은 사람도 커뮤니티에서 닉네임과 함께 볼 수 있어요. '나만 보기' 글과 사진은 나만 볼 수 있어요(사진은 비공개 저장소에 두고, 볼 때마다 1시간짜리 임시 주소로만 열려요). 문의 내용과 첨부 사진은 나와 운영자만 볼 수 있어요. 같은 사람이 글을 너무 많이 올리거나 신고를 반복하지 않게 막는 데도 써요.",
   },
   {
     h: "보관 기간",
-    body: "탈퇴할 때까지 보관해요. '내 정보 > 회원 탈퇴'를 누르면 계정, 닉네임, 글, 사진, 신고 기록이 그 자리에서 모두 지워지고 되돌릴 수 없어요. 글을 지우면 그 글의 사진도 함께 지워져요.",
+    body: "탈퇴할 때까지 보관해요. '내 정보 > 회원 탈퇴'를 누르면 계정, 닉네임, 글, 사진, 신고 기록, 문의가 그 자리에서 모두 지워지고 되돌릴 수 없어요. 글을 지우면 그 글의 사진도 함께 지워져요.",
   },
   {
     h: "맡기는 곳(처리 위탁·국외 이전)",
@@ -46,10 +48,10 @@ const ROWS: { h: string; body: React.ReactNode }[] = [
     body: (
       <>
         운영: 제주 ᄒᆞ루 개발자(제주대 청년도약 AI 부트캠프 개인 프로젝트). 개인정보 문의·삭제 요청·글 신고 문의는{" "}
-        <a href="https://github.com/rlawnsgur0216-byte/jeju-haru/issues" target="_blank" rel="noopener noreferrer" className="font-medium text-sea underline underline-offset-2">
-          GitHub 문의 게시판
-        </a>
-        에 남겨 주세요. 게시판 글은 누구나 볼 수 있으니 이메일·전화번호 같은 개인정보는 적지 말고, 닉네임과 글 내용만 적어 주세요. 탈퇴는 문의 없이 &lsquo;내 정보&rsquo;에서 바로 할 수 있어요.
+        <Link href="/inquiry" className="font-medium text-sea underline underline-offset-2">
+          앱 안 문의하기(내 정보 &gt; 문의하기, 로그인 필요)
+        </Link>
+        로 보내 주세요. 문의 내용과 첨부 사진은 나와 운영자만 볼 수 있고, 탈퇴하면 함께 지워져요. 탈퇴는 문의 없이 &lsquo;내 정보&rsquo;에서 바로 할 수 있어요.
       </>
     ),
   },

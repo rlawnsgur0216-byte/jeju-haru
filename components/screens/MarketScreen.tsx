@@ -8,6 +8,7 @@ import { usePlace } from "../PlaceProvider";
 import { MarketEventsSwitch } from "../MarketEventsSwitch";
 import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
 import { PlacePhoto } from "../PlacePhoto";
+import { HeartButton } from "../Interests";
 import { useNow } from "../hooks";
 
 export function MarketScreen() {
@@ -135,9 +136,10 @@ export function MarketScreen() {
             ) : (
               <ul className="divide-y divide-line">
                 {list.map(({ market: m, uncertain, km }) => (
-                  <li key={m.id}>
+                  <li key={m.id} className="flex items-center">
+                    <div className="min-w-0 flex-1">
                     <RowLink href={`/market/${m.id}`} label={`${m.name}, ${daysLabel(m)}, ${m.verified && !uncertain ? "확인됨" : "확인 필요"}`}>
-                      <PlacePhoto name={m.name} size={48} />
+                      <PlacePhoto name={m.name} size={48} icon={Store} />
                       <span className="min-w-0">
                         <span className="block truncate text-body font-medium">{m.name}</span>
                         <span className="block truncate text-caption text-ink-secondary">
@@ -147,6 +149,8 @@ export function MarketScreen() {
                       </span>
                       <span className="ml-auto">{m.verified && !uncertain ? <Chip tone="ok">확인됨</Chip> : <Chip tone="warn">확인 필요</Chip>}</span>
                     </RowLink>
+                    </div>
+                    <HeartButton item={{ kind: "market", id: m.id, title: m.name, addedAt: "" }} name={m.name} />
                   </li>
                 ))}
               </ul>

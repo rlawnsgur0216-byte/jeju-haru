@@ -16,6 +16,8 @@ import { Composer } from "../community/Composer";
 import { PostCard, fromPost } from "../community/PostCard";
 import { Sheet } from "../community/Sheet";
 import { removeAllMyPhotos, usePhotoUrls } from "../community/photos";
+import { INQUIRY_BUCKET } from "@/lib/community/inquiries";
+import { InterestList } from "../InterestList";
 
 type Shown = "all" | "public" | "private";
 
@@ -82,6 +84,7 @@ export function MeScreen() {
     setLeaveErr(null);
     try {
       await removeAllMyPhotos(sb, uid);
+      await removeAllMyPhotos(sb, uid, INQUIRY_BUCKET);
     } catch {}
     const { error } = await sb.rpc("delete_my_account");
     if (error) {
@@ -205,6 +208,8 @@ export function MeScreen() {
         </>
       )}
 
+      <InterestList />
+
       {/* 메뉴 */}
       <Card className="mt-3 px-2 py-1" aria-label="설정과 안내">
         <ul className="divide-y divide-line">
@@ -216,11 +221,11 @@ export function MeScreen() {
             </Link>
           </li>
           <li>
-            <a href="https://github.com/rlawnsgur0216-byte/jeju-haru/issues" target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 px-3 text-body text-ink-primary">
+            <Link href="/inquiry" className="flex min-h-14 items-center gap-3 px-3 text-body text-ink-primary">
               <Shield size={20} strokeWidth={1.75} className="text-sea" aria-hidden />
-              <span className="flex-1">문의·신고 게시판(새 창)</span>
+              <span className="flex-1">문의하기{auth.status !== "signedIn" ? " (로그인 필요)" : ""}</span>
               <ChevronRight size={18} strokeWidth={1.75} className="text-ink-tertiary" aria-hidden />
-            </a>
+            </Link>
           </li>
           {auth.status === "signedIn" && (
             <>

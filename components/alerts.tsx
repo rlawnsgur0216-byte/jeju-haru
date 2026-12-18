@@ -9,8 +9,9 @@ import { disposalNow, wasteForDate } from "@/lib/waste";
 import { marketsOn } from "@/lib/markets";
 import type { SeaPayload } from "@/lib/sea/types";
 import type { EventsPayload } from "@/lib/events/types";
+import type { Interest } from "@/lib/interests";
 
-export function alertsFor(now: Date | null, sea: SeaPayload | null, events: EventsPayload | null): AppAlert[] {
+export function alertsFor(now: Date | null, sea: SeaPayload | null, events: EventsPayload | null, interests: Interest[] = []): AppAlert[] {
   if (!now) return [];
   const today = kst(now).ymd;
   const d = disposalNow(now);
@@ -21,6 +22,7 @@ export function alertsFor(now: Date | null, sea: SeaPayload | null, events: Even
     markets: marketsOn(today).map((m) => m.market.name),
     // 데모 행사는 알림으로 보내지 않는다(실제 행사처럼 보이지 않게)
     events: events?.mode === "live" ? events.events : [],
+    interests,
   });
 }
 

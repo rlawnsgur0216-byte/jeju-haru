@@ -41,32 +41,32 @@ export function photoError(e: unknown): string {
 }
 
 /** 줄인 사진들을 내 폴더에 올리고 경로를 돌려준다. 하나라도 실패하면 올린 것을 지우고 오류. */
-export async function uploadPhotos(sb: SupabaseClient, uid: string, blobs: Blob[]): Promise<string[]> {
+export async function uploadPhotos(sb: SupabaseClient, uid: string, blobs: Blob[], bucket: string = PHOTO_BUCKET): Promise<string[]> {
   const done: string[] = [];
   try {
     for (const b of blobs) {
       const path = `${uid}/${crypto.randomUUID()}.jpg`;
-      const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, b, { contentType: "image/jpeg", upsert: false });
+      const { error } = await sb.storage.from(bucket).upload(path, b, { contentType: "image/jpeg", upsert: false });
       if (error) throw error;
       done.push(path);
     }
     return done;
   } catch (e) {
-    if (done.length) await sb.storage.from(PHOTO_BUCKET).remove(done);
+    if (done.length) await sb.storage.from(bucket).remove(done);
     throw e;
   }
 }
 
-export async function removePhotos(sb: SupabaseClient, paths: string[]) {
-  if (paths.length) await sb.storage.from(PHOTO_BUCKET).remove(paths);
+export async function removePhotos(sb: SupabaseClient, paths: string[], bucket: string = PHOTO_BUCKET) {
+  if (paths.length) await sb.storage.from(bucket).remove(paths);
 }
 
 /** 내 폴더의 사진을 모두 지운다(탈퇴할 때). */
-export async function removeAllMyPhotos(sb: SupabaseClient, uid: string) {
+export async function removeAllMyPhotos(sb: SupabaseClient, uid: string, bucket: string = PHOTO_BUCKET) {
   for (;;) {
-    const { data, error } = await sb.storage.from(PHOTO_BUCKET).list(uid, { limit: 100 });
+    const { data, error } = await sb.storage.from(bucket).list(uid, { limit: 100 });
     if (error || !data?.length) return;
-    await sb.storage.from(PHOTO_BUCKET).remove(data.map((f) => `${uid}/${f.name}`));
+    await sb.storage.from(bucket).remove(data.map((f) => `${uid}/${f.name}`));
     if (data.length < 100) return;
   }
 }
@@ -76,19 +76,20 @@ const signed = new Map<string, { url: string; until: number }>();
 const TTL_S = 3600;
 
 /** 저장소 경로들 → 볼 수 있는 임시 주소. 예시 글처럼 이미 주소(/로 시작)면 그대로. */
-export function usePhotoUrls(paths: string[]): (string | null)[] {
-  const key = paths.join("|");
+export function usePhotoUrls(paths: string[], bucket: string = PHOTO_BUCKET): (string | null)[] {
+  const key = bucket + ":" + paths.join("|");
+  const sk = (p: string) => (bucket === PHOTO_BUCKET ? p : `${bucket}:${p}`);
   const [, setTick] = useState(0);
   useEffect(() => {
-    const need = paths.filter((p) => !p.startsWith("/") && !((signed.get(p)?.until ?? 0) > Date.now()));
+    const need = paths.filter((p) => !p.startsWith("/") && !((signed.get(sk(p))?.until ?? 0) > Date.now()));
     const sb = supabase();
     if (!need.length || !sb) return;
     let alive = true;
     sb.storage
-      .from(PHOTO_BUCKET)
+      .from(bucket)
       .createSignedUrls(need, TTL_S)
       .then(({ data }) => {
-        for (const d of data ?? []) if (d.signedUrl && d.path) signed.set(d.path, { url: d.signedUrl, until: Date.now() + (TTL_S - 300) * 1000 });
+        for (const d of data ?? []) if (d.signedUrl && d.path) signed.set(sk(d.path), { url: d.signedUrl, until: Date.now() + (TTL_S - 300) * 1000 });
         if (alive) setTick((t) => t + 1);
       });
     return () => {
@@ -96,5 +97,5 @@ export function usePhotoUrls(paths: string[]): (string | null)[] {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 경로 목록(key)이 바뀔 때만
   }, [key]);
-  return paths.map((p) => (p.startsWith("/") ? p : (signed.get(p)?.url ?? null)));
+  return paths.map((p) => (p.startsWith("/") ? p : (signed.get(sk(p))?.url ?? null)));
 }

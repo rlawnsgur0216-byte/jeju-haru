@@ -11,6 +11,7 @@ import { COND_LABEL, WIND_STRONG, type WeatherPayload } from "@/lib/weather/type
 import { Card, Chip, DemoChip, ErrorState, IconTile, LoadingBlock, Notice, RefreshButton, RowLink, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { PlacePhoto } from "../PlacePhoto";
+import { useInterests } from "../Interests";
 import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea, useWeather } from "../hooks";
@@ -28,7 +29,8 @@ export function TodayScreen() {
   const weather = useWeather(place.id, ready);
   const sea = useSea(place.id, ready);
   const events = useEvents(ready);
-  const alerts = useMemo(() => alertsFor(now, sea.data, events.data), [now, sea.data, events.data]);
+  const { list: interests } = useInterests();
+  const alerts = useMemo(() => alertsFor(now, sea.data, events.data, interests), [now, sea.data, events.data, interests]);
 
   return (
     <main id="main" className="flex flex-col gap-3 px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
@@ -223,7 +225,7 @@ function MarketCard({ now, place }: { now: Date; place: Place }) {
             return (
               <li key={m.id}>
                 <RowLink href={`/market/${m.id}`} label={`${m.name}, ${sub}${check ? ", 확인 필요" : ""}`}>
-                  <PlacePhoto name={m.name} size={48} />
+                  <PlacePhoto name={m.name} size={48} icon={Store} />
                   <span className="min-w-0">
                     <span className="block truncate text-body font-medium">{m.name}</span>
                     <span className="block truncate text-caption text-ink-secondary">{sub}</span>

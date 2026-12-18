@@ -4,13 +4,14 @@
 // 전체 목록은 행사 탭(/events). 누르면 '대한민국 구석구석'에서 자세히 본다.
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarHeart, ExternalLink, MapPin, PartyPopper } from "lucide-react";
+import { CalendarHeart, ExternalLink, MapPin, Palette, PartyPopper, Ticket } from "lucide-react";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, WEEKDAYS, type Ymd } from "@/lib/date";
 import { eventBadge, ongoingEvents, upcomingEvents } from "@/lib/events/parse";
 import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
-import { Thumb } from "./Thumb";
+import { PlacePhoto } from "./PlacePhoto";
+import { HeartButton } from "./Interests";
 
 type Variant = "now" | "week";
 
@@ -33,8 +34,9 @@ export function thisWeekEvents(list: JejuEvent[], today: Ymd) {
 export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
   const b = eventBadge(e, today);
   return (
-    <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-start gap-3 py-2.5">
-      <Thumb src={e.image} alt={e.imageCredit ? `${e.title} 사진(${e.imageCredit})` : ""} />
+    <div className="flex items-start gap-1">
+    <a href={e.link} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-start gap-3 py-2.5">
+      <PlacePhoto name={e.title} src={e.image} icon={e.kind && /전시/.test(e.kind) ? Palette : e.kind ? Ticket : CalendarHeart} />
       <span className="min-w-0 flex-1">
         <span className="block text-body font-medium">{e.title}</span>
         <span className="block font-num text-caption text-ink-secondary">
@@ -52,6 +54,8 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
       <span className="sr-only">자세히 보기(새 창)</span>
     </a>
+    {e.end >= today && <HeartButton item={{ kind: "event", id: e.id, title: e.title, start: e.start, end: e.end, link: e.link, addedAt: today }} name={e.title} className="mt-1.5" />}
+    </div>
   );
 }
 

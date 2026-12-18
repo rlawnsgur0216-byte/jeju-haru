@@ -35,7 +35,11 @@ export function nameVariants(name: string): string[] {
   const n = name.trim();
   const out = [n];
   if (/오일시장$/.test(n) && !/민속오일시장$/.test(n)) out.push(n.replace(/오일시장$/, "민속오일시장"));
-  if (/오일시장$/.test(n)) out.push(n.replace(/(민속)?오일시장$/, "오일장"));
+  if (/오일시장$/.test(n) && !/(민속|향토)오일시장$/.test(n)) out.push(n.replace(/오일시장$/, "향토오일시장"));
+  if (/오일시장$/.test(n)) out.push(n.replace(/(민속|향토)?오일시장$/, "오일장"));
+  // "삼무공원 배두리오름"처럼 띄어 쓴 카카오 이름은 마지막 낱말(장소 이름)로도 찾는다
+  const last = n.split(/\s+/).pop() ?? "";
+  if (last !== n && last.length >= 3) out.push(last);
   if (/^제주(?!시)/.test(n)) out.push(n.replace(/^제주\s?/, "제주시"));
   return [...new Set(out)];
 }

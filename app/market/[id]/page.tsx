@@ -4,6 +4,7 @@ import { BackLink } from "@/components/BackLink";
 import { marketById, marketData, daysLabel } from "@/lib/markets";
 import { Card, IconTile, VerifyChip } from "@/components/ui";
 import { PlacePhoto, PhotoCredit } from "@/components/PlacePhoto";
+import { HeartButton } from "@/components/Interests";
 import { UpcomingDates } from "./UpcomingDates";
 import { MarketLocation } from "./MarketLocation";
 
@@ -26,14 +27,15 @@ export default async function MarketDetail({ params }: { params: Promise<{ id: s
         <BackLink fallback="/market" />
       </div>
       <header className="flex items-center gap-3 pt-2 pb-4">
-        <PlacePhoto name={m.name} size={64} />
-        <div className="min-w-0">
+        <PlacePhoto name={m.name} size={64} icon={Store} />
+        <div className="min-w-0 flex-1">
           <h1 className="text-title-m">{m.name}</h1>
           <p className="text-caption text-ink-secondary">
             {daysLabel(m)} · {m.area}
           </p>
           <PhotoCredit />
         </div>
+        <HeartButton item={{ kind: "market", id: m.id, title: m.name, addedAt: "" }} name={m.name} />
       </header>
 
       <Card className="p-4">

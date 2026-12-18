@@ -37,7 +37,8 @@ describe("행사 사진", () => {
 
 describe("바꿔 찾을 이름", () => {
   it("오일시장은 민속오일시장·오일장으로, '제주○○'는 '제주시○○'로도", () => {
-    expect(nameVariants("세화오일시장")).toEqual(["세화오일시장", "세화민속오일시장", "세화오일장"]);
+    expect(nameVariants("세화오일시장")).toEqual(["세화오일시장", "세화민속오일시장", "세화향토오일시장", "세화오일장"]);
+    expect(nameVariants("삼무공원 배두리오름")).toEqual(["삼무공원 배두리오름", "배두리오름"]);
     expect(nameVariants("제주민속오일시장")).toEqual(["제주민속오일시장", "제주오일장", "제주시민속오일시장"]);
     expect(nameVariants("성산일출봉")).toEqual(["성산일출봉"]);
   });

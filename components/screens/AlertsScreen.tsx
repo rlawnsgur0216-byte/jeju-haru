@@ -3,11 +3,12 @@
 // 푸시 알림은 보내지 않는다. 읽음 표시는 기기에만 남긴다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, BellRing, CalendarHeart, ChevronRight, ExternalLink, Megaphone, Store, Trash2 } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarHeart, Heart, ChevronRight, ExternalLink, Megaphone, Store, Trash2 } from "lucide-react";
 import { markSeen, NOTICES, readSeen, type AppAlert } from "@/lib/alerts";
 import { addDays, formatMonthDay, kst, parseYmd } from "@/lib/date";
 import { BackLink } from "../BackLink";
 import { alertsFor } from "../alerts";
+import { useInterests } from "../Interests";
 import { EventRow, EventsSource, EventsStatusChips } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea } from "../hooks";
@@ -20,7 +21,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "events", label: "이번 주 행사" },
 ];
 
-const ICON: Record<AppAlert["kind"], typeof BellRing> = { 특보: AlertTriangle, 예비특보: AlertTriangle, 행사: CalendarHeart, 장날: Store, 배출: Trash2 };
+const ICON: Record<AppAlert["kind"], typeof BellRing> = { 특보: AlertTriangle, 예비특보: AlertTriangle, 관심: Heart, 행사: CalendarHeart, 장날: Store, 배출: Trash2 };
 const TONE: Record<AppAlert["tone"], string> = {
   risk: "bg-risk text-on-brand",
   warn: "bg-risk-soft text-risk",
@@ -34,7 +35,8 @@ export function AlertsScreen() {
   const sea = useSea(place.id, ready);
   const ev = useEvents(ready);
   const [tab, setTab] = useState<Tab>("new");
-  const alerts = useMemo(() => alertsFor(now, sea.data, ev.data), [now, sea.data, ev.data]);
+  const { list: interests } = useInterests();
+  const alerts = useMemo(() => alertsFor(now, sea.data, ev.data, interests), [now, sea.data, ev.data, interests]);
   // 처음 열었을 때 안 읽었던 것에 '새' 점을 남기고, 자료가 다 오면 읽음으로 표시
   const seenAtOpen = useRef<Set<string> | null>(null);
   const [, force] = useState(0);

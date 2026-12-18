@@ -4,12 +4,13 @@ import notices from "@/data/notices.json";
 import { addDays, formatMonthDay, type Ymd } from "./date";
 import type { JejuEvent } from "./events/types";
 import type { WarningData } from "./sea/types";
+import { interestAlerts, type Interest } from "./interests";
 
 export type AlertTone = "risk" | "warn" | "sea" | "ok";
 export interface AppAlert {
   id: string;
   tone: AlertTone;
-  kind: "특보" | "예비특보" | "배출" | "장날" | "행사";
+  kind: "특보" | "예비특보" | "관심" | "배출" | "장날" | "행사";
   title: string;
   body: string;
   /** 앱 안 주소("/week") 또는 바깥 주소(https://) */
@@ -34,10 +35,12 @@ export interface AlertInput {
   /** 오늘 열리는 장 이름 */
   markets?: string[];
   events?: JejuEvent[];
+  /** 기기에 저장한 관심 행사·오일장 */
+  interests?: Interest[];
 }
 
-/** 특보 → 예비특보 → 오늘 시작·내일 시작·오늘까지 행사 → 장날 → 배출 순서 */
-export function buildAlerts({ today, warnings, waste = [], markets = [], events = [] }: AlertInput): AppAlert[] {
+/** 특보 → 예비특보 → 관심 등록(3일 안·당일) → 오늘 시작·내일 시작·오늘까지 행사 → 장날 → 배출 순서 */
+export function buildAlerts({ today, warnings, waste = [], markets = [], events = [], interests = [] }: AlertInput): AppAlert[] {
   const out: AppAlert[] = [];
   for (const w of warnings?.items ?? []) {
     out.push({
@@ -51,6 +54,9 @@ export function buildAlerts({ today, warnings, waste = [], markets = [], events 
   }
   for (const line of warnings?.preliminary ?? []) {
     out.push({ id: `pre:${line}`, tone: "warn", kind: "예비특보", title: "다가오는 특보", body: `${line} · 기상청 예비특보`, href: "/week" });
+  }
+  for (const f of interestAlerts(interests, today)) {
+    out.push({ id: f.id, tone: f.daysLeft === 0 ? "ok" : "sea", kind: "관심", title: f.title, body: f.body, href: f.href });
   }
   const tomorrow = addDays(today, 1);
   const evAlerts: AppAlert[] = [];

@@ -415,3 +415,15 @@ test("커뮤니티: 태그 검색과 관련 검색어", async ({ page }) => {
   await box.fill("오");
   await expect(page.getByText("관련 검색어")).toBeVisible();
 });
+
+test("오일장 하트 → 내 정보 관심 목록, 문의는 로그인 안내", async ({ page }) => {
+  await page.goto("/market/jungmun");
+  const heart = page.getByRole("button", { name: /중문오일시장 관심 등록/ });
+  await heart.click();
+  await expect(page.getByRole("button", { name: /중문오일시장 관심 해제/ })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/me");
+  await expect(page.getByRole("heading", { name: "관심 목록" })).toBeVisible();
+  await expect(page.getByText("중문오일시장").first()).toBeVisible();
+  await page.goto("/inquiry");
+  await expect(page.getByRole("heading", { name: "문의하기" })).toBeVisible();
+});
