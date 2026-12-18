@@ -15,6 +15,7 @@ import { EventRow, EventsSource, EventsStatusChips } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea } from "../hooks";
 import { Card, EmptyState, ErrorState, LoadingBlock, Notice } from "../ui";
+import { MoreButton, useMore } from "../MoreButton";
 import { SourceNote } from "../SourceNote";
 
 type Tab = "new" | "notice" | "events";
@@ -89,7 +90,7 @@ export function AlertsScreen() {
   );
 }
 
-function AlertRow({ a, isNew }: { a: AppAlert; isNew: boolean }) {
+function AlertRow({ a, isNew, clamp = false }: { a: AppAlert; isNew: boolean; clamp?: boolean }) {
   const I = ICON[a.kind];
   const external = a.href?.startsWith("http");
   const inner = (
@@ -107,7 +108,7 @@ function AlertRow({ a, isNew }: { a: AppAlert; isNew: boolean }) {
           )}
         </span>
         <span className="block text-body font-medium">{a.title}</span>
-        <span className="block text-caption text-ink-secondary">{a.body}</span>
+        <span className={`text-caption text-ink-secondary ${clamp ? "line-clamp-2" : "block"}`}>{a.body}</span>
       </span>
       {a.href && (external ? <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden /> : <ChevronRight size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />)}
     </>
@@ -160,13 +161,7 @@ function NewAlerts({ alerts, isNew, seaStatus, seaError, onRetry, loadingEvents 
               </h2>
               <Card className="px-4 py-1">
                 {list.length ? (
-                  <ul className="divide-y divide-line">
-                    {list.map((a) => (
-                      <li key={a.id}>
-                        <AlertRow a={a} isNew={g.counts && isNew(a.id)} />
-                      </li>
-                    ))}
-                  </ul>
+                  <AlertGroupList list={list} counts={g.counts} isNew={isNew} />
                 ) : (
                   <p className="py-3 text-caption text-ink-secondary">{g.empty}</p>
                 )}
@@ -176,6 +171,23 @@ function NewAlerts({ alerts, isNew, seaStatus, seaError, onRetry, loadingEvents 
         })
       )}
       <SourceNote className="px-1">특보는 기상청 특보현황, 행사는 한국관광공사·한국문화정보원(공식 안내 연결은 비짓제주), 장날·배출은 제주도청 기준이에요.</SourceNote>
+    </>
+  );
+}
+
+/** 알림 묶음 목록: 기본은 앞 3개만(간략히), 버튼으로 전부 */
+function AlertGroupList({ list, counts, isNew }: { list: AppAlert[]; counts: boolean; isNew: (id: string) => boolean }) {
+  const more = useMore(list, 3);
+  return (
+    <>
+      <ul className="divide-y divide-line">
+        {more.shown.map((a) => (
+          <li key={a.id}>
+            <AlertRow a={a} isNew={counts && isNew(a.id)} clamp={!more.open} />
+          </li>
+        ))}
+      </ul>
+      <MoreButton open={more.open} hidden={more.hidden || (list.some((a) => a.body.length > 60) ? 1 : 0)} onToggle={more.toggle} label={more.hidden ? undefined : "자세히 보기"} />
     </>
   );
 }

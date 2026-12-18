@@ -3,6 +3,7 @@
 // 카카오 응답(장소 이름·주소·좌표·ID)은 이 화면의 메모리에만 두고 저장·캐시하지 않는다. 내 위치(GPS)는 쓰지 않고 고른 동네 기준.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { PlacePhoto, PhotoCredit } from "./PlacePhoto";
+import { MoreButton, useMore } from "./MoreButton";
 import { useEffect, useMemo, useState } from "react";
 import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Palette, Trees, Waves } from "lucide-react";
 import { planFromView, type PlanMode } from "@/lib/outing";
@@ -232,6 +233,8 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
   const [groupIdx, setGroupIdx] = useState(0);
   const group = groups[Math.min(groupIdx, groups.length - 1)];
   const search = useNearby(place, group);
+  // 기본은 가까운 3곳만(간략히)
+  const more = useMore(search.kind === "ok" ? search.spots : [], 3);
   return (
     <>
       <div className="mt-2 flex items-center gap-2" role="group" aria-label="장소 종류">
@@ -273,7 +276,7 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
           <>
           {search.note && <p className="pt-1 text-caption text-ink-secondary">{search.note}</p>}
           <ul className="divide-y divide-line">
-            {search.spots.map((s) => (
+            {more.shown.map((s) => (
               <li key={s.id}>
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-2">
                   <PlacePhoto name={s.name} size={48} icon={iconFor(s.kind, group.icon)} />
@@ -288,6 +291,7 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
               </li>
             ))}
           </ul>
+          <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
           </>
         )}
       </div>

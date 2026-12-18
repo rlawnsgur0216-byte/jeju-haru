@@ -21,6 +21,7 @@ import { EventsCard } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useNow, useSea, useWeather } from "../hooks";
 import { SourceNote } from "../SourceNote";
+import { MoreButton, useMore, useOpen } from "../MoreButton";
 
 export function WeekScreen() {
   const now = useNow();
@@ -212,14 +213,32 @@ function WeekWasteCard({ days, today }: { days: string[]; today: string }) {
 
 /** 이번 주 오일장: 날마다 열리는 장(고른 동네에서 가까운 순) */
 function WeekMarketCard({ days, today, place }: { days: string[]; today: string; place: Place }) {
+  // 기본은 날마다 한 줄 요약(간략히), 버튼으로 시장별 줄·거리·상세 링크
+  const more = useOpen();
+  const byDay = days.map((d) => ({ d, list: sortByDistance(marketsOn(d), place) }));
   return (
     <Card className="mt-3 px-4 py-4" aria-labelledby="week-market-title">
       <SectionTitle id="week-market-title" icon={Store} right={<Link href="/market" className="-my-2 inline-flex min-h-11 items-center text-caption font-medium text-sea">장터 달력</Link>}>
         이번 주 오일장
       </SectionTitle>
+      {!more.open ? (
+        <ul className="mt-2 space-y-1">
+          {byDay.map(({ d, list }) => (
+            <li key={d} className="flex items-baseline gap-3">
+              <span className={`w-[112px] shrink-0 whitespace-nowrap text-caption font-semibold ${d === today ? "text-sea" : "text-ink-primary"}`}>
+                {dayName(d)}
+                {d === today ? " 오늘" : ""}
+              </span>
+              <span className={`min-w-0 flex-1 truncate text-caption ${list.length ? "text-ink-primary" : "text-ink-secondary"}`}>
+                {list.length ? list.map(({ market: m }) => shortMarket(m.name)).join(" · ") : "없음"}
+                {list.some(({ market: m, uncertain }) => uncertain || !m.verified) ? " (확인 필요 포함)" : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
       <ul className="mt-2 divide-y divide-line">
-        {days.map((d) => {
-          const list = sortByDistance(marketsOn(d), place);
+        {byDay.map(({ d, list }) => {
           return (
             <li key={d} className="flex items-start gap-3 py-1">
               <span className={`w-[76px] shrink-0 pt-3 text-caption font-semibold ${d === today ? "text-sea" : "text-ink-primary"}`}>
@@ -243,6 +262,8 @@ function WeekMarketCard({ days, today, place }: { days: string[]; today: string;
           );
         })}
       </ul>
+      )}
+      <MoreButton open={more.open} hidden={1} onToggle={more.toggle} label="거리·상세 보기" />
     </Card>
   );
 }
@@ -255,6 +276,9 @@ function windTone(w: number | null | undefined) {
   return "text-ink-primary";
 }
 
+
+/** 요약 줄에서 시장 이름 줄이기: "한림민속오일시장" → "한림" */
+const shortMarket = (name: string) => name.replace(/(민속|향토)?오일시장$/, "").replace(/시장$/, "") || name;
 
 const dayName = (d: string) => `${formatMonthDay(d)}(${WEEKDAYS[dayOfWeek(d)]})`;
 
@@ -308,13 +332,7 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
           {indoor.length > 0 && (
             <div className="mt-3">
               <p className="text-label text-ink-secondary">실내 추천 날</p>
-              <ul className="mt-0.5 space-y-1.5">
-                {indoor.map((a) => (
-                  <li key={a.date}>
-                    <DayLine date={a.date} detail={a.reasons.join(" · ")} tip={indoorTip(a.indoorWhy)} />
-                  </li>
-                ))}
-              </ul>
+              <IndoorDays indoor={indoor} />
             </div>
           )}
           <SourceNote className="mt-2">
@@ -326,10 +344,30 @@ function OutingCard({ loading, failed, demo, days, today }: { loading: boolean; 
   );
 }
 
+/** 실내 추천 날: 기본 2일만, 버튼으로 전부 */
+function IndoorDays({ indoor }: { indoor: ReturnType<typeof pickOuting>["indoor"] }) {
+  const more = useMore(indoor, 2);
+  return (
+    <>
+      <ul className="mt-0.5 space-y-1.5">
+        {more.shown.map((a) => (
+          <li key={a.date}>
+            <DayLine date={a.date} detail={a.reasons.join(" · ")} tip={indoorTip(a.indoorWhy)} />
+          </li>
+        ))}
+      </ul>
+      <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="일" />
+    </>
+  );
+}
+
 /** 다가오는 특보: 기상청 예비특보 중 제주 지역. 없으면 숨김 */
 function PrelimCard({ sea }: { sea: SeaPayload | null }) {
   const w = sea?.warnings;
   const lines = w?.data?.preliminary ?? [];
+  // 기본은 줄마다 한 줄로 줄여서(간략히), 버튼으로 전체 문장
+  const more = useOpen();
+  const long = lines.length > 2 || lines.some((l) => l.length > 30);
   if (!w || lines.length === 0) return null;
   return (
     <Card className="mt-3 px-5 py-4" aria-labelledby="prelim-title">
@@ -337,18 +375,19 @@ function PrelimCard({ sea }: { sea: SeaPayload | null }) {
         다가오는 특보
       </SectionTitle>
       <ul className="mt-2 space-y-1.5">
-        {lines.map((l) => {
+        {(more.open ? lines : lines.slice(0, 2)).map((l) => {
           const cut = l.indexOf(" · ");
           const kind = cut > 0 ? l.slice(0, cut) : "";
           const rest = cut > 0 ? l.slice(cut + 3) : l;
           return (
-            <li key={l} className="text-body">
+            <li key={l} className={`text-body ${more.open ? "" : "truncate"}`}>
               {kind && <span className="font-semibold text-risk">{kind} </span>}
               <span>{rest}</span>
             </li>
           );
         })}
       </ul>
+      <MoreButton open={more.open} hidden={long ? 1 : 0} onToggle={more.toggle} label={lines.length > 2 ? `${lines.length - 2}개 더 · 자세히 보기` : "자세히 보기"} />
       <SourceNote>
         기상청 예비특보{w.data?.issuedAt ? ` · ${w.data.issuedAt} 발표` : ""}. 실제 특보는 바뀌거나 발표되지 않을 수 있어요.
       </SourceNote>

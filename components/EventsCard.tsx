@@ -12,6 +12,7 @@ import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
 import { PlacePhoto } from "./PlacePhoto";
+import { MoreButton } from "./MoreButton";
 import { HeartButton } from "./Interests";
 import { EventCalendarButton } from "./EventCalendarButton";
 import { SourceNote } from "./SourceNote";
@@ -24,8 +25,8 @@ const kstClock = (iso: string) => {
 type Variant = "now" | "week";
 
 const TEXT: Record<Variant, { title: string; empty: string; show: number }> = {
-  now: { title: "지금 열리는 제주 행사", empty: "오늘 진행 중인 제주 행사가 없어요.", show: 3 },
-  week: { title: "다가오는 제주 행사", empty: "이번 주에 새로 시작하는 제주 행사가 없어요.", show: 4 },
+  now: { title: "지금 열리는 제주 행사", empty: "오늘 진행 중인 제주 행사가 없어요.", show: 2 },
+  week: { title: "다가오는 제주 행사", empty: "이번 주에 새로 시작하는 제주 행사가 없어요.", show: 2 },
 };
 
 function dateText(start: Ymd, end: Ymd) {
@@ -182,11 +183,7 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
           ))}
         </ul>
       )}
-      {events.length > t.show && (
-        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="inline-flex min-h-11 items-center text-caption font-medium text-sea">
-          {all ? "접기" : `${events.length - t.show}개 더 보기`}
-        </button>
-      )}
+      <MoreButton open={all} hidden={events.length - t.show} onToggle={() => setAll((v) => !v)} />
       {long.length > 0 && (
         <Link href="/events#ev-long" className="mt-1 flex min-h-11 items-center gap-1.5 border-t border-line pt-2 text-caption font-medium text-sea">
           <Palette size={16} strokeWidth={1.75} aria-hidden /> 상설·장기 전시 {long.length}개 · 행사 탭에서 보기
