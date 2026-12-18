@@ -20,6 +20,10 @@ function endsWithFinal(word: string) {
   return c >= 0 && c <= 11171 && c % 28 !== 0;
 }
 import { daysLabel, marketData } from "@/lib/markets";
+import { answerTopic, isGenericPlaceWord } from "@/lib/search/keywords";
+import { rankPlaces } from "@/lib/search/rank";
+import { AnswerCard } from "@/components/search/AnswerCard";
+import { PlaceConditions } from "@/components/search/PlaceConditions";
 
 interface PlaceHit {
   id: string;
@@ -29,7 +33,14 @@ interface PlaceHit {
   phone: string;
   url: string;
   distance: number | null;
+  /** 오늘의 조건을 고를 동네를 찾는 데만 쓴다(화면 메모리에만, 저장 안 함) */
+  lat: number | null;
+  lng: number | null;
 }
+
+// 같은 검색어·같은 동네 결과는 3분 동안 메모리에만 들고 있다(카카오 결과는 저장하지 않음)
+const PLACE_TTL = 3 * 60 * 1000;
+const placeCache = new Map<string, { at: number; hits: PlaceHit[] }>();
 
 type PlaceState = { status: "idle" } | { status: "loading" } | { status: "error"; error: string } | { status: "ok"; hits: PlaceHit[] };
 
@@ -74,6 +85,9 @@ export function SearchScreen() {
     const my = ++seq.current;
     if (!KAKAO_KEY) return setPlaces({ status: "error", error: "지도 검색 키가 없어 장소를 찾을 수 없어요." });
     if (!navigator.onLine) return setPlaces({ status: "error", error: "오프라인이에요. 인터넷이 연결되면 다시 찾아 주세요." });
+    const cacheKey = `${place.id}|${text}`;
+    const cached = placeCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < PLACE_TTL) return setPlaces({ status: "ok", hits: cached.hits });
     setPlaces({ status: "loading" });
     try {
       const kakao = await loadKakao();
@@ -96,15 +110,19 @@ export function SearchScreen() {
                 phone: d.phone ?? "",
                 url: d.place_url,
                 distance: d.distance ? Number(d.distance) : null,
+                lat: d.y ? Number(d.y) : null,
+                lng: d.x ? Number(d.x) : null,
               })),
             );
           },
-          { bounds, location: new kakao.maps.LatLng(place.lat, place.lng), size: 10 },
+          { bounds, location: new kakao.maps.LatLng(place.lat, place.lng), size: 15 },
         );
       });
-      // 카카오는 정확도순으로 주므로, 화면 안내대로 가까운 순으로 다시 정렬한다(거리 모르는 곳은 뒤로)
-      hits.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
-      if (my === seq.current) setPlaces({ status: "ok", hits });
+      // 이름이 검색어와 같은 곳 → 검색어로 시작 → 포함 → 나머지, 같은 묶음은 가까운 순("카페" 같은 종류 낱말은 가까운 순만)
+      const ranked = rankPlaces(hits, text);
+      placeCache.set(cacheKey, { at: Date.now(), hits: ranked });
+      if (placeCache.size > 30) placeCache.delete(placeCache.keys().next().value as string);
+      if (my === seq.current) setPlaces({ status: "ok", hits: ranked });
     } catch {
       if (my === seq.current) setPlaces({ status: "error", error: "장소를 찾지 못했어요. 잠시 뒤 다시 시도해 주세요." });
     }
@@ -121,7 +139,8 @@ export function SearchScreen() {
   const k = norm(query);
   const markets = k ? marketData.markets.filter((m) => norm(`${m.name}${m.area}${m.filter_label}`).includes(k) || (k.includes("오일장") && k.length <= 4)) : [];
   const events = k && ev.data ? ev.data.events.filter((e) => norm(`${e.title}${e.addr ?? ""}`).includes(k)) : [];
-  const wantsCleanhouse = /클린하우스|재활용|분리수거|쓰레기/.test(query);
+  const topic = query ? answerTopic(query) : null;
+  const wantsCleanhouse = !topic && /클린하우스|재활용|분리수거|쓰레기/.test(query);
   const today = now ? kst(now).ymd : null;
 
   return (
@@ -194,13 +213,14 @@ export function SearchScreen() {
             ))}
           </ul>
           <p className="mt-4 px-1 text-caption text-ink-secondary">
-            장소 이름(예: 협재해수욕장, 동문시장), &lsquo;클린하우스&rsquo;, 행사 이름으로 찾거나, 궁금한 걸 그대로 적고 AI에게 물어보세요. 장소는 {place.name}에서 가까운 순서로 보여요.
+            장소 이름(예: 협재해수욕장, 동문시장), &lsquo;클린하우스&rsquo;, 행사 이름으로 찾거나, 궁금한 걸 그대로 적고 AI에게 물어보세요. 장소는 이름이 맞는 곳을 먼저, 그다음 {place.name}에서 가까운 순서로 보여요.
           </p>
         </section>
       )}
 
       {query && (
         <div aria-live="polite">
+          {topic && now && <AnswerCard topic={topic} now={now} place={place} events={ev.data ?? null} />}
           {wantsCleanhouse && (
             <Link href="/map" className="mt-3 flex min-h-11 items-center gap-3 rounded-r16 bg-sea-soft px-4 py-3 text-body font-medium text-sea">
               <Trash2 size={20} strokeWidth={1.75} aria-hidden /> 지도에서 가까운 클린하우스 보기
@@ -258,27 +278,34 @@ export function SearchScreen() {
             {places.status === "ok" && places.hits.length > 0 && (
               <ul className="divide-y divide-line">
                 {places.hits.map((h) => (
-                  <li key={h.id} className="flex items-center gap-1 py-1">
-                    <a href={h.url} target="_blank" rel="noopener noreferrer" className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-1" aria-label={`${h.name} 카카오맵에서 보기(새 창)`}>
+                  <li key={h.id} className="py-2">
+                    <div className="flex items-start gap-3">
                       <PlacePhoto name={h.name} size={48} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body font-medium text-ink-primary">{h.name}</span>
-                        <span className="block truncate text-caption text-ink-secondary">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-body font-medium break-keep text-ink-primary">{h.name}</p>
+                        <p className="truncate text-caption text-ink-secondary">
                           {[h.category, h.distance != null ? (h.distance < 1000 ? `${h.distance}m` : `${(h.distance / 1000).toFixed(1)}km`) : null, h.address].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                    </a>
-                    {h.phone && (
-                      <a href={`tel:${h.phone}`} aria-label={`${h.name} 전화 걸기`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sea hover:bg-sea-soft">
-                        <Phone size={18} strokeWidth={1.75} aria-hidden />
+                        </p>
+                        {today && now && <PlaceConditions name={h.name} category={h.category} lat={h.lat} lng={h.lng} today={today} now={now} />}
+                      </div>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2 pl-[60px]">
+                      <a href={h.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sea px-4 text-caption font-medium text-on-brand">
+                        카카오맵에서 열기 <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
+                        <span className="sr-only">({h.name}, 새 창)</span>
                       </a>
-                    )}
+                      {h.phone && (
+                        <a href={`tel:${h.phone}`} aria-label={`${h.name} 전화 걸기`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sea hover:bg-sea-soft">
+                          <Phone size={18} strokeWidth={1.75} aria-hidden />
+                        </a>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
             <p className="pb-2 text-label text-ink-secondary">
-              장소는 카카오 지도 검색 결과이며 저장하지 않아요 · 거리는 {place.name} 기준
+              장소는 카카오 지도 검색 결과이며 저장하지 않아요 · {isGenericPlaceWord(query) ? `${place.name}에서 가까운 순` : "이름이 맞는 곳 먼저, 그다음 가까운 순"} · 거리는 {place.name} 기준 · 영업시간·리뷰는 카카오맵에서 확인하세요
               <PhotoCredit />
             </p>
           </Card>

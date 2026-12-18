@@ -70,11 +70,16 @@ Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 �
 6. `npm run check` → `npm run dev` → http://localhost:3000
 
 ## 다음에 할 일 (순서대로)
+- **[예정: 집에서, 2026-12-18 학교에서 정함] 제주 콘텐츠 늘리기(키가 필요해 집에서)**
+  1. 비짓제주 키 넣기: 사용자가 키를 이미 발급받음. Vercel → jeju-haru → Settings → Environment Variables에 `VISITJEJU_API_KEY`(Production·Preview·Development) 저장 → Deployments에서 Redeploy. 집 .env에도 `VISITJEJU_API_KEY=` 한 줄. 키는 채팅·코드에 쓰지 않음.
+  2. 넣은 뒤 Claude가: 키를 드러내지 않는 임시 경로로 실제 응답·항목 이름·사진 이용 조건 확인(활용가이드 PDF를 docs/에 넣어 두면 좋음, 확인 뒤 임시 경로 삭제) → 행사 목록에 비짓제주 축제·행사·공연·전시 붙이기(중복 합치기 그대로, '다른 지역 교육생 모집'·할인 광고 거르기) → 행사 탭을 축제·행사/공연/전시/체험으로 골라 보기 → '오늘 가기 좋은 곳' 오름 사진에도 비짓제주 사진. .env.example에 이름 추가. 비교 기준: 12월 비짓제주 축제·행사 목록 약 55건 vs 앱 17건.
+  3. KOPIS(공연예술통합전산망) 키 신청(PC만, 1인 1개, 메일로 옴): https://www.kopis.or.kr/por/cs/openapi/openApiInfo.do?menuId=MNU_00074 → [인증키 발급신청]. 개발자가이드·공통코드(제주 지역 코드) 파일을 docs/에 넣기. 키는 Vercel에 `KOPIS_API_KEY`. 화면에 출처 표시 필수("출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)").
+  4. 직접 정리 행사(data/curated-events.json): API에 없는 마을 축제·해마다 열리는 행사를 사용자가 채움(source_url·verifiedAt 필수).
 - **[다음 1순위, 2026-12-18 저녁 정리]**
   1. 공연·전시 출처: 사용자가 data.go.kr '한국문화정보원_한눈에보는문화정보조회서비스'(15138937) 활용신청(2026-12-18 저녁엔 포털 점검 503으로 아직 못 함). 승인 뒤 서버 쪽에서 period2를 불러 응답 항목 이름(title·startDate·endDate·place·realmName·area·seq)이 lib/events/culture.ts와 맞는지 확인 → 맞으면 data/culture-source.json verified:true, 다르면 culture.ts 고치고 tests/unit/culture.test.ts 갱신. 화면 '행사·공연·전시'에 공연·전시가 섞여 나오는지, 출처 줄 '승인 대기'가 'n개 함께 보여요'로 바뀌는지 확인.
   2. 배포 사이트(https://jeju-haru.vercel.app) 폰 점검: 탭 5개, 돋보기 버튼 끌기·검색·AI 대화, 주간 순서, 내 기록 사진 올리기(공유/나만 보기)·지우기, 커뮤니티 예시 글. 문제 나오면 고치기.
   3. 학교 컴퓨터 .env에 키가 없으면 데모로 동작(정상). 실제 로그인·사진 시험은 배포 사이트에서.
-  4. 비짓제주 오픈API(data.go.kr 15076361)는 개발자 문서 주소를 못 찾아 보류. 포털이 열리면 문서 확인 후 추가 여부 결정.
+  4. 비짓제주 오픈API: 신청 페이지 https://www.visitjeju.net/kr/visitjejuapi 확인, 키 발급 완료(2026-12-18). 적용은 위 [예정: 집에서] 참고.
   5. 쓰지 않게 된 파일(components/AskBar.tsx 등) 정리는 커밋된 파일 삭제라 사용자에게 먼저 묻기.
 - (완료 2026-12-17 밤, 집) 학교 작업 받아 npm run check 177개·e2e 36개 통과. 지도 화면이 날짜를 서버에서 계산해 휴대폰 날짜와 어긋나던 문제(화면 다시 그려짐) 고침.
 - **물어보기가 느림(2026-12-18 잼):** 모델 한 번 2~9초(구글 쪽 부하, 생각 수준 LOW·MINIMAL 차이 1초 안팎이라 그대로), 바다 도구는 제공 기관이 안 될 때 8초 기다림 → 실패한 자료는 2분 동안 다시 부르지 않게 고침. 남은 느림은 구글 응답 시간.
