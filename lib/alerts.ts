@@ -39,7 +39,7 @@ export interface AlertInput {
   interests?: Interest[];
 }
 
-/** 특보 → 예비특보 → 관심 등록(3일 안·당일) → 오늘 시작·내일 시작·오늘까지 행사 → 장날 → 배출 순서 */
+/** 특보 → 예비특보 → 관심 등록(하루 전·당일) → 오늘 시작·내일 시작·오늘까지 행사 → 장날 → 배출 순서 */
 export function buildAlerts({ today, warnings, waste = [], markets = [], events = [], interests = [] }: AlertInput): AppAlert[] {
   const out: AppAlert[] = [];
   for (const w of warnings?.items ?? []) {

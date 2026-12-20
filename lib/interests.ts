@@ -1,5 +1,6 @@
-// 관심 등록(하트): 다가올 행사·오일장을 기기(localStorage)에만 저장한다. 서버로 보내지 않고 로그인도 필요 없다.
-// 등록한 날짜가 3일 안으로 다가오거나 당일이면 앱 안 알림(벨)에 띄운다. 휴대폰 푸시는 보내지 않는다.
+// 관심 등록(하트): 다가올 행사·오일장을 기기(localStorage)에만 저장한다. 로그인은 필요 없다. 휴대폰 알림을 켠 기기만 "하루 전" 알림 목록을 서버에 맡긴다(components/PushSettings.tsx).
+// 등록한 날짜 하루 전(내일)과 당일에 앱 안 알림(벨)에 띄운다(2026-12-21 사용자 결정: 3일 전 → 하루 전).
+// 휴대폰 알림을 켠 사람은 하루 전 오전에 웹 푸시도 받는다(lib/push/reminders.ts).
 import { diffDays, formatMonthDay, type Ymd } from "./date";
 import { marketById, upcomingDates, type MarketFile, marketData } from "./markets";
 
@@ -10,7 +11,7 @@ export type Interest =
 export const INTEREST_KEY = "jh.interests";
 export const INTEREST_MAX = 100;
 /** 며칠 전부터 알릴지 */
-export const REMIND_DAYS = 3;
+export const REMIND_DAYS = 1;
 
 export const interestKey = (i: Pick<Interest, "kind" | "id">) => `${i.kind}:${i.id}`;
 
@@ -46,7 +47,7 @@ export interface InterestAlert {
 
 const whenLabel = (d: number) => (d === 0 ? "오늘" : d === 1 ? "내일" : `D-${d}`);
 
-/** 관심 행사·오일장 중 오늘부터 3일 안에 시작하거나 열리는 것(가까운 순) */
+/** 관심 행사·오일장 중 오늘이나 내일 시작하거나 열리는 것(가까운 순) */
 export function interestAlerts(list: Interest[], today: Ymd, file: MarketFile = marketData): InterestAlert[] {
   const out: InterestAlert[] = [];
   for (const it of list) {

@@ -4,7 +4,7 @@ import { Card, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "개인정보 처리방침" };
 
-// 커뮤니티·내 기록 기능에서 다루는 개인정보. 실제 저장 구조: supabase/migrations/001_community.sql, 002_posts_photos.sql, 003_inquiries.sql
+// 커뮤니티·내 기록·휴대폰 알림 기능에서 다루는 개인정보. 실제 저장 구조: supabase/migrations/001_community.sql, 002_posts_photos.sql, 003_inquiries.sql, 006_push.sql
 const ROWS: { h: string; body: React.ReactNode }[] = [
   {
     h: "모으는 정보",
@@ -14,6 +14,7 @@ const ROWS: { h: string; body: React.ReactNode }[] = [
         <li>내가 쓴 것: 기록 글, 올린 사진(글마다 최대 4장), 공개/나만 보기 설정, 고른 행사·오일장 이름, 직접 적은 장소 이름, 다녀온 날(선택), 좋아요 누른 글, 신고 기록</li>
         <li>문의: 문의 종류, 내용, 첨부 사진(최대 3장), 보낸 시각과 답변</li>
         <li>로그인 기록: 로그인 시각과 접속 IP(로그인 서비스가 보안을 위해 남김)</li>
+        <li>휴대폰 알림을 켠 경우에만(로그인 불필요): 브라우저가 만든 알림 주소와 암호화 키, 관심 등록한 행사·오일장의 &lsquo;하루 전&rsquo; 알림 목록(제목·날짜·링크). 알림을 끄면 바로 지우고, 90일 동안 앱을 열지 않으면 자동으로 지워요.</li>
       </ul>
     ),
   },

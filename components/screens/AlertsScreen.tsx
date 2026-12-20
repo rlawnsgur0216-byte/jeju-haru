@@ -2,7 +2,7 @@
 // 알림 화면(오늘 화면 벨 → /alerts): 새 알림 · 공지사항 · 이번 주 행사.
 // 새 알림은 묶음으로 나눈다: 기상 특보 → 관심 등록(하트) → 오늘 생활 정보(참고: 배출·장날) → 이번 주 행사(참고).
 // 벨 숫자(배지)는 특보·예비특보·관심 등록만 센다(lib/alerts isImportant, 바꾸지 않음).
-// 푸시 알림은 보내지 않는다. 읽음 표시는 기기에만 남긴다.
+// 휴대폰 알림(웹 푸시)은 관심 일정 하루 전만, 켠 기기에만 보낸다(PushSettings). 읽음 표시는 기기에만 남긴다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, BellRing, CalendarHeart, Heart, ChevronRight, ExternalLink, Megaphone, Store, Trash2 } from "lucide-react";
@@ -15,6 +15,7 @@ import { EventRow, EventsSource, EventsStatusChips } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea } from "../hooks";
 import { Card, EmptyState, ErrorState, LoadingBlock, Notice } from "../ui";
+import { PushSettings } from "../PushSettings";
 import { MoreButton, useMore } from "../MoreButton";
 import { SourceNote } from "../SourceNote";
 
@@ -61,8 +62,9 @@ export function AlertsScreen() {
       <header className="pt-2">
         <BackLink fallback="/" />
         <h1 className="text-title-l">알림</h1>
-        <p className="text-caption text-ink-secondary">앱 안에서만 보여요 · 휴대폰 푸시 알림은 보내지 않아요</p>
+        <p className="text-caption text-ink-secondary">앱 안 알림이에요 · 관심 일정은 휴대폰 알림으로도 받을 수 있어요</p>
       </header>
+      <PushSettings compact />
 
       <div role="tablist" aria-label="알림 종류" className="grid grid-cols-3 gap-1 rounded-full bg-bg-sunken p-1">
         {TABS.map((t) => (
@@ -129,7 +131,7 @@ function AlertRow({ a, isNew, clamp = false }: { a: AppAlert; isNew: boolean; cl
 
 const GROUPS: { id: string; title: string; note?: string; kinds: AppAlert["kind"][]; counts: boolean; empty?: string }[] = [
   { id: "warn", title: "기상 특보", kinds: ["특보", "예비특보"], counts: true },
-  { id: "fav", title: "관심 등록", note: "하트 누른 행사·시장", kinds: ["관심"], counts: true, empty: "하트를 누른 행사·시장 중 3일 안에 다가오는 것이 없어요." },
+  { id: "fav", title: "관심 등록", note: "하트 누른 행사·시장", kinds: ["관심"], counts: true, empty: "하트를 누른 행사·시장 중 내일이나 오늘 열리는 것이 없어요." },
   { id: "daily", title: "오늘 생활 정보(참고)", note: "벨 숫자에 세지 않아요", kinds: ["배출", "장날"], counts: false },
   { id: "events", title: "이번 주 행사(참고)", note: "관심 등록하지 않은 행사", kinds: ["행사"], counts: false },
 ];

@@ -20,6 +20,7 @@ import { INQUIRY_BUCKET } from "@/lib/community/inquiries";
 import { InterestList } from "../InterestList";
 import { CalendarSubscribe } from "../CalendarSubscribe";
 import { StaySettings } from "../StaySettings";
+import { PushSettings } from "../PushSettings";
 
 type Shown = "all" | "public" | "private";
 
@@ -212,6 +213,7 @@ export function MeScreen() {
 
       <StaySettings />
       <InterestList />
+      <PushSettings />
       <CalendarSubscribe />
 
       {/* 메뉴 */}

@@ -42,3 +42,6 @@ android/**/.cxx/
 *.apk
 *.aab
 *.idsig
+
+# 개발 중 만든 메모용 SQL(비밀값의 해시 등) — 커밋하지 않음
+*.local.sql

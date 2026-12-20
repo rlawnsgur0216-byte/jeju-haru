@@ -62,13 +62,13 @@ export function HeartButton({ item, name, className = "" }: { item: Interest; na
     <button
       type="button"
       aria-pressed={on}
-      aria-label={on ? `${name} 관심 해제` : `${name} 관심 등록(3일 전부터 알림)`}
+      aria-label={on ? `${name} 관심 해제` : `${name} 관심 등록(하루 전에 알림)`}
       title={on ? "관심 해제" : "관심 등록"}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
         const r = toggle(item);
-        setMsg(r === "on" ? "관심 등록했어요 · 3일 전부터 알림에 떠요" : r === "off" ? "관심 등록을 해제했어요" : "이 브라우저에서는 저장할 수 없어요");
+        setMsg(r === "on" ? "관심 등록했어요 · 하루 전에 알려 드려요" : r === "off" ? "관심 등록을 해제했어요" : "이 브라우저에서는 저장할 수 없어요");
       }}
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-bg-sunken ${className}`}
     >

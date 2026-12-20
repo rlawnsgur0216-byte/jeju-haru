@@ -1,10 +1,10 @@
 "use client";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LogoMark } from "../Logo";
 import Link from "next/link";
 import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/date";
-import { wasteForDate, disposalNow, verifyAge } from "@/lib/waste";
+import { wasteForDate, disposalWindow, verifyAge } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData, splitNearby, kmLabel, dday, NEARBY_KM } from "@/lib/markets";
 import { oneLiner } from "@/lib/oneLiner";
 import { fmtWind, windText } from "@/lib/wind";
@@ -23,6 +23,44 @@ import { EventsCard } from "../EventsCard";
 import { alertsFor, NotificationBell } from "../alerts";
 import { MyMonthCard } from "../MyMonthCard";
 import { NoticeBanner } from "../NoticeBanner";
+import { MyTodoCard } from "../MyTodoCard";
+
+type TodayTab = "today" | "todo";
+const TAB_KEY = "jh.todayTab";
+const TABS: { id: TodayTab; label: string }[] = [
+  { id: "today", label: "오늘" },
+  { id: "todo", label: "오늘 할 일" },
+];
+
+/** 장·행사 탭 위쪽 전환과 같은 모양. 고른 탭은 이 탭(세션) 동안 기억한다 */
+function TodayTabs({ tab, onChange }: { tab: TodayTab; onChange: (t: TodayTab) => void }) {
+  return (
+    <div role="tablist" aria-label="오늘 화면 고르기" className="grid grid-cols-2 gap-1 rounded-full bg-bg-sunken p-1">
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          id={`today-tab-${t.id}`}
+          aria-selected={tab === t.id}
+          aria-controls={`today-panel-${t.id}`}
+          onClick={() => onChange(t.id)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              const next = TABS[(TABS.findIndex((x) => x.id === tab) + 1) % TABS.length].id;
+              onChange(next);
+              document.getElementById(`today-tab-${next}`)?.focus();
+            }
+          }}
+          tabIndex={tab === t.id ? 0 : -1}
+          className={`flex min-h-11 items-center justify-center rounded-full text-body ${tab === t.id ? "bg-bg-raised font-medium text-ink-primary shadow-card" : "text-ink-secondary"}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** 로고 아래 한 줄 소개(바꾸려면 여기만 고치면 된다) */
 const TAGLINE = "제주에 머무는 하루, 필요한 정보를 한눈에";
@@ -34,6 +72,22 @@ export function TodayScreen() {
   const sea = useSea(place.id, ready);
   const events = useEvents(ready);
   const { list: interests } = useInterests();
+  const [tab, setTab] = useState<TodayTab>("today");
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem(TAB_KEY) === "todo") setTab("todo");
+    } catch {
+      /* 저장소를 못 쓰면 기본 탭 */
+    }
+  }, []);
+  const pick = (t: TodayTab) => {
+    setTab(t);
+    try {
+      sessionStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* 무시 */
+    }
+  };
   const alerts = useMemo(() => alertsFor(now, sea.data, events.data, interests), [now, sea.data, events.data, interests]);
 
   return (
@@ -59,12 +113,22 @@ export function TodayScreen() {
       <WarningBanner sea={sea} now={now} />
       <Hero state={weather} sea={sea} />
       {now && <NoticeBanner now={now} />}
-      {now && <MyMonthCard now={now} place={place} />}
-      {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
-      {now ? <MarketCard now={now} place={place} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
-      {now ? <EventsCard variant="now" today={kst(now).ymd} enabled={ready} className="" /> : <LoadingBlock label="제주 행사 불러오는 중…" className="h-[132px] rounded-r20" />}
-      <OutingToday place={place} weather={weather} sea={sea} now={now} />
-      <SeaCard sea={sea} onRetry={sea.retry} />
+      <TodayTabs tab={tab} onChange={pick} />
+      {tab === "today" ? (
+        <div id="today-panel-today" role="tabpanel" aria-labelledby="today-tab-today" className="flex flex-col gap-3">
+          {now ? <WasteCard now={now} /> : <LoadingBlock label="오늘 배출 불러오는 중…" className="h-[124px] rounded-r20" />}
+          {now ? <MarketCard now={now} place={place} /> : <LoadingBlock label="오늘 열리는 장 불러오는 중…" className="h-[112px] rounded-r20" />}
+          {/* 입도일 카드: 탭 전환이 이 카드 자리에 들어가서(2026-12-21) 첫 화면의 배출·장 카드 아래로 옮김 */}
+          {now && <MyMonthCard now={now} place={place} />}
+          {now ? <EventsCard variant="now" today={kst(now).ymd} enabled={ready} className="" /> : <LoadingBlock label="제주 행사 불러오는 중…" className="h-[132px] rounded-r20" />}
+          <OutingToday place={place} weather={weather} sea={sea} now={now} />
+          <SeaCard sea={sea} onRetry={sea.retry} />
+        </div>
+      ) : (
+        <div id="today-panel-todo" role="tabpanel" aria-labelledby="today-tab-todo">
+          {now ? <MyTodoCard today={kst(now).ymd} /> : <LoadingBlock label="오늘 할 일 불러오는 중…" className="h-[160px] rounded-r20" />}
+        </div>
+      )}
     </main>
   );
 }
@@ -164,14 +228,10 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
 }
 
 function WasteCard({ now }: { now: Date }) {
-  const d = disposalNow(now);
+  // 밤 12시 정각에 날짜가 바뀐다. 자정~오전 4시에는 전날 품목도 날짜를 밝혀 한 줄로 알린다
+  const d = disposalWindow(now);
   const w = wasteForDate(d.date, "jeju-si");
-  const status =
-    d.status === "before-open"
-      ? "클린하우스는 오후 3시부터 낼 수 있어요"
-      : d.status === "open-overnight"
-        ? "어제 요일 기준이에요 · 오전 4시까지"
-        : "지금 낼 수 있어요 · 다음 날 오전 4시까지";
+  const prev = d.overnight ? wasteForDate(d.overnight.date, "jeju-si").homeAllowedChips : [];
   return (
     <Card className="px-4 pt-4 pb-4" aria-labelledby="waste-title">
       <div className="flex items-center justify-between">
@@ -201,7 +261,7 @@ function WasteCard({ now }: { now: Date }) {
         <p className="mt-2 text-caption text-ink-secondary">이 날짜에 맞는 배출 규칙이 없어요. 확인 필요.</p>
       ) : (
         <>
-          {d.status !== "open" && <p className="mt-1 text-caption text-ink-secondary">{status}</p>}
+          <p className="mt-1 font-num text-caption text-ink-secondary">{d.text}</p>
           <div className="mt-2.5 flex items-start gap-2">
             <Check size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ok" aria-label="오늘 낼 수 있어요" />
             <ul className="flex flex-wrap gap-1.5">
@@ -217,6 +277,11 @@ function WasteCard({ now }: { now: Date }) {
           ) : w.rule?.pet_note && w.homeAllowedChips.includes("페트병") ? (
             <p className="mt-2 text-caption text-ink-secondary">투명 페트병은 플라스틱과 같은 날, 전용 수거함에 따로 넣어요</p>
           ) : null}
+          {d.overnight && prev.length > 0 && (
+            <p className="mt-2 text-caption text-ink-secondary">
+              {d.overnight.label}({prev.join("·")})은 오늘 오전 4시까지 낼 수 있어요
+            </p>
+          )}
         </>
       )}
     </Card>

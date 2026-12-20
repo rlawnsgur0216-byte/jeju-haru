@@ -7,6 +7,7 @@ import { PlaceProvider } from "./PlaceProvider";
 import { useOnline } from "./hooks";
 import { Splash } from "./Splash";
 import { useTrackMoves } from "./BackLink";
+import { PushSync } from "./PushSettings";
 
 function OfflineBar() {
   const online = useOnline();
@@ -55,6 +56,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <DesktopIntro />
       <div className="relative mx-auto min-h-dvh w-full max-w-[430px] bg-bg-base lg:border-x lg:border-line">
         <OfflineBar />
+        <PushSync />
         {children}
         <SearchFabSpacer />
       </div>

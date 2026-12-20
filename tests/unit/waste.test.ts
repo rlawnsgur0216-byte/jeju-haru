@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { wasteForDate, disposalNow, ruleFor, wasteData, nextDayFor, type WasteFile } from "@/lib/waste";
+import { wasteForDate, disposalNow, disposalWindow, ruleFor, wasteData, nextDayFor, type WasteFile } from "@/lib/waste";
 
 // 2026-12-13(일) ~ 2026-12-19(토)
 const WEEK: Record<string, { ok: string[]; no: string[] }> = {
@@ -81,5 +81,23 @@ describe("오늘 화면 요약 칩", () => {
   it("요일별 품목이 먼저, 매일 품목(스티로폼 포함)은 뒤", () => {
     expect(wasteForDate("2026-12-16").homeAllowedChips).toEqual(["플라스틱", "페트병", "스티로폼", "캔·병", "일반·음식물"]);
     expect(wasteForDate("2026-12-15").homeAllowedChips).toEqual(["종이", "불연성", "스티로폼", "캔·병", "일반·음식물"]);
+  });
+});
+
+describe("홈 배출 카드 문구(밤 12시 정각에 날짜가 바뀜)", () => {
+  it("낮: 오늘 날짜와 다음 날 날짜를 그대로 쓴다", () => {
+    const d = disposalWindow(new Date("2026-12-21T01:00:00Z")); // KST 21일 10:00
+    expect(d).toMatchObject({ date: "2026-12-21", text: "21일 오후 3시부터 22일 오전 4시까지 배출 가능", overnight: null });
+  });
+  it("자정 정각부터 새 날짜, 오전 4시 전에는 전날 품목도 알린다", () => {
+    const d = disposalWindow(new Date("2026-12-21T15:00:00Z")); // KST 22일 00:00
+    expect(d.date).toBe("2026-12-22");
+    expect(d.text).toBe("22일 오후 3시부터 23일 오전 4시까지 배출 가능");
+    expect(d.overnight).toEqual({ date: "2026-12-21", label: "21일 품목" });
+    expect(disposalWindow(new Date("2026-12-21T19:00:00Z")).overnight).toBeNull(); // KST 04:00
+  });
+  it("월말·연말 경계", () => {
+    expect(disposalWindow(new Date("2026-12-31T03:00:00Z")).text).toBe("31일 오후 3시부터 1일 오전 4시까지 배출 가능");
+    expect(disposalWindow(new Date("2026-12-31T15:30:00Z")).overnight).toEqual({ date: "2026-12-31", label: "31일 품목" });
   });
 });

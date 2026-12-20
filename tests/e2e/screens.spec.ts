@@ -451,3 +451,24 @@ test("오일장 하트 → 내 정보 관심 목록, 문의는 로그인 안내"
   await page.goto("/inquiry");
   await expect(page.getByRole("heading", { name: "문의하기" })).toBeVisible();
 });
+
+test("오늘 ↔ 오늘 할 일 전환: 할 일 적기·체크·지우기, 배출 문구는 날짜로", async ({ page }) => {
+  await fixClock(page);
+  await page.goto("/");
+  await settle(page);
+  await expect(page.getByText("16일 오후 3시부터 17일 오전 4시까지 배출 가능")).toBeVisible();
+  await page.getByRole("tab", { name: "오늘 할 일" }).click();
+  await expect(page.getByRole("heading", { name: "오늘 할 일" })).toBeVisible();
+  const input = page.getByLabel("오늘 할 일 적기");
+  await input.fill("동문시장 들르기");
+  await input.press("Enter");
+  const item = page.getByRole("checkbox", { name: "동문시장 들르기" });
+  await expect(item).toHaveAttribute("aria-checked", "false");
+  await item.click();
+  await expect(item).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("1/1 완료")).toBeVisible();
+  await page.getByRole("button", { name: "동문시장 들르기 지우기" }).click();
+  await expect(page.getByText("아직 적은 일이 없어요", { exact: false })).toBeVisible();
+  await page.getByRole("tab", { name: "오늘", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "오늘 배출" })).toBeVisible();
+});

@@ -116,6 +116,22 @@ export function disposalNow(now: Date = new Date()) {
   return { date: k.ymd, status: "open" as const, today: k.ymd };
 }
 
+/**
+ * 홈 "오늘 배출" 카드용: 밤 12시 정각에 날짜가 바뀐다(2026-12-21 사용자 결정, "어제 요일 기준" 문구가 헷갈려서).
+ * 문구는 날짜를 그대로 쓴다: "21일 오후 3시부터 22일 오전 4시까지 배출 가능".
+ * 자정~오전 4시에는 전날 품목도 아직 낼 수 있어서 그 사실을 날짜와 함께 한 줄로 따로 알린다(overnight).
+ */
+export function disposalWindow(now: Date = new Date()) {
+  const k = kst(now);
+  const day = (ymd: Ymd) => `${Number(ymd.slice(8, 10))}일`;
+  const prev = addDays(k.ymd, -1);
+  return {
+    date: k.ymd,
+    text: `${day(k.ymd)} 오후 3시부터 ${day(addDays(k.ymd, 1))} 오전 4시까지 배출 가능`,
+    overnight: k.hour < 4 ? { date: prev, label: `${day(prev)} 품목` } : null,
+  };
+}
+
 /** 확인일이 이만큼(일) 지나면 배출 카드에 "마지막 확인 N일 전 · 공식 안내 확인"을 보여 준다 */
 export const VERIFY_STALE_DAYS = 14;
 
