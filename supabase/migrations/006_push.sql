@@ -13,8 +13,90 @@ revoke all on schema private from anon, authenticated;
 
 create table if not exists private.push_config (
   id int primary key check (id = 1),
-  token_sha256 text not null check (token_sha256 ~ '^[0-9a-f]{64}$')
+  token_sha256 text not null check (token_sha256 ~ '^[0-9a-f]{64}
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  p256dh text not null,
+  auth text not null,
+  reminders jsonb not null default '[]'::jsonb,
+  last_sent date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
+
+alter table public.push_subscriptions drop constraint if exists push_endpoint_ok;
+alter table public.push_subscriptions add constraint push_endpoint_ok check (endpoint ~ '^https://' and char_length(endpoint) <= 800);
+alter table public.push_subscriptions drop constraint if exists push_keys_ok;
+alter table public.push_subscriptions add constraint push_keys_ok check (char_length(p256dh) between 80 and 100 and char_length(auth) between 16 and 32);
+alter table public.push_subscriptions drop constraint if exists push_reminders_ok;
+alter table public.push_subscriptions add constraint push_reminders_ok check (jsonb_typeof(reminders) = 'array' and jsonb_array_length(reminders) <= 60 and pg_column_size(reminders) < 32000);
+
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+
+-- 구독 저장(같은 주소면 알림 목록만 바꿈). 전체 구독이 너무 많아지면 막는다(도배 방지).
+create or replace function public.push_save(p_endpoint text, p_p256dh text, p_auth text, p_reminders jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.push_subscriptions where endpoint = p_endpoint)
+     and (select count(*) from public.push_subscriptions) >= 20000 then
+    raise exception 'PUSH_FULL';
+  end if;
+  insert into public.push_subscriptions (endpoint, p256dh, auth, reminders)
+  values (p_endpoint, p_p256dh, p_auth, coalesce(p_reminders, '[]'::jsonb))
+  on conflict (endpoint) do update
+    set p256dh = excluded.p256dh, auth = excluded.auth, reminders = excluded.reminders, updated_at = now();
+end $$;
+
+create or replace function public.push_remove(p_endpoint text)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.push_subscriptions where endpoint = p_endpoint;
+$$;
+
+-- 오늘 보낼 구독을 가져가며 "오늘 보냄"으로 표시한다(같은 날 두 번 보내지 않게). 비밀값이 맞아야 한다.
+create or replace function public.push_claim(p_token text, p_day date)
+returns table (endpoint text, p256dh text, auth text, reminders jsonb)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if p_token is null or encode(extensions.digest(p_token, 'sha256'), 'hex')
+       is distinct from (select c.token_sha256 from private.push_config c where c.id = 1) then
+    raise exception 'PUSH_FORBIDDEN';
+  end if;
+  return query
+  update public.push_subscriptions s
+     set last_sent = p_day
+   where (s.last_sent is null or s.last_sent < p_day)
+     and exists (select 1 from jsonb_array_elements(s.reminders) r where r->>'notify' = to_char(p_day, 'YYYY-MM-DD'))
+  returning s.endpoint, s.p256dh, s.auth, s.reminders;
+end $$;
+
+revoke all on function public.push_save(text, text, text, jsonb) from public;
+revoke all on function public.push_remove(text) from public;
+revoke all on function public.push_claim(text, date) from public;
+grant execute on function public.push_save(text, text, text, jsonb) to anon, authenticated;
+grant execute on function public.push_remove(text) to anon, authenticated;
+grant execute on function public.push_claim(text, date) to anon;
+
+-- 지난 알림은 저장해 둘 필요가 없다: 90일 넘게 안 바뀐 구독은 예약 작업이 지운다(push_claim과 같은 비밀값).
+create or replace function public.push_prune(p_token text)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  if p_token is null or encode(extensions.digest(p_token, 'sha256'), 'hex')
+       is distinct from (select c.token_sha256 from private.push_config c where c.id = 1) then
+    raise exception 'PUSH_FORBIDDEN';
+  end if;
+  delete from public.push_subscriptions where updated_at < now() - interval '90 days';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.push_prune(text) from public;
+grant execute on function public.push_prune(text) to anon;
+)
+);
+alter table private.push_config enable row level security;
+revoke all on private.push_config from anon, authenticated;
 
 create table if not exists public.push_subscriptions (
   endpoint text primary key,
