@@ -254,7 +254,7 @@ test.describe("바다·하늘 정보", () => {
     const waste = page.getByRole("region", { name: "이번 주 배출" });
     await expect(waste.getByRole("table")).toBeVisible();
     await expect(waste.getByRole("rowheader", { name: "종이" })).toBeVisible();
-    await expect(waste.getByText(/매일 낼 수 있어요: .*일반·음식물/)).toBeVisible();
+    await expect(waste.getByText(/매일 배출 가능: .*일반·음식물/)).toBeVisible();
     // 12/16(수)는 플라스틱 되는 날, 12/17(목)은 종이 되는 날
     const plastic = waste.getByRole("row", { name: /플라스틱/ });
     await expect(plastic.getByRole("cell").nth(0).getByLabel("낼 수 있어요")).toBeVisible();
@@ -264,7 +264,7 @@ test.describe("바다·하늘 정보", () => {
     await expect(market.getByText(/제주/).first()).toBeVisible();
     await market.getByRole("button", { name: "거리·상세 보기" }).click();
     await expect(market.getByRole("link", { name: /제주민속오일시장/ }).first()).toBeVisible();
-    await expect(page.getByText(/초속\(m\/s\)/)).toBeVisible();
+    await expect(page.getByText("단위 (m/s)")).toBeVisible();
     await expect(page.getByText(/^일출 /)).toHaveCount(0);
   });
 

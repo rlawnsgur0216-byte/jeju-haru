@@ -89,13 +89,13 @@ export function WeekScreen() {
             <DayColumn key={d} date={d} isToday={d === today} weather={weatherByDate.get(d)} loading={weather.status === "loading"} />
           ))}
         </div>
+        {weather.data && <p className="px-2.5 pt-0.5 text-right font-num text-label text-ink-tertiary">단위 (m/s)</p>}
       </Card>
       {weather.status === "error" && (
         <Card className="mt-3">
           <ErrorState title="날씨를 불러오지 못했어요" body="잠시 뒤 다시 시도해 주세요." onRetry={weather.retry} />
         </Card>
       )}
-      {weather.data && <p className="mt-2 text-caption text-ink-secondary">바람의 단위는 초속(m/s)이에요.</p>}
 
       {offset === 0 && <PrelimCard sea={sea.data} />}
       {/* 순서(2026-12-18 사용자 결정): 날씨 → 배출(작게) → 행사 → 장 → 나들이 → 물때 */}
@@ -203,9 +203,9 @@ function WeekWasteCard({ days, today }: { days: string[]; today: string }) {
           </tbody>
         </table>
       )}
-      {everyDay.length > 0 && <p className="mt-1.5 text-caption text-ink-secondary">매일 낼 수 있어요: {everyDay.join(" · ")}</p>}
+      {everyDay.length > 0 && <p className="mt-1.5 text-caption text-ink-secondary">매일 배출 가능: {everyDay.join(" · ")}</p>}
       <p className="mt-1 text-caption text-ink-secondary">
-        제주시 요일별 배출제 기준 · 클린하우스는 오후 3시~다음 날 오전 4시{noRule ? " · 규칙이 없는 날은 확인 필요" : ""}
+        클린하우스는 오후 3시~다음 날 오전 4시{noRule ? " · 규칙이 없는 날은 확인 필요" : ""}
       </p>
     </Card>
   );
