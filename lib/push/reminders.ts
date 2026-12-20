@@ -26,7 +26,12 @@ export const subscriptionSchema = z.object({
 export const pushBodySchema = z.object({
   subscription: subscriptionSchema,
   reminders: z.array(reminderSchema).max(REMINDER_MAX),
+  /** 켜자마자(또는 "시험 알림" 버튼) 이 기기에 확인 알림 한 번 */
+  test: z.boolean().optional(),
 });
+
+/** 알림을 켰을 때 바로 보내는 확인 알림 */
+export const TEST_MESSAGE = { title: "제주 하루 알림이 켜졌어요", body: "관심 등록한 행사·오일장 하루 전 오전 9시쯤 알려 드려요.", url: "/alerts", tag: "push-test" };
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 

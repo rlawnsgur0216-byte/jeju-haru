@@ -85,3 +85,49 @@ export function carryOver(days: MyTodoDays, today: Ymd, newId: (i: number) => st
     today,
   );
 }
+
+// ---------- 자동 할 일(lib/autotodo.ts)의 체크·숨김 상태: 날짜별로 id만 저장 ----------
+export const AUTO_KEY = "jh.mytodo.auto";
+export interface AutoState {
+  done: string[];
+  hidden: string[];
+}
+export type AutoDays = Record<Ymd, AutoState>;
+
+const strList = (x: unknown) => (Array.isArray(x) ? x.filter((v): v is string => typeof v === "string").slice(0, 50) : []);
+
+export function parseAuto(raw: string | null): AutoDays {
+  try {
+    const v = raw ? JSON.parse(raw) : null;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const out: AutoDays = {};
+    for (const [d, s] of Object.entries(v)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !s || typeof s !== "object") continue;
+      out[d] = { done: strList((s as AutoState).done), hidden: strList((s as AutoState).hidden) };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** 오늘 것만 남긴다(자동 할 일은 날마다 새로 만들어지므로) */
+function onlyToday(today: Ymd, s: AutoState): AutoDays {
+  return s.done.length || s.hidden.length ? { [today]: s } : {};
+}
+
+export function toggleAuto(days: AutoDays, today: Ymd, id: string): AutoDays {
+  const s = days[today] ?? { done: [], hidden: [] };
+  const done = s.done.includes(id) ? s.done.filter((x) => x !== id) : [...s.done, id];
+  return onlyToday(today, { ...s, done });
+}
+
+export function hideAuto(days: AutoDays, today: Ymd, id: string): AutoDays {
+  const s = days[today] ?? { done: [], hidden: [] };
+  return onlyToday(today, { ...s, hidden: [...new Set([...s.hidden, id])] });
+}
+
+export function showAllAuto(days: AutoDays, today: Ymd): AutoDays {
+  const s = days[today] ?? { done: [], hidden: [] };
+  return onlyToday(today, { ...s, hidden: [] });
+}

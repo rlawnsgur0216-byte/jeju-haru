@@ -37,7 +37,7 @@ async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 /** 서버에 구독과 알림 목록을 맡긴다. 같은 날 같은 목록이면 다시 보내지 않는다(force 제외). */
-async function upload(sub: PushSubscription, interests: Interest[], force = false): Promise<boolean> {
+async function upload(sub: PushSubscription, interests: Interest[], force = false, test = false): Promise<boolean> {
   const today = kst().ymd;
   const reminders = remindersFor(interests, today);
   const json = sub.toJSON();
@@ -46,7 +46,7 @@ async function upload(sub: PushSubscription, interests: Interest[], force = fals
   const res = await fetch("/api/push", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ subscription: { endpoint: json.endpoint, keys: json.keys }, reminders }),
+    body: JSON.stringify({ subscription: { endpoint: json.endpoint, keys: json.keys }, reminders, ...(test ? { test: true } : {}) }),
   });
   if (res.ok) localStorage.setItem(SYNC_KEY, sig);
   return res.ok;
@@ -110,12 +110,12 @@ export function PushSettings({ compact = false }: { compact?: boolean }) {
       const reg = await registration();
       if (!reg) return setMsg(STATE_TEXT["not-ready"]);
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(VAPID) }));
-      if (!(await upload(sub, list, true))) {
+      if (!(await upload(sub, list, true, true))) {
         await sub.unsubscribe().catch(() => {});
         setMsg("알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.");
         return;
       }
-      setMsg("휴대폰 알림을 켰어요. 관심 일정 하루 전 오전 9시쯤 알려 드려요.");
+      setMsg("휴대폰 알림을 켰어요. 확인 알림을 하나 보냈어요(안 오면 휴대폰 알림 설정을 확인해 주세요).");
     } catch {
       setMsg("알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -140,6 +140,19 @@ export function PushSettings({ compact = false }: { compact?: boolean }) {
     } finally {
       setBusy(false);
       void refresh();
+    }
+  };
+
+  const sendTest = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const sub = await currentSubscription();
+      setMsg(sub && (await upload(sub, list, true, true)) ? "시험 알림을 보냈어요. 몇 초 안에 휴대폰에 떠야 해요." : "시험 알림을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } catch {
+      setMsg("시험 알림을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -175,6 +188,11 @@ export function PushSettings({ compact = false }: { compact?: boolean }) {
         <p role="status" className="mt-2 break-keep text-caption text-ink-secondary">
           {msg}
         </p>
+      )}
+      {on && (
+        <button type="button" onClick={sendTest} disabled={busy} className="mt-1 inline-flex min-h-11 items-center text-caption font-medium text-sea disabled:opacity-60">
+          시험 알림 보내기
+        </button>
       )}
       {!compact && on && list.length === 0 && <p className="mt-2 text-caption text-ink-secondary">아직 관심 등록한 행사·오일장이 없어요. 하트를 누르면 알림 목록에 들어가요.</p>}
       {!compact && <p className="mt-2 text-label text-ink-tertiary">켜면 알림 주소와 관심 일정(제목·날짜)만 서버에 맡겨요 · 끄면 바로 지워요</p>}

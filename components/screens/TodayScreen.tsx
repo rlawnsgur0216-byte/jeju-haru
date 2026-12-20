@@ -28,7 +28,7 @@ import { MyTodoCard } from "../MyTodoCard";
 type TodayTab = "today" | "todo";
 const TAB_KEY = "jh.todayTab";
 const TABS: { id: TodayTab; label: string }[] = [
-  { id: "today", label: "오늘" },
+  { id: "today", label: "오늘의 정보" },
   { id: "todo", label: "오늘 할 일" },
 ];
 
@@ -126,7 +126,7 @@ export function TodayScreen() {
         </div>
       ) : (
         <div id="today-panel-todo" role="tabpanel" aria-labelledby="today-tab-todo">
-          {now ? <MyTodoCard today={kst(now).ymd} /> : <LoadingBlock label="오늘 할 일 불러오는 중…" className="h-[160px] rounded-r20" />}
+          {now ? <MyTodoCard today={kst(now).ymd} now={now} place={place} weather={weather} sea={sea} /> : <LoadingBlock label="오늘 할 일 불러오는 중…" className="h-[160px] rounded-r20" />}
         </div>
       )}
     </main>
