@@ -102,6 +102,13 @@ export function monthMarkets(year: number, month: number, file: MarketFile = mar
   return out;
 }
 
+/** 여러 날의 장(달력 한 판용) */
+export function marketsOnDays(days: Ymd[], file: MarketFile = marketData, filterId?: string) {
+  const out: Record<Ymd, MarketOpen[]> = {};
+  for (const ymd of days) out[ymd] = marketsOn(ymd, file, filterId);
+  return out;
+}
+
 /** 장날까지 남은 날 배지: 오늘 / 내일 / D-3 (지난 날은 "지난 장") */
 export function dday(target: Ymd, today: Ymd): { label: string; tone: "citrus" | "sea" | "neutral" } {
   const n = diffDays(target, today);

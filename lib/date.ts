@@ -125,6 +125,15 @@ export function monthGrid(year: number, month: number): { ymd: Ymd; inMonth: boo
   return weeks;
 }
 
+/** 오늘이 든 주의 일요일부터 weeks주(기본 5주) 달력. 넘기기 없이 다음 달 초까지 한 판에 보인다.
+ *  past: 오늘 전 날, monthStart: 그달 1일이거나 맨 첫 칸(달 이름을 붙일 칸) */
+export function rollingGrid(today: Ymd, weeks = 5): { ymd: Ymd; past: boolean; monthStart: boolean }[][] {
+  const start = addDays(today, -dayOfWeek(today));
+  return Array.from({ length: weeks }, (_, w) =>
+    range(addDays(start, w * 7), 7).map((ymd, i) => ({ ymd, past: ymd < today, monthStart: parseYmd(ymd).day === 1 || (w === 0 && i === 0) })),
+  );
+}
+
 export function shiftMonth(year: number, month: number, delta: number) {
   const idx = year * 12 + (month - 1) + delta;
   return { year: Math.floor(idx / 12), month: (idx % 12) + 1 };

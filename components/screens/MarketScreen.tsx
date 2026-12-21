@@ -2,11 +2,11 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Store } from "lucide-react";
-import { dayOfWeek, kst, monthGrid, parseYmd, shiftMonth, WEEKDAYS, toValidYmd } from "@/lib/date";
-import { marketData, marketsOn, daysLabel, monthMarkets, sortByDistance, kmLabel, dday } from "@/lib/markets";
+import { dayOfWeek, formatRange, kst, parseYmd, rollingGrid, WEEKDAYS, toValidYmd } from "@/lib/date";
+import { marketData, marketsOn, daysLabel, marketsOnDays, sortByDistance, kmLabel, dday } from "@/lib/markets";
 import { usePlace } from "../PlaceProvider";
 import { MarketEventsSwitch } from "../MarketEventsSwitch";
-import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, PrevNext, RowLink } from "../ui";
+import { Card, Chip, EmptyState, IconTile, LoadingBlock, Notice, PageHeader, RowLink } from "../ui";
 import { PlacePhoto } from "../PlacePhoto";
 import { HeartButton } from "../Interests";
 import { useNow } from "../hooks";
@@ -16,7 +16,6 @@ export function MarketScreen() {
   const { place } = usePlace();
   const params = useSearchParams();
   const initial = params.get("d");
-  const [ym, setYm] = useState<{ year: number; month: number } | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(toValidYmd(initial));
 
@@ -30,21 +29,21 @@ export function MarketScreen() {
     );
   }
   const today = kst(now).ymd;
-  const base = ym ?? (picked ? { year: parseYmd(picked).year, month: parseYmd(picked).month } : { year: parseYmd(today).year, month: parseYmd(today).month });
-  const weeks = monthGrid(base.year, base.month);
-  const counts = monthMarkets(base.year, base.month, undefined, filter ?? undefined);
-  const selected = picked && parseYmd(picked).month === base.month ? picked : parseYmd(today).month === base.month && parseYmd(today).year === base.year ? today : weeks[0].find((d) => d.inMonth)!.ymd;
+  // 이번 주 일요일부터 5주를 한 판에(넘기기 없이 다음 달 초까지). 지난 날은 흐리게, 고를 수 없게
+  const weeks = rollingGrid(today, 5);
+  const days = weeks.flat();
+  const first = days[0].ymd;
+  const last = days[days.length - 1].ymd;
+  const counts = marketsOnDays(days.map((d) => d.ymd), undefined, filter ?? undefined);
+  // 주소로 받은 날(?d=)은 오늘~달력 끝 안일 때만, 아니면 오늘
+  const selected = picked && picked >= today && picked <= last ? picked : today;
   // 고른 동네에서 가까운 순서(동네 대표 지점끼리 직선거리)
   const list = sortByDistance(marketsOn(selected, undefined, filter ?? undefined), place);
-  const move = (delta: number) => {
-    setYm(shiftMonth(base.year, base.month, delta));
-    setPicked(null);
-  };
 
   return (
     <main id="main" className="pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <div className="px-5">
-        <PageHeader eyebrow={`${base.year}년`} title={`${base.month}월 장터`} right={<PrevNext prevLabel="이전 달" nextLabel="다음 달" onPrev={() => move(-1)} onNext={() => move(1)} />} />
+        <PageHeader eyebrow={`${formatRange(today, last)} · 5주`} title="장터 달력" />
       </div>
       <div className="px-5 pb-3">
         <MarketEventsSwitch current="market" />
@@ -70,7 +69,7 @@ export function MarketScreen() {
 
       <div className="px-5">
         <Card className="px-2 pt-3 pb-3">
-          <table className="w-full table-fixed border-separate border-spacing-y-0.5" aria-label={`${base.year}년 ${base.month}월 장터 달력`}>
+          <table className="w-full table-fixed border-separate border-spacing-y-0.5" aria-label={`${formatRange(first, last)} 장터 달력`}>
             <thead>
               <tr>
                 {WEEKDAYS.map((w, i) => (
@@ -83,25 +82,28 @@ export function MarketScreen() {
             <tbody>
               {weeks.map((week) => (
                 <tr key={week[0].ymd}>
-                  {week.map(({ ymd, inMonth }) => {
+                  {week.map(({ ymd, past, monthStart }) => {
                     const dow = dayOfWeek(ymd);
-                    const n = inMonth ? (counts[ymd]?.length ?? 0) : 0;
+                    const n = past ? 0 : (counts[ymd]?.length ?? 0);
                     const isToday = ymd === today;
-                    const isSel = ymd === selected && inMonth;
-                    const color = !inMonth ? "text-ink-tertiary" : dow === 0 ? "text-risk" : dow === 6 ? "text-sea" : "text-ink-primary";
+                    const isSel = ymd === selected && !past;
+                    const color = past ? "text-ink-tertiary" : dow === 0 ? "text-risk" : dow === 6 ? "text-sea" : "text-ink-primary";
+                    const { month, day } = parseYmd(ymd);
                     return (
                       <td key={ymd} className="p-0 text-center">
                         <button
                           type="button"
-                          disabled={!inMonth}
+                          disabled={past}
                           onClick={() => setPicked(ymd)}
                           aria-pressed={isSel}
-                          aria-label={`${parseYmd(ymd).month}월 ${parseYmd(ymd).day}일, 장 ${n}곳${isToday ? ", 오늘" : ""}`}
-                          className={`mx-auto flex h-12 w-full max-w-11 flex-col items-center justify-start rounded-r12 pt-1 ${isSel && !isToday ? "bg-sea-soft" : ""} ${inMonth ? "hover:bg-bg-base" : ""}`}
+                          aria-label={`${month}월 ${day}일, ${past ? "지난 날" : `장 ${n}곳`}${isToday ? ", 오늘" : ""}`}
+                          className={`relative mx-auto flex h-12 w-full max-w-11 flex-col items-center justify-start rounded-r12 pt-1 ${isSel && !isToday ? "bg-sea-soft" : ""} ${past ? "" : "hover:bg-bg-base"}`}
                         >
                           <span className={`flex h-7 w-7 items-center justify-center rounded-full font-num text-num-s ${isToday ? "bg-deep text-on-deep" : color} ${isSel && isToday ? "ring-2 ring-sea ring-offset-2" : ""}`}>
-                            {parseYmd(ymd).day}
+                            {day}
                           </span>
+                          {/* 달이 바뀌는 칸(1일, 맨 첫 칸)엔 작은 달 이름 */}
+                          {monthStart && <span className="absolute -top-1.5 -left-0.5 font-num text-label leading-none font-semibold text-citrus-ink" aria-hidden>{month}월</span>}
                           <span className="mt-1 flex h-[5px] gap-[3px]" aria-hidden>
                             {Array.from({ length: Math.min(n, 3) }).map((_, i) => (
                               <span key={i} className="h-[5px] w-[5px] rounded-full bg-exit" />

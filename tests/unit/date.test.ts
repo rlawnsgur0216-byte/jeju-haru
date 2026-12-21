@@ -65,3 +65,24 @@ describe("밖에서 들어온 날짜 검사(toValidYmd)", () => {
     }
   });
 });
+
+describe("장터 달력 5주 한 판(rollingGrid)", () => {
+  it("이번 주 일요일부터 35일, 지난 날 표시, 다음 달 초까지", async () => {
+    const { rollingGrid } = await import("@/lib/date");
+    const g = rollingGrid("2026-12-21");
+    expect(g).toHaveLength(5);
+    expect(g[0][0].ymd).toBe("2026-12-20");
+    expect(g[0][0].past).toBe(true);
+    expect(g[0][1].past).toBe(false);
+    expect(g[4][6].ymd).toBe("2027-01-23");
+    const flat = g.flat();
+    expect(flat.filter((d) => d.monthStart).map((d) => d.ymd)).toEqual(["2026-12-20", "2027-01-01"]);
+  });
+  it("오늘이 일요일이면 그날부터, 월말·윤년 경계", async () => {
+    const { rollingGrid } = await import("@/lib/date");
+    const g = rollingGrid("2028-02-27");
+    expect(g[0][0].ymd).toBe("2028-02-27");
+    expect(g.flat().some((d) => d.ymd === "2028-02-29")).toBe(true);
+    expect(g.flat().find((d) => d.ymd === "2028-03-01")?.monthStart).toBe(true);
+  });
+});
