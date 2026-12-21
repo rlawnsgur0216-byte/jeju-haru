@@ -200,7 +200,7 @@ export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: ()
           <h2 id="sea-title" className="flex items-center gap-2 text-heading">
             <Waves size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 바다
           </h2>
-          <p className="mt-0.5 flex flex-wrap items-center gap-1 pl-7 text-label text-ink-secondary">
+          <p className="mt-0.5 flex flex-wrap items-center gap-1 break-keep text-label text-ink-secondary">
             물때 · {tide.data?.station ?? "제주"} 기준 <PartNote p={tide} />
             {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
           </p>
