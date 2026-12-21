@@ -3,7 +3,7 @@
 // 장소는 고른 동네 근처를 카카오에서 실시간으로 찾는다(정확도순 앞 8곳 중 가까운 곳, 저장하지 않음). 누르면 앱 지도(/place).
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { MapPin, Route as RouteIcon, Store } from "lucide-react";
+import { Bus, Car, Footprints, MapPin, Route as RouteIcon, Store } from "lucide-react";
 import { Chip, RefreshButton, SpinRing } from "./ui";
 import { CardFooter, MoreButton, useMore } from "./MoreButton";
 import { SourceNote } from "./SourceNote";
@@ -11,7 +11,7 @@ import { KAKAO_KEY, loadKakao } from "./kakao/loadKakao";
 import { CLOSED, GROUPS, SEA_GROUPS, dedupeSpots, type Group } from "./OutingToday";
 import { isRecommendable } from "@/lib/spots";
 import { placeHref } from "@/lib/placeLink";
-import { planRoute, type RouteSearch, type RouteStop } from "@/lib/route";
+import { TRANSPORT_KEY, TRANSPORT_LABEL, parseTransport, planRoute, searchRadius, type RouteSearch, type RouteStop, type Transport } from "@/lib/route";
 import { planFromView } from "@/lib/outing";
 import { todayView } from "@/lib/weather/dayView";
 import { kst } from "@/lib/date";
@@ -24,8 +24,12 @@ import type { SeaPayload } from "@/lib/sea/types";
 const FOOD: Group = { key: "food", label: "식당", icon: Store, code: "FD6", radius: 5000, filter: /^음식점/ };
 const DRINK = /술집|주점|호프|포차|이자카야|바\(BAR\)|칵테일/;
 
+/** 도보용 동네 산책: 공원·산책로·숲길 */
+const PARK: Group = { key: "park", label: "공원·산책로", icon: Footprints, query: "공원", radius: 1500, filter: /공원|산책|숲|올레|둘레길|수목원/ };
+
 const GROUP_OF: Record<RouteSearch, Group> = {
   oreum: GROUPS.outdoor[0],
+  park: PARK,
   sight: GROUPS.outdoor[1],
   museum: GROUPS.indoor[1],
   museum2: GROUPS.indoor[1],
@@ -45,11 +49,11 @@ type Found = Partial<Record<RouteSearch, Spot[]>>;
 const km = (m: number | null) => (m == null ? "" : m < 1000 ? `${m}m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)}km`);
 
 /** 한 종류 찾기: 정확도순(많이 찾는 곳) → 추천 제외·분류 거르기 → 앞 8곳 중 가까운 순 */
-function searchGroup(kakao: any, place: Place, g: Group): Promise<Spot[]> {
+function searchGroup(kakao: any, place: Place, g: Group, radius: number): Promise<Spot[]> {
   return new Promise((resolve) => {
     const ps = new kakao.maps.services.Places();
     const location = new kakao.maps.LatLng(place.lat, place.lng);
-    const opts = { location, radius: g.radius, sort: kakao.maps.services.SortBy.ACCURACY, ...(g.within ? { category_group_code: g.within } : {}) };
+    const opts = { location, radius, sort: kakao.maps.services.SortBy.ACCURACY, ...(g.within ? { category_group_code: g.within } : {}) };
     const done = (data: any[], status: string) => {
       const all = (status === kakao.maps.services.Status.OK ? data : []).filter((d: any) => !CLOSED.test(d.place_name ?? "") && isRecommendable(d));
       const hit = g.filter ? all.filter((d: any) => g.filter!.test(d.category_name ?? "")) : all;
@@ -76,16 +80,89 @@ export function RouteCard({ place, now, weather, sea }: { place: Place; now: Dat
   }, [weather, sea, now]);
   const mode = plan?.mode ?? "outdoor";
   const sunset = sea?.sun?.data?.find((d) => d.date === k.ymd)?.sunset ?? null;
-  return <RouteBody key={`${place.id}:${mode}`} place={place} mode={mode} why={plan?.title ?? null} nowMin={nowMin} today={k.ymd} sunset={sunset} />;
+  // 이동 수단: 이 기기(localStorage)에만 저장, 서버로 보내지 않는다
+  const [transport, setTransport] = useState<Transport>("car");
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장값은 화면이 뜬 뒤에 읽는다(서버 화면과 맞추기)
+      setTransport(parseTransport(localStorage.getItem(TRANSPORT_KEY)));
+    } catch {}
+  }, []);
+  const choose = (t: Transport) => {
+    setTransport(t);
+    try {
+      localStorage.setItem(TRANSPORT_KEY, t);
+    } catch {}
+  };
+  return (
+    <RouteBody
+      key={`${place.id}:${mode}:${transport}`}
+      place={place}
+      mode={mode}
+      why={plan?.title ?? null}
+      nowMin={nowMin}
+      today={k.ymd}
+      sunset={sunset}
+      transport={transport}
+      onTransport={choose}
+    />
+  );
 }
 
-function RouteBody({ place, mode, why, nowMin, today, sunset }: { place: Place; mode: "outdoor" | "indoor"; why: string | null; nowMin: number; today: string; sunset: string | null }) {
+const T_ICON: Record<Transport, typeof Car> = { car: Car, transit: Bus, walk: Footprints };
+const T_NOTE: Record<Transport, string> = {
+  car: "",
+  transit: "이동 시간을 넉넉히 두려고 한 곳을 줄였어요. 버스 노선·시간은 지도 화면의 카카오맵 길찾기에서 확인하세요.",
+  walk: "걸어갈 만한 곳(1~2km 안)으로만 골랐어요.",
+};
+
+function TransportPicker({ value, onChange }: { value: Transport; onChange: (t: Transport) => void }) {
+  return (
+    <div role="group" aria-label="이동 수단" className="mt-2 grid grid-cols-3 gap-1">
+      {(Object.keys(TRANSPORT_LABEL) as Transport[]).map((t) => {
+        const I = T_ICON[t];
+        const on = t === value;
+        return (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(t)}
+            className={`flex min-h-11 items-center justify-center gap-1 rounded-full text-caption font-medium ${on ? "bg-bg-raised text-ink-primary shadow-card" : "text-ink-secondary"}`}
+          >
+            <I size={16} strokeWidth={1.75} aria-hidden /> {TRANSPORT_LABEL[t]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function RouteBody({
+  place,
+  mode,
+  why,
+  nowMin,
+  today,
+  sunset,
+  transport,
+  onTransport,
+}: {
+  place: Place;
+  mode: "outdoor" | "indoor";
+  why: string | null;
+  nowMin: number;
+  today: string;
+  sunset: string | null;
+  transport: Transport;
+  onTransport: (t: Transport) => void;
+}) {
   // 근처 장날은 앱 장터 자료로(카카오 검색 아님)
   const market = useMemo<RouteStop["market"] | null>(() => {
     const n = splitNearby(marketsOn(today), place).near[0];
     return n ? { id: n.market.id, name: n.market.name, km: kmLabel(n.km) } : null;
   }, [today, place]);
-  const stops = useMemo(() => planRoute({ nowMin, mode, market, sunset }), [nowMin, mode, market, sunset]);
+  const stops = useMemo(() => planRoute({ nowMin, mode, market, sunset, transport }), [nowMin, mode, market, sunset, transport]);
   const needs = [...new Set(stops.map((s) => s.search).filter((x): x is RouteSearch => !!x).map((s) => (s === "museum2" ? "museum" : s === "dinner" ? "lunch" : s)))];
   const needKey = needs.join(",");
   const [found, setFound] = useState<Found | null>(null);
@@ -100,7 +177,7 @@ function RouteBody({ place, mode, why, nowMin, today, sunset }: { place: Place; 
     loadKakao()
       .then(async (kakao) => {
         const keys = needKey.split(",") as RouteSearch[];
-        const lists = await Promise.all(keys.map((key) => searchGroup(kakao, place, GROUP_OF[key])));
+        const lists = await Promise.all(keys.map((key) => searchGroup(kakao, place, GROUP_OF[key], searchRadius(key, transport, GROUP_OF[key].radius))));
         if (!alive) return;
         const out: Found = {};
         keys.forEach((key, i) => (out[key] = lists[i]));
@@ -111,7 +188,7 @@ function RouteBody({ place, mode, why, nowMin, today, sunset }: { place: Place; 
     return () => {
       alive = false;
     };
-  }, [needKey, place, nonce]);
+  }, [needKey, place, nonce, transport]);
 
   // 칸마다 아직 안 쓴 곳 하나(점심·저녁, 두 실내 명소가 겹치지 않게)
   const picks = useMemo(() => {
@@ -132,6 +209,7 @@ function RouteBody({ place, mode, why, nowMin, today, sunset }: { place: Place; 
         <h3 id="route-title" className="flex items-center gap-1.5 text-body font-semibold">
           <RouteIcon size={18} strokeWidth={1.75} className="text-citrus-ink" aria-hidden /> 오늘의 추천 루트
         </h3>
+        <TransportPicker value={transport} onChange={onTransport} />
         <p className="mt-1 text-caption text-ink-secondary">오늘 일정은 끝났어요. 내일 아침에 새 루트를 만들어 드려요.</p>
       </section>
     );
@@ -147,6 +225,8 @@ function RouteBody({ place, mode, why, nowMin, today, sunset }: { place: Place; 
           {KAKAO_KEY && <RefreshButton label="추천 루트" busy={state === "loading"} onClick={() => setNonce((n) => n + 1)} className="-mr-2" />}
         </span>
       </div>
+      <TransportPicker value={transport} onChange={onTransport} />
+      {T_NOTE[transport] && <p className="mt-1 text-caption text-ink-secondary">{T_NOTE[transport]}</p>}
       <ol className="mt-1">
         {more.shown.map((s, i) => {
           const p = picks[i];
@@ -184,7 +264,7 @@ function RouteBody({ place, mode, why, nowMin, today, sunset }: { place: Place; 
       <CardFooter className="mt-0.5">
         <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
         <SourceNote>
-          AI가 지어낸 곳이 아니라, 오늘 날씨({mode === "outdoor" ? "야외" : "실내"} 추천)·{place.name} 근처 오늘 장날·일몰 시각으로 시간표를 짜고 장소는 카카오 장소 검색(많이 찾는 곳 중 가까운 곳, 저장하지 않음)으로 채워요. 시간은
+          AI가 지어낸 곳이 아니라, 오늘 날씨({mode === "outdoor" ? "야외" : "실내"} 추천)·이동 수단({TRANSPORT_LABEL[transport]}, 이 기기에만 저장)·{place.name} 근처 오늘 장날·일몰 시각으로 시간표를 짜고 장소는 카카오 장소 검색(많이 찾는 곳 중 가까운 곳, 저장하지 않음)으로 채워요. 시간은
           대략이에요. 영업시간은 지도 화면의 카카오맵에서 확인하세요.
         </SourceNote>
       </CardFooter>

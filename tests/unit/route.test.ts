@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { planRoute } from "@/lib/route";
+import { parseTransport, planRoute, searchRadius } from "@/lib/route";
 
 describe("오늘의 추천 루트 뼈대", () => {
   const market = { id: "jeju", name: "제주민속오일시장", km: "2km" };
@@ -18,5 +18,20 @@ describe("오늘의 추천 루트 뼈대", () => {
   });
   it("밤늦게는 빈 루트", () => {
     expect(planRoute({ nowMin: 23 * 60 + 50, mode: "indoor" })).toEqual([]);
+  });
+  it("이동 수단: 대중교통은 한 곳 줄이고, 도보는 오름 대신 동네 산책", () => {
+    const t = planRoute({ nowMin: 7 * 60, mode: "outdoor", sunset: "17:31", transport: "transit" });
+    expect(t.map((s) => s.search)).toEqual(["oreum", "lunch", "cafe", "beach", "dinner"]);
+    const w = planRoute({ nowMin: 7 * 60, mode: "outdoor", sunset: "17:31", transport: "walk" });
+    expect(w[0]).toMatchObject({ search: "park", title: "동네 산책(공원·산책로)" });
+    expect(planRoute({ nowMin: 7 * 60, mode: "indoor", transport: "transit" }).map((s) => s.search)).toEqual(["museum", "lunch", "cafe", "dinner"]);
+  });
+  it("찾는 거리와 저장값 읽기", () => {
+    expect(searchRadius("oreum", "car", 15000)).toBe(15000);
+    expect(searchRadius("oreum", "transit", 15000)).toBe(5000);
+    expect(searchRadius("cafe", "walk", 3000)).toBe(800);
+    expect(parseTransport("walk")).toBe("walk");
+    expect(parseTransport("엉뚱")).toBe("car");
+    expect(parseTransport(null)).toBe("car");
   });
 });
