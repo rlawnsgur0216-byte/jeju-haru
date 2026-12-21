@@ -126,7 +126,12 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
           setState({
             kind: "ok",
             note,
-            spots: list.slice(0, 5).map((d) => ({
+            // 정확도순 앞 8곳(많이 찾는 곳)만 남기고, 그 안에서는 가까운 순으로 보여 준다
+            spots: list
+              .slice(0, 8)
+              .sort((x, y) => Number(x.distance ?? Infinity) - Number(y.distance ?? Infinity))
+              .slice(0, 5)
+              .map((d) => ({
               id: String(d.id),
               name: d.place_name,
               kind: String(d.category_name ?? "").split(" > ").at(-1) ?? "",
@@ -308,7 +313,7 @@ export function NearbySpots({ place, mode, note, groups: own }: { place: Place; 
       <CardFooter className="mt-1">
         <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
         <SourceNote>
-          {place.name} 근처 카카오 장소 검색 결과예요(정확도순이라 많이 찾는 곳이 먼저, 키즈카페·다방 등은 빼요. 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
+          {place.name} 근처 카카오 장소 검색 결과예요(카카오 정확도순으로 많이 찾는 곳을 고른 뒤 가까운 순, 키즈카페·다방 등은 빼요. 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
           <PhotoCredit />
         </SourceNote>
       </CardFooter>
