@@ -38,6 +38,12 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 </dbs>`;
 
 describe("KOPIS 공연", () => {
+  it("제목 끝 지역 꼬리표는 뺀다", async () => {
+    const { dropRegionTag } = await import("@/lib/events/kopis");
+    expect(dropRegionTag("난타 [제주]")).toBe("난타");
+    expect(dropRegionTag("어린이 서커스 쇼 [제주 서귀포]")).toBe("어린이 서커스 쇼");
+    expect(dropRegionTag("[제주] 앞 꼬리표는 그대로")).toBe("[제주] 앞 꼬리표는 그대로");
+  });
   it("XML을 읽고 제주·기간 안 공연만, 날짜·링크·사진을 맞춘다", () => {
     const list = parseKopis(kopisItems(XML), "2026-12-21", "2027-02-18");
     expect(list).toHaveLength(1);

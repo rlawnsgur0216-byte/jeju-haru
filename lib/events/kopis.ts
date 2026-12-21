@@ -33,11 +33,14 @@ export function kopisItems(xml: string): Record<string, string>[] {
   return out;
 }
 
+/** 제목·장소 끝의 지역 꼬리표 "[제주]", "[제주 서귀포]"는 뺀다(제주 앱이라 군더더기) */
+export const dropRegionTag = (s: string) => s.replace(/\s*\[(제주|서귀포)[^\]]*\]\s*$/, "").trim();
+
 export function parseKopis(raw: Record<string, string>[], from: Ymd, to: Ymd): JejuEvent[] {
   const out: JejuEvent[] = [];
   const seen = new Set<string>();
   for (const r of raw) {
-    const title = r.prfnm;
+    const title = r.prfnm ? dropRegionTag(r.prfnm) : "";
     const start = ymdOf(r.prfpdfrom);
     const end = ymdOf(r.prfpdto) ?? start;
     if (!title || !start || !end || end < from || start > to) continue;
@@ -51,7 +54,7 @@ export function parseKopis(raw: Record<string, string>[], from: Ymd, to: Ymd): J
       title,
       start,
       end,
-      addr: r.fcltynm ? `제주 ${r.fcltynm}` : null,
+      addr: r.fcltynm ? `제주 ${dropRegionTag(r.fcltynm)}` : null,
       tel: null,
       link: conf.detail_link + encodeURIComponent(r.mt20id),
       linkType: "official",

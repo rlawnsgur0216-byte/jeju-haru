@@ -58,7 +58,7 @@
 ## 공연 — KOPIS 공연예술통합전산망 — `data/kopis-source.json`, `lib/events/kopis.ts`
 | 자료 | API | 이용조건 | 상태 |
 |---|---|---|---|
-| 공연목록(제주) | [KOPIS OPEN API](https://www.kopis.or.kr/por/cs/openapi/openApiInfo.do?menuId=MNU_00074) — pblprfr | 출처 표시 필수: "출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)", 키 1인 1개·공유 불가 | 코드 준비(2026-12-21), 키 KOPIS_API_KEY 넣으면 켜짐. 제주 시도코드 50은 확인 필요 → 응답 area에 제주인 것만 사용 |
+| 공연목록(제주) | [KOPIS OPEN API](https://www.kopis.or.kr/por/cs/openapi/openApiInfo.do?menuId=MNU_00074) — pblprfr | 출처 표시 필수: "출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)", 키 1인 1개·공유 불가 | 2026-12-21 연결(Vercel KOPIS_API_KEY). 제주 시도코드 50 실제 응답으로 확인(17건 모두 제주) |
 
 ## 동네 목록 — `data/locations.json`
 - 대표 19곳의 좌표는 [기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do) 활용가이드 첨부 '격자_위경도(2610)'의 읍면동 대표 지점(2026-12-16 확인). 격자 X·Y는 LCC 공식으로 계산하고, 공식 목록 값과 같은지 단위 테스트로 확인.
