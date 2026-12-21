@@ -276,16 +276,16 @@ test.describe("바다·하늘 정보", () => {
     await expect(page.getByText("가장 좋은 날")).toBeVisible();
     await expect(page.getByRole("heading", { name: "이번 주 물때" })).toBeVisible();
     await expect(page.getByText(/물높이 차 \d+cm/).first()).toBeVisible();
-    // 제주 행사(키가 없는 시험 환경은 데모): 주간은 새로 시작하는 행사만(진행 중인 데모 행사 1은 오늘 화면에)
-    await expect(page.getByRole("heading", { name: "다가오는 제주 행사" })).toBeVisible();
-    const ev = page.getByRole("region", { name: "다가오는 제주 행사" });
+    // 제주 행사(키가 없는 시험 환경은 데모): 주간은 이번 주에 열려 있는 행사(행사 탭과 같은 기준)
+    await expect(page.getByRole("heading", { name: "이번 주 제주 행사" })).toBeVisible();
+    const ev = page.getByRole("region", { name: "이번 주 제주 행사" });
+    await expect(ev.getByText(/데모 행사 1 /)).toBeVisible(); // 진행 중도 포함
     await expect(ev.getByText(/데모 행사 2/)).toBeVisible();
     await expect(ev.getByText(/데모 행사 3/)).toBeVisible();
-    await expect(ev.getByText(/데모 행사 1 /)).toHaveCount(0); // 진행 중은 오늘 화면에
     await expect(ev.getByText(/데모 행사 4/)).toHaveCount(0); // 다음 주 이후는 행사 탭에
     await expect(ev.getByRole("link", { name: /행사 탭에서 전체 보기/ })).toHaveAttribute("href", "/events");
     // 순서(2026-12-18 사용자 결정): 날씨 → 배출 → 행사 → 오일장 → 나들이 → 물때
-    const ys = await Promise.all(["이번 주 배출", "다가오는 제주 행사", "이번 주 오일장", "이번 주 나들이", "이번 주 물때"].map(async (n) => (await page.getByRole("heading", { name: n }).boundingBox())!.y));
+    const ys = await Promise.all(["이번 주 배출", "이번 주 제주 행사", "이번 주 오일장", "이번 주 나들이", "이번 주 물때"].map(async (n) => (await page.getByRole("heading", { name: n }).boundingBox())!.y));
     expect([...ys].sort((x, y) => x - y)).toEqual(ys);
     await expect(page.getByRole("heading", { name: "다가오는 특보" })).toHaveCount(0);
     await page.goto("/week?simulate=warn");

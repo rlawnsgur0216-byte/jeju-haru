@@ -175,7 +175,7 @@ export function tideText(day: TideDay | undefined) {
   return { highs: highs.join(" · ") || "–", lows: lows.join(" · ") || "–" };
 }
 
-/** children: 물때 아래에 붙는 근처 바다 장소(해변·해안도로). 물때를 못 받아도 장소는 보인다 */
+/** children: 제목(물때) 아래에 붙는 근처 바다 장소(해변·해안도로). 물때를 못 받아도 장소는 보인다 */
 export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: () => void; children?: ReactNode }) {
   if (sea.status === "loading") return <LoadingBlock label="오늘 바다 정보 불러오는 중…" className="h-[100px] rounded-r20" />;
   if (sea.status === "error" || !sea.data) {
@@ -194,35 +194,35 @@ export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: ()
   const t = tideText(tide.data?.days[0]);
   return (
     <Card className="px-2 pt-4 pb-2" aria-labelledby="sea-title">
-      <div className="flex items-center justify-between px-2">
-        <h2 id="sea-title" className="flex items-center gap-2 text-heading">
-          <Waves size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 바다
-        </h2>
-        <span className="flex items-center gap-1">
-          {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
-        </span>
+      {/* 제목 오른쪽 빈 곳에 물때: 만조·간조 두 줄(줄바꿈으로 잘리지 않게) */}
+      <div className="flex items-start justify-between gap-2 px-2">
+        <div className="min-w-0">
+          <h2 id="sea-title" className="flex items-center gap-2 text-heading">
+            <Waves size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 바다
+          </h2>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1 pl-7 text-label text-ink-secondary">
+            물때 · {tide.data?.station ?? "제주"} 기준 <PartNote p={tide} />
+            {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
+          </p>
+        </div>
+        <div className="-mr-2 flex shrink-0 items-center">
+          {t ? (
+            <p className="text-right font-num text-caption leading-snug whitespace-nowrap text-ink-primary" aria-label={`물때 만조 ${t.highs}, 간조 ${t.lows}`}>
+              <span className="block">
+                <span className="font-sans text-ink-secondary">만조</span> {t.highs}
+              </span>
+              <span className="block">
+                <span className="font-sans text-ink-secondary">간조</span> {t.lows}
+              </span>
+            </p>
+          ) : (
+            <p className="max-w-36 text-right text-caption text-ink-secondary">{tide.notice ?? "오늘 물때 자료가 없어요"}</p>
+          )}
+          <RefreshButton label="물때" busy={sea.refreshing} onClick={onRetry} className="shrink-0" />
+        </div>
       </div>
 
-      {/* 근처 바다 장소(위), 물때(아래) */}
-      {children && <div className="px-2">{children}</div>}
-      <div className={`flex items-center gap-3 px-2 py-2.5 ${children ? "mt-1 border-t border-line" : ""}`}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-r12 bg-sea-soft text-sea" aria-hidden>
-          <Waves size={20} strokeWidth={1.75} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-body font-medium">
-            물때 <span className="text-caption font-normal text-ink-secondary">{tide.data?.station ?? ""} 기준</span> <PartNote p={tide} />
-          </span>
-          {t ? (
-            <span className="block font-num text-caption text-ink-secondary">
-              만조 {t.highs} · 간조 {t.lows}
-            </span>
-          ) : (
-            <span className="block text-caption text-ink-secondary">{tide.notice ?? "오늘 물때 자료가 없어요"}</span>
-          )}
-        </span>
-        <RefreshButton label="물때" busy={sea.refreshing} onClick={onRetry} className="-mr-2 shrink-0" />
-      </div>
+      {children && <div className="mt-1 px-2">{children}</div>}
     </Card>
   );
 }
