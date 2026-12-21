@@ -200,7 +200,6 @@ export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: ()
         </h2>
         <span className="flex items-center gap-1">
           {sea.status === "stale" && <Chip tone="warn">이전 자료</Chip>}
-          <RefreshButton label="오늘 바다" busy={sea.refreshing} onClick={onRetry} className="-my-2" />
         </span>
       </div>
 
@@ -222,6 +221,7 @@ export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: ()
             <span className="block text-caption text-ink-secondary">{tide.notice ?? "오늘 물때 자료가 없어요"}</span>
           )}
         </span>
+        <RefreshButton label="물때" busy={sea.refreshing} onClick={onRetry} className="-mr-2 shrink-0" />
       </div>
     </Card>
   );
