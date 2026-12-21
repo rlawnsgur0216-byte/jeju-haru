@@ -38,11 +38,6 @@ export function MyMonthCard({ now, place }: { now: Date; place: Place }) {
         </Link>
       </div>
       <p className="mt-1 break-keep font-num text-body font-semibold text-ink-primary">{parts.join(" · ")}</p>
-      {(m.untilArrive != null || (m.dayN != null && m.dayN <= 7)) && (
-        <Link href="/start" className="mt-1 inline-flex min-h-11 items-center gap-1 text-caption font-medium text-sea">
-          입주 첫 주 체크리스트 보기 <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
-        </Link>
-      )}
       {m.market && m.markets != null && (
         <p className="mt-1 text-caption text-ink-secondary">
           장날은 {stay.home ? "숙소 동네" : `고른 동네(${home.name})`}에서 가까운 {m.market.name} 기준{m.market.verified ? "" : " · 확인 필요"}
