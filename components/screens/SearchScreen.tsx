@@ -27,6 +27,7 @@ import { AnswerCard } from "@/components/search/AnswerCard";
 import { PlaceConditions } from "@/components/search/PlaceConditions";
 import { conditionKey, showConditionFlags } from "@/lib/search/conditions";
 import { SourceNote } from "../SourceNote";
+import { placeHref } from "@/lib/placeLink";
 
 
 interface PlaceHit {
@@ -337,10 +338,10 @@ export function SearchScreen() {
                       </div>
                     </div>
                     <div className="mt-1 flex items-center gap-2 pl-[60px]">
-                      <a href={h.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sea px-4 text-caption font-medium text-on-brand">
-                        카카오맵에서 열기 <ExternalLink size={14} strokeWidth={1.75} aria-hidden />
-                        <span className="sr-only">({h.name}, 새 창)</span>
-                      </a>
+                      <Link href={placeHref(h.name, { addr: h.address, near: place.id })} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-sea px-4 text-caption font-medium text-on-brand">
+                        <MapPin size={14} strokeWidth={1.75} aria-hidden /> 지도 보기
+                        <span className="sr-only">({h.name})</span>
+                      </Link>
                       {h.phone && (
                         <a href={`tel:${h.phone}`} aria-label={`${h.name} 전화 걸기`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-sea hover:bg-sea-soft">
                           <Phone size={18} strokeWidth={1.75} aria-hidden />
@@ -352,7 +353,7 @@ export function SearchScreen() {
               </ul>
             )}
             <SourceNote className="pb-1">
-              장소는 카카오 지도 검색 결과이며 저장하지 않아요 · {isGenericPlaceWord(query) ? `${place.name}에서 가까운 순` : "이름이 맞는 곳 먼저, 그다음 가까운 순"} · 거리는 {place.name} 기준 · 영업시간·리뷰는 카카오맵에서 확인하세요
+              장소는 카카오 지도 검색 결과이며 저장하지 않아요 · {isGenericPlaceWord(query) ? `${place.name}에서 가까운 순` : "이름이 맞는 곳 먼저, 그다음 가까운 순"} · 거리는 {place.name} 기준 · 영업시간·후기는 지도 화면의 카카오맵 링크에서 확인하세요
               <PhotoCredit />
             </SourceNote>
           </Card>

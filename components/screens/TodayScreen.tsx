@@ -35,7 +35,7 @@ const TABS: { id: TodayTab; label: string }[] = [
 /** 장·행사 탭 위쪽 전환과 같은 모양. 고른 탭은 이 탭(세션) 동안 기억한다 */
 function TodayTabs({ tab, onChange }: { tab: TodayTab; onChange: (t: TodayTab) => void }) {
   return (
-    <div role="tablist" aria-label="오늘 화면 고르기" className="grid grid-cols-2 gap-1 rounded-full bg-bg-sunken p-1">
+    <div role="tablist" aria-label="오늘 화면 고르기" className="grid grid-cols-2 gap-1 rounded-full bg-warn-soft p-1">
       {TABS.map((t) => (
         <button
           key={t.id}
@@ -53,7 +53,7 @@ function TodayTabs({ tab, onChange }: { tab: TodayTab; onChange: (t: TodayTab) =
             }
           }}
           tabIndex={tab === t.id ? 0 : -1}
-          className={`flex min-h-11 items-center justify-center rounded-full text-body ${tab === t.id ? "bg-bg-raised font-medium text-ink-primary shadow-card" : "text-ink-secondary"}`}
+          className={`flex min-h-11 items-center justify-center rounded-full text-body ${tab === t.id ? "bg-gold font-semibold text-ink-primary shadow-card" : "text-ink-secondary"}`}
         >
           {t.label}
         </button>

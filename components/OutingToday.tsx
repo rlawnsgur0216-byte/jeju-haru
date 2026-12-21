@@ -7,6 +7,8 @@ import { CardFooter, MoreButton, useMore } from "./MoreButton";
 import { useEffect, useMemo, useState } from "react";
 import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Palette, Route, Trees, Waves } from "lucide-react";
 import { isRecommendable } from "@/lib/spots";
+import Link from "next/link";
+import { placeHref } from "@/lib/placeLink";
 import { planFromView, type PlanMode } from "@/lib/outing";
 import { todayView } from "@/lib/weather/dayView";
 import type { Place } from "@/lib/locations";
@@ -16,7 +18,7 @@ import { Card, Chip, DemoChip, LoadingBlock, RefreshButton, SpinRing } from "./u
 import { KAKAO_KEY, loadKakao } from "./kakao/loadKakao";
 import { SourceNote } from "./SourceNote";
 
-interface Group {
+export interface Group {
   key: string;
   label: string;
   icon: typeof Mountain;
@@ -33,7 +35,7 @@ interface Group {
   fallback?: { code: string; radius: number; note: string };
 }
 
-const GROUPS: Record<PlanMode, Group[]> = {
+export const GROUPS: Record<PlanMode, Group[]> = {
   outdoor: [
     {
       key: "oreum",
@@ -83,7 +85,7 @@ interface Spot {
 type Search = { kind: "idle" } | { kind: "loading" } | { kind: "error" } | { kind: "ok"; spots: Spot[]; note?: string };
 
 /** 문 닫은 곳("남짓은오름 (폐쇄)")은 빼고 보여 준다 */
-const CLOSED = /\(폐쇄\)|폐업/;
+export const CLOSED = /\(폐쇄\)|폐업/;
 
 function km(m: number | null) {
   if (m == null) return "";
@@ -294,16 +296,16 @@ export function NearbySpots({ place, mode, note, groups: own }: { place: Place; 
           <ul className="divide-y divide-line">
             {more.shown.map((s) => (
               <li key={s.id}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 py-2">
+                <Link href={placeHref(s.name, { near: place.id })} className="flex min-h-11 items-center gap-3 py-2">
                   <PlacePhoto name={s.name} size={48} icon={iconFor(s.kind, group.icon)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{s.name}</span>
                     <span className="block truncate text-caption text-ink-secondary">{s.kind}</span>
                   </span>
                   <span className="shrink-0 font-num text-caption text-ink-secondary">{km(s.distance)}</span>
-                  <ExternalLink size={16} strokeWidth={1.75} className="shrink-0 text-ink-tertiary" aria-hidden />
-                  <span className="sr-only">카카오맵에서 열기(새 창)</span>
-                </a>
+                  <MapPin size={16} strokeWidth={1.75} className="shrink-0 text-ink-tertiary" aria-hidden />
+                  <span className="sr-only">지도 보기</span>
+                </Link>
               </li>
             ))}
           </ul>

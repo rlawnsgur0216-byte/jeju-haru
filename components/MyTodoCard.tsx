@@ -28,6 +28,7 @@ import {
   toggleMyTodo,
 } from "@/lib/mytodo";
 import { Card } from "./ui";
+import { RouteCard } from "./RouteCard";
 import { useInterests } from "./Interests";
 import type { useSea, useWeather } from "./hooks";
 
@@ -179,7 +180,11 @@ export function MyTodoCard({
         </span>
       </div>
 
-      <h3 className="mt-3 text-label font-semibold text-ink-secondary">제주하루가 챙긴 일</h3>
+      <div className="mt-3">
+        <RouteCard place={place} now={now} weather={w} sea={sea.data ?? null} />
+      </div>
+
+      <h3 className="mt-4 text-label font-semibold text-ink-secondary">제주하루가 챙긴 일</h3>
       {shownAuto.length === 0 ? (
         <p className="py-2 text-caption text-ink-secondary">{auto.length ? "모두 숨겼어요." : "오늘 챙길 일을 찾는 중이거나, 받은 자료가 없어요."}</p>
       ) : (

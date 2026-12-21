@@ -16,6 +16,12 @@ import { CardFooter, MoreButton } from "./MoreButton";
 import { HeartButton } from "./Interests";
 import { EventCalendarButton } from "./EventCalendarButton";
 import { SourceNote } from "./SourceNote";
+import { placeHref } from "@/lib/placeLink";
+
+/** 행사 주소에서 장소 이름(마지막 낱말, 예: "제주4.3평화기념관")을 지도 제목으로 */
+function venueName(addr: string): string {
+  return addr.replace(/^제주특별자치도\s*/, "").replace(/^(제주시|서귀포시)\s*/, "").split(/\s+/).at(-1) || addr;
+}
 
 const kstClock = (iso: string) => {
   const k = kst(new Date(iso));
@@ -53,17 +59,19 @@ export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
           {e.kind && <span className="font-sans">{e.kind} · </span>}
           {dateText(e.start, e.end)}
         </span>
-        {e.addr && (
-          <span className="mt-0.5 flex items-center gap-1 text-caption text-ink-secondary">
-            <MapPin size={14} strokeWidth={1.75} className="shrink-0" aria-hidden />
-            <span className="truncate">{e.addr}</span>
-          </span>
-        )}
       </span>
       <ExternalLink size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-ink-tertiary" aria-hidden />
       <span className="sr-only">{e.linkType === "official" ? "공식 안내 보기(새 창)" : "검색 결과로 찾아보기(새 창)"}</span>
     </a>
-    <EventCalendarButton e={e} today={today} className="col-start-2 row-start-2" panelClassName="col-span-2 row-start-3" />
+    {e.addr && (
+      // 주소는 앱 지도(아래에 카카오맵 길찾기)로. 행사 안내 링크와 따로 눌린다
+      <Link href={placeHref(venueName(e.addr), { addr: e.addr })} className="col-start-1 row-start-3 -mt-2 mb-1 ml-[68px] flex min-h-11 min-w-0 items-center gap-1 text-caption text-ink-secondary">
+        <MapPin size={14} strokeWidth={1.75} className="shrink-0 text-sea" aria-hidden />
+        <span className="truncate underline decoration-line underline-offset-2">{e.addr}</span>
+        <span className="sr-only">지도 보기</span>
+      </Link>
+    )}
+    <EventCalendarButton e={e} today={today} className="col-start-2 row-start-2" panelClassName="col-span-2 row-start-4" />
     {e.end >= today && <HeartButton item={{ kind: "event", id: e.id, title: e.title, start: e.start, end: e.end, link: e.link, addedAt: today }} name={e.title} className="col-start-2 row-start-1 mt-1.5" />}
     </div>
   );

@@ -5,11 +5,12 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Flag, Heart, Lock, MapPin, PartyPopper, Pencil, ShoppingBasket, Smile, Trash2 } from "lucide-react";
 import { supabase } from "@/lib/community/client";
-import { TAG_LABEL, friendlyError, placeSearchUrl, timeAgo, type Post, type TagType } from "@/lib/community/posts";
+import { TAG_LABEL, friendlyError, timeAgo, type Post, type TagType } from "@/lib/community/posts";
 import type { SamplePost } from "@/lib/community/samples";
 import { Chip, SpinRing } from "../ui";
 import { removePhotos, usePhotoUrls } from "./photos";
 import { Lightbox } from "./Lightbox";
+import { placeHref } from "@/lib/placeLink";
 
 const TAG_ICON: Record<TagType, typeof MapPin> = { event: PartyPopper, market: ShoppingBasket, place: MapPin, free: Smile };
 
@@ -105,9 +106,9 @@ function TagChip({ p }: { p: PostView }) {
     );
   if (p.tag_type === "place")
     return (
-      <a href={placeSearchUrl(p.tag_name)} target="_blank" rel="noopener noreferrer" className={hit} aria-label={`${p.tag_name} 카카오맵에서 찾기(새 창)`}>
+      <Link href={placeHref(p.tag_name)} className={hit} aria-label={`${p.tag_name} 지도 보기`}>
         {chip}
-      </a>
+      </Link>
     );
   return chip;
 }
