@@ -9,6 +9,11 @@ import { checkGrounding } from "./grounding";
 import { sayPlastic } from "./wording";
 import { needsLiveData } from "./intent";
 
+/** 모델이 도구를 부르지 않고 "show_nearby_places(...)"처럼 도구 이름을 답 글자로 써 버렸는지 */
+export function leaksToolCall(text: string): boolean {
+  return TOOL_DEFS.some((t) => text.includes(t.name));
+}
+
 /** 기본 모델(사용자 결정 2026-12-17): 가벼운 Flash-Lite. 3.8 Flash가 붐벼 자주 503·무응답이었다. AI_MODEL로 바꿀 수 있다. */
 export const GEMINI_DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -127,13 +132,14 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
   let toolEvidence: string[] = [];
   let usedTool = false;
   let reviewed = false;
+  let leaked = false; // 도구 이름을 글자로 쓴 답은 버리고 한 번 다시 시킨다
   // 마지막 사용자 질문이 날씨·배출·장터·행사 같은 실시간 자료 질문이면 도구를 꼭 먼저 부르게 한다. 일반 질문은 바로 답해도 된다.
   const live = needsLiveData(turns.at(-1)?.content ?? "");
 
   for (let round = 0; round < LIMITS.maxToolRounds; round++) {
     let data: GeminiResponse;
     try {
-      data = await call(model, contents, signal, live && !usedTool);
+      data = await call(model, contents, signal, (live && !usedTool) || (leaked && !usedTool));
     } catch (err) {
       const busy = err instanceof GeminiError && (err.status === 503 || err.status === 504 || err.status === 500);
       if (!busy || model === fallback) throw err;
@@ -158,6 +164,19 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
     const calls = parts.filter((p) => p.functionCall);
 
     if (calls.length === 0 && text && cand?.finishReason !== "MAX_TOKENS") {
+      if (leaksToolCall(text)) {
+        if (leaked) {
+          emit({ type: "error", message: "답을 만들지 못했어요. 다시 물어봐 주세요." });
+          return;
+        }
+        leaked = true;
+        console.warn("[agent] 답에 도구 이름이 섞임 → 다시 시킴");
+        if (usedTool) {
+          contents.push({ role: "model", parts });
+          contents.push({ role: "user", parts: [{ text: "[검토] 방금 답에 도구 이름이 글자로 섞여 있어요. 도구 이름과 괄호 없이, 받은 자료만으로 답 전체를 다시 쓰세요. 이 검토 문장은 언급하지 마세요." }] });
+        }
+        continue;
+      }
       // 도구 자료로 답했으면: 근거(도구 결과·사용자 말)에 없는 숫자·장소가 있는지 보고 한 번 고쳐 쓰게 하고, 그래도 남으면 경고를 붙인다.
       // 도구 없이 일반 지식으로 답한 경우는 화면이 "일반 지식" 표시를 붙인다(검사 대상 자료가 없음).
       const g = usedTool ? checkGrounding(text, [...baseEvidence, ...toolEvidence]) : { ok: true, missing: [] as string[] };

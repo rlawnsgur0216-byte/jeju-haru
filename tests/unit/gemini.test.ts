@@ -52,6 +52,20 @@ describe("Gemini 실제 모드(가짜 응답)", () => {
     );
   });
 
+  it("도구 이름을 글자로 쓴 답은 보여 주지 않고, 도구를 꼭 부르게 해서 다시 시킨다", async () => {
+    const say = (parts: unknown[]) => ({ body: { candidates: [{ content: { role: "model", parts }, finishReason: "STOP" }] } });
+    await withFakeFetch(
+      [say([{ text: "실내 추천::show_nearby_places(mode='indoor')" }]), say([{ functionCall: { name: "get_waste_rules", args: {} } }]), say([{ text: "확인해 보니 괜찮아요." }])],
+      async (sent) => {
+        const ev: AgentEvent[] = [];
+        await runGemini([{ role: "user", content: "뭐 하면 좋을까" }], ctx, (e) => ev.push(e));
+        expect(sent[0].body.toolConfig.functionCallingConfig.mode).toBe("AUTO");
+        expect(sent[1].body.toolConfig.functionCallingConfig.mode).toBe("ANY");
+        expect(ev.filter((e) => e.type === "text").map((e) => (e as { delta: string }).delta).join("")).toBe("확인해 보니 괜찮아요.");
+      },
+    );
+  });
+
   it("키 오류는 GeminiError(상태·이유)로 올린다", async () => {
     await withFakeFetch([{ status: 400, body: { error: { status: "INVALID_ARGUMENT", details: [{ reason: "API_KEY_INVALID" }] } } }], async () => {
       let err: unknown = null;
