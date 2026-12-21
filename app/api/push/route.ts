@@ -1,4 +1,4 @@
-// 휴대폰 알림 켜기/끄기. 기기가 보낸 구독 정보와 "하루 전" 알림 목록을 저장하거나 지운다.
+// 휴대폰 알림 켜기/끄기. 기기가 보낸 구독 정보와 "하루 전·당일" 알림 목록을 저장하거나 지운다.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { pushBodySchema, TEST_MESSAGE } from "@/lib/push/reminders";

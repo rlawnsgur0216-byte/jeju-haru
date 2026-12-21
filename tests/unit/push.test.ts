@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createDecipheriv, createECDH, hkdfSync, randomBytes, verify } from "node:crypto";
 import { b64u, encryptPayload, generateVapidKeys, isPushEndpoint, vapidAuth, vapidPublicKeyObject } from "@/lib/push/webpush";
 import { dueToday, pushBodySchema, remindersFor } from "@/lib/push/reminders";
+import { marketData } from "@/lib/markets";
 import type { Interest } from "@/lib/interests";
 
 /** 받는 브라우저처럼 풀어 본다(RFC 8291) */
@@ -62,27 +63,41 @@ describe("웹 푸시 암호화·서명", () => {
 const ev = (id: string, start: string, end = start, link?: string): Interest => ({ kind: "event", id, title: `행사${id}`, start, end, link, addedAt: "" });
 const mk = (id: string): Interest => ({ kind: "market", id, title: id, addedAt: "" });
 
-describe("하루 전 알림 목록", () => {
-  it("행사는 시작 하루 전, 지난 것은 뺀다(연말 경계)", () => {
-    const r = remindersFor([ev("a", "2027-01-01", "2027-01-03", "https://example.org/x"), ev("old", "2026-12-21"), ev("b", "2026-12-22")], "2026-12-21");
+describe("하루 전·당일 알림 목록", () => {
+  it("행사는 시작 하루 전과 당일, 지난 것은 뺀다(연말 경계)", () => {
+    const r = remindersFor([ev("a", "2027-01-01", "2027-01-03", "https://example.org/x"), ev("old", "2026-12-20"), ev("b", "2026-12-22"), ev("c", "2026-12-21")], "2026-12-21");
     expect(r.map((x) => [x.id, x.notify])).toEqual([
+      ["event:c:2026-12-21:today", "2026-12-21"],
       ["event:b:2026-12-22", "2026-12-21"],
+      ["event:b:2026-12-22:today", "2026-12-22"],
       ["event:a:2027-01-01", "2026-12-31"],
+      ["event:a:2027-01-01:today", "2027-01-01"],
     ]);
-    expect(r[1]).toMatchObject({ title: "내일 시작 · 행사a", body: "관심 행사 · 1월 1일~1월 3일", url: "https://example.org/x" });
+    expect(r[3]).toMatchObject({ title: "내일 시작 · 행사a", body: "관심 행사 · 1월 1일~1월 3일", url: "https://example.org/x" });
+    expect(r[4].title).toBe("오늘 시작 · 행사a");
   });
-  it("오일장은 다음 장날 6번까지, 장날 전날에 알림", () => {
+  it("오일장은 다음 장날 6번까지, 전날과 당일에 알림", () => {
     // 중문 3·8일장
     const r = remindersFor([mk("jungmun")], "2026-12-21");
-    expect(r.map((x) => x.notify)).toEqual(["2026-12-22", "2026-12-27", "2027-01-02", "2027-01-07", "2027-01-12", "2027-01-17"]);
+    expect(r.filter((x) => !x.id.endsWith(":today")).map((x) => x.notify)).toEqual(["2026-12-22", "2026-12-27", "2027-01-02", "2027-01-07", "2027-01-12", "2027-01-17"]);
+    expect(r.filter((x) => x.id.endsWith(":today")).map((x) => x.notify)).toEqual(["2026-12-23", "2026-12-28", "2027-01-03", "2027-01-08", "2027-01-13", "2027-01-18"]);
     expect(r[0]).toMatchObject({ title: "내일 장날 · 중문오일시장", url: "/market/jungmun" });
-    // 오늘이 장날 전날이면 오늘 알림이 포함된다
-    expect(remindersFor([mk("jungmun")], "2026-12-22")[0].notify).toBe("2026-12-22");
+    expect(r[1]).toMatchObject({ notify: "2026-12-23", title: "오늘 장날 · 중문오일시장" });
+    // 장날 당일에 앱을 열어 목록을 다시 맡겨도 오늘 알림이 남아 있다
+    expect(remindersFor([mk("jungmun")], "2026-12-23")[0]).toMatchObject({ notify: "2026-12-23", title: "오늘 장날 · 중문오일시장" });
   });
-  it("오늘 보낼 것만, 3개 이상이면 하나로 묶는다", () => {
-    const r = remindersFor([ev("a", "2026-12-22"), ev("b", "2026-12-22"), ev("c", "2026-12-22"), ev("d", "2026-12-30")], "2026-12-21");
+  it("장을 모두 등록해도 60개를 넘지 않고 가까운 날부터 담는다", () => {
+    const r = remindersFor(marketData.markets.map((m) => mk(m.id)), "2026-12-21");
+    expect(r.length).toBeLessThanOrEqual(60);
+    expect(new Set(r.map((x) => x.id)).size).toBe(r.length);
+    expect(r[0].notify).toBe("2026-12-21");
+  });
+  it("오늘 보낼 것만, 3개 이상이면 하나로 묶고 오늘·내일을 밝힌다", () => {
+    const list = [ev("a", "2026-12-22"), ev("b", "2026-12-22"), ev("c", "2026-12-22"), ev("d", "2026-12-23")];
+    const r = remindersFor(list, "2026-12-21");
     expect(dueToday(r, "2026-12-21")).toEqual([{ title: "내일 관심 일정 3개", body: "행사a, 행사b, 행사c", url: "/alerts", tag: "bundle:2026-12-21" }]);
-    expect(dueToday(r.slice(0, 1), "2026-12-21")[0].title).toBe("내일 시작 · 행사a");
+    expect(dueToday(r, "2026-12-22")).toEqual([{ title: "오늘·내일 관심 일정 4개", body: "오늘: 행사a, 행사b, 행사c / 내일: 행사d", url: "/alerts", tag: "bundle:2026-12-22" }]);
+    expect(dueToday(r, "2026-12-23").map((x) => x.title)).toEqual(["오늘 시작 · 행사d"]);
     expect(dueToday(r, "2026-12-20")).toEqual([]);
   });
   it("서버로 보내는 모양 검사: 바깥 링크는 https만", () => {

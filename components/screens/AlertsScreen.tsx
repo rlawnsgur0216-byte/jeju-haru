@@ -2,7 +2,7 @@
 // 알림 화면(오늘 화면 벨 → /alerts): 새 알림 · 공지사항 · 이번 주 행사.
 // 새 알림은 묶음으로 나눈다: 기상 특보 → 관심 등록(하트) → 오늘 생활 정보(참고: 배출·장날) → 이번 주 행사(참고).
 // 벨 숫자(배지)는 특보·예비특보·관심 등록만 센다(lib/alerts isImportant, 바꾸지 않음).
-// 휴대폰 알림(웹 푸시)은 관심 일정 하루 전만, 켠 기기에만 보낸다(PushSettings). 읽음 표시는 기기에만 남긴다.
+// 휴대폰 알림(웹 푸시)은 관심 일정 하루 전과 당일에, 켠 기기에만 보낸다(PushSettings). 읽음 표시는 기기에만 남긴다.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, BellRing, CalendarHeart, Heart, ChevronRight, ExternalLink, Megaphone, Store, Trash2 } from "lucide-react";

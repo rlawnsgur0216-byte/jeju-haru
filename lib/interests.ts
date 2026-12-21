@@ -1,6 +1,6 @@
-// 관심 등록(하트): 다가올 행사·오일장을 기기(localStorage)에만 저장한다. 로그인은 필요 없다. 휴대폰 알림을 켠 기기만 "하루 전" 알림 목록을 서버에 맡긴다(components/PushSettings.tsx).
+// 관심 등록(하트): 다가올 행사·오일장을 기기(localStorage)에만 저장한다. 로그인은 필요 없다. 휴대폰 알림을 켠 기기만 "하루 전·당일" 알림 목록을 서버에 맡긴다(components/PushSettings.tsx).
 // 등록한 날짜 하루 전(내일)과 당일에 앱 안 알림(벨)에 띄운다(2026-12-21 사용자 결정: 3일 전 → 하루 전).
-// 휴대폰 알림을 켠 사람은 하루 전 오전에 웹 푸시도 받는다(lib/push/reminders.ts).
+// 휴대폰 알림을 켠 사람은 하루 전과 당일 오전에 웹 푸시도 받는다(lib/push/reminders.ts).
 import { diffDays, formatMonthDay, type Ymd } from "./date";
 import { marketById, upcomingDates, type MarketFile, marketData } from "./markets";
 

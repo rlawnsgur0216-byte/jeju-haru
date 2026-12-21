@@ -1,6 +1,6 @@
 "use client";
 // 휴대폰 알림(웹 푸시) 켜기/끄기와 관심 목록 동기화.
-// 켜면: 알림 허락 → 브라우저 구독 → 관심 행사·오일장의 "하루 전" 알림 목록을 서버(/api/push)에 맡긴다.
+// 켜면: 알림 허락 → 브라우저 구독 → 관심 행사·오일장의 "하루 전·당일" 알림 목록을 서버(/api/push)에 맡긴다.
 // 관심 목록이 바뀌거나 하루가 지나면 PushSync가 목록을 다시 맡긴다. 끄면 서버에서 지운다.
 import { useCallback, useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
@@ -165,7 +165,7 @@ export function PushSettings({ compact = false }: { compact?: boolean }) {
           <h2 id="push-title" className={`flex items-center gap-2 ${compact ? "text-body font-semibold" : "text-heading"}`}>
             <BellRing size={compact ? 18 : 20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 휴대폰 알림
           </h2>
-          <p className="mt-0.5 break-keep text-caption text-ink-secondary">관심 등록한 행사·오일장 하루 전 오전 9시쯤</p>
+          <p className="mt-0.5 break-keep text-caption text-ink-secondary">관심 등록한 행사·오일장 하루 전과 당일 오전 9시쯤</p>
         </div>
         {canToggle && (
           <button

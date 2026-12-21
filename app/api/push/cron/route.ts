@@ -1,4 +1,4 @@
-// 매일 오전(vercel.json crons: 00:00 UTC = 09:00 KST 무렵) Vercel이 부른다. 오늘이 "하루 전"인 관심 일정 알림을 보낸다.
+// 매일 오전(vercel.json crons: 00:00 UTC = 09:00 KST 무렵) Vercel이 부른다. 오늘이 "하루 전"이거나 "당일"인 관심 일정 알림을 보낸다.
 // Vercel이 Authorization: Bearer <CRON_SECRET>을 붙여 부르고, 같은 값으로 Supabase push_claim을 연다.
 import { NextResponse } from "next/server";
 import { z } from "zod";
