@@ -13,7 +13,7 @@ import { isRecommendable } from "@/lib/spots";
 import { addrQueries, pickPlace, placeHref, venueName } from "@/lib/placeLink";
 import { ongoingEvents } from "@/lib/events/parse";
 import { useEvents } from "./hooks";
-import { TRANSPORT_KEY, TRANSPORT_LABEL, parseTransport, planRoute, searchRadius, type RouteEvent, type RouteSearch, type RouteStop, type Transport } from "@/lib/route";
+import { TRANSPORT_KEY, TRANSPORT_LABEL, parseTransport, planRoute, searchRadius, seededRandom, type RouteEvent, type RouteSearch, type RouteStop, type Transport } from "@/lib/route";
 import { planFromView } from "@/lib/outing";
 import { todayView } from "@/lib/weather/dayView";
 import { kst } from "@/lib/date";
@@ -238,17 +238,18 @@ function RouteBody({
     };
   }, [needKey, place, transport]);
 
-  // 칸마다 아직 안 쓴 곳 하나(점심·저녁, 두 실내 명소가 겹치지 않게)
+  // 칸마다 아직 안 쓴 곳 하나(점심·저녁, 두 실내 명소가 겹치지 않게). 가까운 앞쪽 3곳 중에서 날짜·"다른 루트"에 따라 돌려 고른다
   const picks = useMemo(() => {
     const used = new Set<string>();
+    const rnd = seededRandom(`${today}:${place.id}:${nonce}:pick`);
     return stops.map((s) => {
       if (!s.search || !found) return null;
-      const list = found[s.search === "museum2" ? "museum" : s.search === "dinner" ? "lunch" : s.search] ?? [];
-      const p = (s.search === "dinner" ? [...list].reverse() : list).find((x) => !used.has(x.id)) ?? null;
+      const list = (found[s.search === "museum2" ? "museum" : s.search === "dinner" ? "lunch" : s.search] ?? []).filter((x) => !used.has(x.id));
+      const p = list.length ? list[Math.floor(rnd() * Math.min(3, list.length))] : null;
       if (p) used.add(p.id);
       return p;
     });
-  }, [stops, found]);
+  }, [stops, found, today, place.id, nonce]);
 
   const more = useMore(stops, 4);
   if (routeEvents === null) {

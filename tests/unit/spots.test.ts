@@ -30,6 +30,7 @@ describe("추천에서 빼는 곳", () => {
     expect(ok("벌툰 제주한라대점", "가정,생활 > 여가시설 > 만화방 > 만화카페 > 벌툰")).toBe(false);
     expect(ok("삼양해수욕장종합상황실", "여행 > 관광,명소 > 해수욕장,해변")).toBe(false);
     expect(ok("용담해안도로 주차장", "교통,수송 > 교통시설 > 주차장")).toBe(false);
+    expect(ok("65호어린이공원", "여행 > 공원 > 도시근린공원 > 어린이공원")).toBe(false);
     expect(ok("잔물결시티로스터스", "음식점 > 카페")).toBe(true);
     expect(ok("함덕해수욕장", "여행 > 관광,명소 > 해수욕장,해변")).toBe(true);
     expect(ok("용담해안도로", "여행 > 관광,명소 > 드라이브코스")).toBe(true);
