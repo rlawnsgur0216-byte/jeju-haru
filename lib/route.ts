@@ -12,7 +12,7 @@ export function parseTransport(v: string | null | undefined): Transport {
 }
 
 /** 찾는 거리(m): 자가용은 종류별 기본값, 대중교통은 5km까지, 도보는 걸어갈 만한 거리 */
-const WALK_M: Record<RouteSearch, number> = { oreum: 2000, park: 1500, sight: 1500, museum: 2000, museum2: 2000, lunch: 1000, cafe: 800, beach: 2500, dinner: 1000 };
+const WALK_M: Record<RouteSearch, number> = { oreum: 2000, park: 1500, sight: 1500, museum: 2000, museum2: 2000, lunch: 1000, cafe: 800, beach: 3500, dinner: 1000 };
 export function searchRadius(search: RouteSearch, transport: Transport, base: number): number {
   if (transport === "walk") return Math.min(base, WALK_M[search]);
   if (transport === "transit") return Math.min(base, 5000);

@@ -113,7 +113,7 @@ const T_ICON: Record<Transport, typeof Car> = { car: Car, transit: Bus, walk: Fo
 const T_NOTE: Record<Transport, string> = {
   car: "",
   transit: "이동 시간을 넉넉히 두려고 한 곳을 줄였어요. 버스 노선·시간은 지도 화면의 카카오맵 길찾기에서 확인하세요.",
-  walk: "걸어갈 만한 곳(1~2km 안)으로만 골랐어요.",
+  walk: "걸어갈 만한 곳으로만 골랐어요(식당·카페 1km, 명소 2km, 노을 보러 바다는 3.5km 안).",
 };
 
 function TransportPicker({ value, onChange }: { value: Transport; onChange: (t: Transport) => void }) {
