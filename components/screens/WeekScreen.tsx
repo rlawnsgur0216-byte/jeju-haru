@@ -1,7 +1,6 @@
 "use client";
 // 주간: 이번 주 정보만(오늘 하루 정보는 오늘 화면에). 순서: 7일 날씨·바람 → 다가오는 특보(있을 때만) → 이번 주 나들이
 // → 이번 주 배출(요일표) → 이번 주 오일장 → 다가오는 제주 행사 → 이번 주 물때. (2026-12-17 사용자 요청·추천 순서)
-import { useState } from "react";
 import { fmtWind } from "@/lib/wind";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -13,9 +12,9 @@ import type { Place } from "@/lib/locations";
 import { indoorTip, pickOuting } from "@/lib/outing";
 import { tideTrend } from "@/lib/sea/trend";
 import type { SeaPayload } from "@/lib/sea/types";
-import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
+import { dayOfWeek, formatMonthDay, formatRange, kst, parseYmd, range, WEEKDAYS } from "@/lib/date";
 import { COND_LABEL, WIND_STRONG, WIND_WARN, type DaySummary } from "@/lib/weather/types";
-import { Card, Chip, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, PrevNext, RefreshButton, Spinner, VerifyChip } from "../ui";
+import { Card, Chip, DemoChip, ErrorState, LoadingBlock, Notice, PageHeader, RefreshButton, Spinner, VerifyChip } from "../ui";
 import { WeatherIcon } from "../WeatherIcon";
 import { EventsCard } from "../EventsCard";
 import { usePlace } from "../PlaceProvider";
@@ -28,7 +27,6 @@ export function WeekScreen() {
   const { place, ready } = usePlace();
   const weather = useWeather(place.id, ready);
   const sea = useSea(place.id, ready);
-  const [offset, setOffset] = useState(0); // 주 단위 이동 (0 = 오늘부터 7일)
 
   if (!now) {
     return (
@@ -39,8 +37,8 @@ export function WeekScreen() {
     );
   }
   const today = kst(now).ymd;
-  const start = addDays(today, offset * 7);
-  const days = range(start, 7);
+  // 오늘부터 7일만(지난·다음 주 날씨 자료는 없어서 넘기기는 두지 않는다)
+  const days = range(today, 7);
   // 홈·물어보기와 같은 "하루 보기"(오늘 칸 = 지금 하늘 + 지금부터 자정까지)
   const weatherByDate = new Map<string, DayView>((weather.data ? dayViews(weather.data, now) : []).map((d) => [d.date, d]));
 
@@ -48,26 +46,16 @@ export function WeekScreen() {
     <main id="main" className="px-5 pt-[env(safe-area-inset-top)] pb-[calc(100px+env(safe-area-inset-bottom))]">
       <PageHeader
         eyebrow={formatRange(days[0], days[6])}
-        title={offset === 0 ? "이번 주" : offset === 1 ? "다음 주" : "지난 주"}
+        title="이번 주"
         right={
-          <span className="flex items-center gap-1">
-            <RefreshButton
-              label="이번 주 날씨"
-              busy={weather.refreshing || sea.refreshing}
-              onClick={() => {
-                weather.retry();
-                sea.retry();
-              }}
-            />
-            <PrevNext
-              prevLabel="이전 7일"
-              nextLabel="다음 7일"
-              onPrev={() => setOffset((o) => o - 1)}
-              onNext={() => setOffset((o) => o + 1)}
-              prevDisabled={offset <= -1}
-              nextDisabled={offset >= 1}
-            />
-          </span>
+          <RefreshButton
+            label="이번 주 날씨"
+            busy={weather.refreshing || sea.refreshing}
+            onClick={() => {
+              weather.retry();
+              sea.retry();
+            }}
+          />
         }
       />
 
@@ -97,10 +85,10 @@ export function WeekScreen() {
         </Card>
       )}
 
-      {offset === 0 && <PrelimCard sea={sea.data} />}
+      <PrelimCard sea={sea.data} />
       {/* 순서(2026-12-18 사용자 결정): 날씨 → 배출(작게) → 행사 → 장 → 나들이 → 물때 */}
       <WeekWasteCard days={days} today={today} />
-      {offset === 0 && <EventsCard variant="week" today={today} enabled={ready} className="mt-3" />}
+      <EventsCard variant="week" today={today} enabled={ready} className="mt-3" />
       <WeekMarketCard days={days} today={today} place={place} />
       <OutingCard
         loading={weather.status === "loading"}
@@ -109,7 +97,7 @@ export function WeekScreen() {
         days={days.map((d) => weatherByDate.get(d)).filter((d): d is DayView => !!d)}
         today={today}
       />
-      {offset === 0 && <TideTrendCard sea={sea.data} loading={sea.status === "loading"} />}
+      <TideTrendCard sea={sea.data} loading={sea.status === "loading"} />
     </main>
   );
 }
