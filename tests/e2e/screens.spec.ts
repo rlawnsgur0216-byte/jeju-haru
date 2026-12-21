@@ -477,7 +477,7 @@ test("오늘의 정보 ↔ 오늘 할 일: 자동 할 일 체크·숨기기, 내
   await expect(item).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText(/· 2\/\d+ 완료/)).toBeVisible();
   await page.getByRole("button", { name: "동문시장 들르기 지우기" }).click();
-  await expect(page.getByText("오늘 하기로 한 일을 적어 보세요.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "동문시장 들르기" })).toHaveCount(0);
   await page.getByRole("tab", { name: "오늘의 정보" }).click();
   await expect(page.getByRole("heading", { name: "오늘 배출" })).toBeVisible();
 });
