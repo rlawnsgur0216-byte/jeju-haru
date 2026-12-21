@@ -4,8 +4,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
-  fullyParallel: false,
-  workers: 1,
+  // 시험끼리 서로 기대지 않아 3개씩 나란히(약 2.2분 → 1분).
+  fullyParallel: true,
+  workers: 3,
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost:3000",

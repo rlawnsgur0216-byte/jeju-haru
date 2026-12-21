@@ -187,11 +187,13 @@ test.describe("390px 첫 화면", () => {
   test("키보드만으로 탭바 이동", async ({ page }) => {
     await page.goto("/");
     await settle(page);
-    for (let i = 0; i < 40; i++) {
+    // 홈 카드 수(특보·행사·장소)에 따라 누를 것의 수가 달라져 넉넉히 센다.
+    let label: string | undefined;
+    for (let i = 0; i < 100 && label !== "장·행사"; i++) {
       await page.keyboard.press("Tab");
-      const label = await page.evaluate(() => document.activeElement?.textContent?.trim());
-      if (label === "장·행사") break;
+      label = await page.evaluate(() => document.activeElement?.textContent?.trim());
     }
+    expect(label).toBe("장·행사");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/market$/);
   });
@@ -281,6 +283,8 @@ test.describe("바다·하늘 정보", () => {
     const ev = page.getByRole("region", { name: "이번 주 제주 행사" });
     await expect(ev.getByText(/데모 행사 1 /)).toBeVisible(); // 진행 중도 포함
     await expect(ev.getByText(/데모 행사 2/)).toBeVisible();
+    await expect(ev.getByText(/데모 행사 3/)).toHaveCount(0); // 처음엔 2개만(간략히)
+    await ev.getByRole("button", { name: /더 보기/ }).click();
     await expect(ev.getByText(/데모 행사 3/)).toBeVisible();
     await expect(ev.getByText(/데모 행사 4/)).toHaveCount(0); // 다음 주 이후는 행사 탭에
     await expect(ev.getByRole("link", { name: /행사 탭에서 전체 보기/ })).toHaveAttribute("href", "/events");
