@@ -180,11 +180,7 @@ export function MyTodoCard({
         </span>
       </div>
 
-      <div className="mt-3">
-        <RouteCard place={place} now={now} weather={w} sea={sea.data ?? null} />
-      </div>
-
-      <h3 className="mt-4 text-label font-semibold text-ink-secondary">제주하루가 챙긴 일</h3>
+      <div className="mt-2" />
       {shownAuto.length === 0 ? (
         <p className="py-2 text-caption text-ink-secondary">{auto.length ? "모두 숨겼어요." : "오늘 챙길 일을 찾는 중이거나, 받은 자료가 없어요."}</p>
       ) : (
@@ -218,7 +214,7 @@ export function MyTodoCard({
         </button>
       )}
 
-      <h3 className="mt-3 text-label font-semibold text-ink-secondary">내가 적은 일</h3>
+      <h3 className="mt-3 text-label font-semibold text-ink-secondary">일정 추가</h3>
       <form onSubmit={submit} className="mt-1.5 flex items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
           오늘의 일정 적기
@@ -264,7 +260,9 @@ export function MyTodoCard({
           ))}
         </ul>
       )}
-      <p className="mt-1 text-label text-ink-tertiary">체크한 것은 이 기기에만 저장돼요 · 자동 할 일은 날마다 새로 채워져요</p>
+      <div className="mt-4">
+        <RouteCard place={place} now={now} weather={w} sea={sea.data ?? null} />
+      </div>
     </Card>
   );
 }
