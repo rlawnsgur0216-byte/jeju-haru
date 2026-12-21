@@ -22,7 +22,7 @@ type Msg =
   | { id: number; role: "user"; text: string }
   | { id: number; role: "assistant"; text: string; tools: ToolLine[]; status: "streaming" | "done" | "error"; error?: string; errorCode?: string; at: string; retryOf?: number; spots?: { placeId: string; mode: "indoor" | "outdoor" } };
 
-const SUGGESTIONS = ["내일 아침 바람 괜찮아?", "이번 주 제주 행사 알려줘", "오늘 페트병 버려도 돼?", "고기국수 맛있게 먹는 법"];
+const SUGGESTIONS = ["내일 아침 바람 괜찮아?", "이번 주 제주 행사 알려줘", "오늘 플라스틱 버려도 돼?", "고기국수 맛있게 먹는 법"];
 
 // 대화는 이 화면의 메모리에만 있다. 서버·브라우저 저장소에 남기지 않는다.
 export function AskScreen() {

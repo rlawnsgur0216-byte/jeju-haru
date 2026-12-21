@@ -11,7 +11,7 @@ describe("오늘 할 일", () => {
     const lines = buildTodo({
       today,
       warnings: { ...noWarn, preliminary: ["풍랑 예비특보 · 12월 19일 새벽(00시~06시) : 남서쪽먼바다", "풍랑 예비특보 · 12월 19일 오전(06시~12시) : 서부앞바다"] },
-      waste: { status: "before-open", chips: ["플라스틱", "페트병", "스티로폼", "캔·병"] },
+      waste: { status: "before-open", chips: ["플라스틱", "비닐", "스티로폼", "캔·병"] },
       weather: { view: view() },
       markets: ["중문오일시장"],
       events: [{ title: "송년음악회", start: today, end: today }],
@@ -19,7 +19,7 @@ describe("오늘 할 일", () => {
     expect(lines.length).toBe(MAX_TODO);
     expect(lines.map((l) => l.kind)).toEqual(["예비특보", "배출", "날씨", "장날"]);
     expect(lines[0].text).toBe("내일 새벽·오전 풍랑 예비특보");
-    expect(lines[1].text).toBe("오늘 오후 3시부터 플라스틱·페트병·스티로폼 배출");
+    expect(lines[1].text).toBe("오늘 오후 3시부터 플라스틱·비닐·스티로폼 배출");
     expect(lines[2].text).toBe("오늘 바람 4.6m/s, 비 소식 없음: 빨래 널기 괜찮아요");
     expect(lines[3].text).toBe("중문오일시장이 열려요");
   });

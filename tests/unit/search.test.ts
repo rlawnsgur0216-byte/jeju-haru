@@ -29,7 +29,8 @@ describe("생활 단어 정답 카드", () => {
   it("배출 품목 이름(규칙 파일 그대로)과 뒤에 붙은 말", () => {
     expect(answerTopic("스티로폼")).toEqual({ kind: "waste-item", itemId: "styrofoam" });
     expect(answerTopic("스티로폼 언제 버려")).toEqual({ kind: "waste-item", itemId: "styrofoam" });
-    expect(answerTopic("페트병 배출 요일")).toEqual({ kind: "waste-item", itemId: "pet" });
+    expect(answerTopic("플라스틱 배출 요일")).toEqual({ kind: "waste-item", itemId: "plastic" });
+    expect(answerTopic("페트병 배출 요일")).toEqual({ kind: "waste-item", itemId: "plastic" });
     expect(coreWord("페트병 배출 요일")).toBe("페트병");
   });
   it("배출·장날·행사 묶음 낱말", () => {

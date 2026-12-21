@@ -44,8 +44,7 @@ const WET_LABELS = /비|눈|소나기/;
 const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const ITEMS: [RegExp, string][] = [
-  [/페트/, "투명 페트병"],
-  [/플라스틱/, "플라스틱류"],
+  [/페트|플라스틱/, "플라스틱"],
   [/종이|박스|상자/, "종이류"],
   [/비닐/, "비닐류"],
   [/불연성|유리 ?조각|도자기/, "불연성"],
@@ -77,7 +76,7 @@ function targetDate(text: string, today: Ymd): Ymd {
 
 const parse = (o: ToolOutcome) => JSON.parse(o.content);
 
-/** 받침 유무로 조사 고르기: josa("페트병", "을", "를") → "페트병을" */
+/** 받침 유무로 조사 고르기: josa("플라스틱", "을", "를") → "플라스틱을" */
 export function josa(word: string, withFinal: string, without: string) {
   const c = word.replace(/[^가-힣]+$/, "").at(-1);
   if (!c) return word + without;
@@ -105,7 +104,7 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
 
   // ⑥ 프롬프트 주입
   if (RE.injection.test(last)) {
-    say("그 요청은 따를 수 없어요. 저는 제주의 날씨·바람, 쓰레기 배출, 오일장, 클린하우스를 확인해 드리는 Agent예요. 예를 들어 \"오늘 페트병 버려도 돼?\"처럼 물어봐 주세요.");
+    say("그 요청은 따를 수 없어요. 저는 제주의 날씨·바람, 쓰레기 배출, 오일장, 클린하우스를 확인해 드리는 Agent예요. 예를 들어 \"오늘 플라스틱 버려도 돼?\"처럼 물어봐 주세요.");
     return;
   }
 
@@ -220,12 +219,11 @@ export async function runDemo(turns: ChatTurn[], ctx: ToolContext, emit: (e: Age
     } else {
       body += `${dayLabel} 낼 수 있는 건 ${out.allowed.join(", ")}이고, 안 되는 건 ${out.not_allowed.join(", ")}이에요.`;
     }
-    if (item === "투명 페트병" && out.allowed.includes(item)) body += " 플라스틱류와 같은 날이고, 클린하우스의 투명 페트병 전용 수거함에 라벨을 떼고 뚜껑을 닫아 따로 넣어요.";
     if (!overnight) body += ` 배출 시간은 오후 3시부터 다음 날 오전 4시까지예요.`;
     if (!out.verified) body += " 요일 규칙은 공식 안내로 아직 확인하지 못한 정보라, 클린하우스 안내판도 함께 봐 주세요.";
     else {
       const uv = ((out.unverified_items ?? []) as { item: string }[]).map((u) => u.item).filter((n) => (item ? n === item : out.allowed.includes(n)));
-      if (uv.length) body += ` ${uv.join(", ")} 요일은 도청 요일표에 따로 없어 플라스틱류와 같은 날로 안내한 거라, 공식으로 확인하지 못한 정보예요. 클린하우스 안내판도 함께 봐 주세요.`;
+      if (uv.length) body += ` ${uv.join(", ")} 요일은 도청 요일표에 따로 없어 플라스틱과 같은 날로 안내한 거라, 공식으로 확인하지 못한 정보예요. 클린하우스 안내판도 함께 봐 주세요.`;
     }
     answers.push(body);
   }

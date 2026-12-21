@@ -1,15 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { wasteForDate, disposalNow, disposalWindow, ruleFor, wasteData, nextDayFor, type WasteFile } from "@/lib/waste";
+import { itemDays, wasteForDate, disposalNow, disposalWindow, ruleFor, wasteData, nextDayFor, type WasteFile } from "@/lib/waste";
 
 // 2026-12-13(일) ~ 2026-12-19(토)
 const WEEK: Record<string, { ok: string[]; no: string[] }> = {
-  "2026-12-13": { ok: ["plastic", "pet", "vinyl"], no: ["paper", "nonburnable"] }, // 일
-  "2026-12-14": { ok: ["plastic", "pet"], no: ["paper", "vinyl", "nonburnable"] }, // 월
-  "2026-12-15": { ok: ["paper", "nonburnable"], no: ["plastic", "pet", "vinyl"] }, // 화
-  "2026-12-16": { ok: ["plastic", "pet"], no: ["paper", "vinyl", "nonburnable"] }, // 수
-  "2026-12-17": { ok: ["paper", "vinyl"], no: ["plastic", "pet", "nonburnable"] }, // 목
-  "2026-12-18": { ok: ["plastic", "pet"], no: ["paper", "vinyl", "nonburnable"] }, // 금
-  "2026-12-19": { ok: ["paper", "nonburnable"], no: ["plastic", "pet", "vinyl"] }, // 토
+  "2026-12-13": { ok: ["plastic", "vinyl"], no: ["paper", "nonburnable"] }, // 일
+  "2026-12-14": { ok: ["plastic"], no: ["paper", "vinyl", "nonburnable"] }, // 월
+  "2026-12-15": { ok: ["paper", "nonburnable"], no: ["plastic", "vinyl"] }, // 화
+  "2026-12-16": { ok: ["plastic"], no: ["paper", "vinyl", "nonburnable"] }, // 수
+  "2026-12-17": { ok: ["paper", "vinyl"], no: ["plastic", "nonburnable"] }, // 목
+  "2026-12-18": { ok: ["plastic"], no: ["paper", "vinyl", "nonburnable"] }, // 금
+  "2026-12-19": { ok: ["paper", "nonburnable"], no: ["plastic", "vinyl"] }, // 토
 };
 
 describe("요일별 배출 — 7일 전부", () => {
@@ -26,7 +26,7 @@ describe("요일별 배출 — 7일 전부", () => {
   }
   it("표시용 칩은 같은 이름을 합친다", () => {
     const w = wasteForDate("2026-12-16");
-    expect(w.allowedChips).toEqual(["일반·음식물", "캔·병", "스티로폼", "플라스틱", "페트병"]);
+    expect(w.allowedChips).toEqual(["일반·음식물", "캔·병", "스티로폼", "플라스틱"]);
     expect(w.notAllowedChips).toEqual(["종이", "비닐", "불연성"]);
     expect(w.badges).toEqual(["플"]);
   });
@@ -79,7 +79,7 @@ describe("규칙 파일이 바뀌면 결과가 바뀐다", () => {
 
 describe("오늘 화면 요약 칩", () => {
   it("요일별 품목이 먼저, 매일 품목(스티로폼 포함)은 뒤", () => {
-    expect(wasteForDate("2026-12-16").homeAllowedChips).toEqual(["플라스틱", "페트병", "스티로폼", "캔·병", "일반·음식물"]);
+    expect(wasteForDate("2026-12-16").homeAllowedChips).toEqual(["플라스틱", "스티로폼", "캔·병", "일반·음식물"]);
     expect(wasteForDate("2026-12-15").homeAllowedChips).toEqual(["종이", "불연성", "스티로폼", "캔·병", "일반·음식물"]);
   });
 });
@@ -99,5 +99,15 @@ describe("홈 배출 카드 문구(밤 12시 정각에 날짜가 바뀜)", () =>
   it("월말·연말 경계", () => {
     expect(disposalWindow(new Date("2026-12-31T03:00:00Z")).text).toBe("31일 오후 3시부터 1일 오전 4시까지 배출 가능");
     expect(disposalWindow(new Date("2026-12-31T15:30:00Z")).overnight).toEqual({ date: "2026-12-31", label: "31일 품목" });
+  });
+});
+
+describe("품목별 배출 요일표(AI에게 주는 값)", () => {
+  it("플라스틱은 월·수·금·일, 스티로폼은 매일, 페트병은 따로 없다", () => {
+    const days = itemDays(wasteData.rules[0]);
+    expect(days["플라스틱"]).toBe("월·수·금·일");
+    expect(days["종이류"]).toBe("화·목·토");
+    expect(days["스티로폼"]).toBe("매일");
+    expect(JSON.stringify(wasteData)).not.toContain("페트");
   });
 });

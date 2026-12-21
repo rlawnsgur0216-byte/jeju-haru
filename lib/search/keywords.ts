@@ -9,7 +9,7 @@ export function normQuery(s: string): string {
   return s.replace(/[^0-9a-z가-힣]/gi, "").toLowerCase();
 }
 
-/** 생활 단어 뒤에 흔히 붙는 말("스티로폼 언제 버려", "페트병 배출 요일")은 떼고 본다 */
+/** 생활 단어 뒤에 흔히 붙는 말("스티로폼 언제 버려", "플라스틱 배출 요일")은 떼고 본다 */
 const TAIL = /(배출일|배출요일|배출|버리는날|버리는요일|버리기|버려요|버려|버리|언제|요일|날짜|시간|가능|되나요|돼|되)+$/;
 
 export function coreWord(q: string): string {
@@ -20,8 +20,8 @@ export function coreWord(q: string): string {
 
 /** 배출 품목 이름 → 품목 id. 규칙 파일의 label·chip에서 만들고, 줄임말 몇 개만 더한다(뜻을 바꾸지 않는 같은 이름) */
 const ITEM_ALIASES: Record<string, string[]> = {
-  pet: ["페트", "투명페트"],
-  plastic: ["플라스틱"],
+  // 페트병은 플라스틱에 포함: 이 말로 찾아도 플라스틱 답을 보여 준다
+  plastic: ["플라스틱류", "페트", "페트병", "투명페트", "투명페트병"],
   general: ["종량제", "종량제봉투", "일반쓰레기"],
   food: ["음식물", "음식물쓰레기"],
   can: ["캔", "고철"],

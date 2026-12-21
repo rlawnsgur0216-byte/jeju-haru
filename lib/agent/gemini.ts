@@ -6,6 +6,7 @@ import { formatClock, formatLong, kst } from "../date";
 import { runTool, TOOL_DEFS, type ToolContext } from "./tools";
 import { LIMITS, type AgentEvent, type ChatTurn } from "./types";
 import { checkGrounding } from "./grounding";
+import { sayPlastic } from "./wording";
 import { needsLiveData } from "./intent";
 
 /** 기본 모델(사용자 결정 2026-12-17): 가벼운 Flash-Lite. 3.8 Flash가 붐벼 자주 503·무응답이었다. AI_MODEL로 바꿀 수 있다. */
@@ -170,7 +171,7 @@ export async function runGemini(turns: ChatTurn[], ctx: ToolContext, emit: (e: A
         });
         continue;
       }
-      emit({ type: "text", delta: text });
+      emit({ type: "text", delta: sayPlastic(text) });
       if (!g.ok) emit({ type: "text", delta: `\n\n※ 일부 값(${g.missing.join(", ")})은 앱 자료에서 확인하지 못했어요. 공식 안내로 확인해 주세요.` });
       return;
     }

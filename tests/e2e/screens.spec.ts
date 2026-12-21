@@ -203,7 +203,7 @@ test.describe("390px 첫 화면", () => {
     await page.goto("/ask");
     await settle(page);
     await expect(page.getByText("데모", { exact: true }).first()).toBeVisible();
-    await page.getByRole("textbox").fill("오늘 페트병 버려도 돼?");
+    await page.getByRole("textbox").fill("오늘 플라스틱 버려도 돼?");
     await page.keyboard.press("Enter");
     await expect(page.getByText("확인한 정보")).toBeVisible();
     await expect(page.getByText(/낼 수 (있는|없는) (날|시간)/)).toBeVisible(); // 서버는 실제 시각 기준

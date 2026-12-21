@@ -7,7 +7,7 @@ export const PENDING_QUESTION_KEY = "jh.pendingQuestion";
 export const MAX_QUESTION = 300;
 
 /** 질문창. onSubmit이 없으면 물어보기 화면으로 질문을 넘긴다(주소창에 질문을 싣지 않음). */
-export function AskBar({ placeholder = "오늘 페트병 버려도 돼?", onSubmit, disabled }: { placeholder?: string; onSubmit?: (q: string) => void; disabled?: boolean }) {
+export function AskBar({ placeholder = "오늘 플라스틱 버려도 돼?", onSubmit, disabled }: { placeholder?: string; onSubmit?: (q: string) => void; disabled?: boolean }) {
   const [q, setQ] = useState("");
   const router = useRouter();
 

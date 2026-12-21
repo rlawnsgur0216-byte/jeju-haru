@@ -38,11 +38,12 @@ describe("Agent 시나리오(데모 모드)", () => {
     expect(second.text).toContain("데모 자료");
   });
 
-  it("② 오늘 페트병 배출: 수요일이라 가능", async () => {
+  it("② 페트병이라고 물어도 플라스틱으로 답한다: 수요일이라 가능", async () => {
     const r = await ask([{ role: "user", content: "오늘 페트병 버려도 돼?" }]);
     expect(r.tools.map((t) => t.name)).toEqual(["get_waste_rules"]);
     expect(r.text).toContain("낼 수 있는 날");
-    expect(r.text).toContain("전용 수거함");
+    expect(r.text).toContain("플라스틱을");
+    expect(r.text).not.toContain("페트");
     expect(r.text).not.toContain("확인하지 못한 정보");
   });
 
@@ -108,7 +109,7 @@ describe("새벽 배출 안내", () => {
 describe("조사", () => {
   it("받침에 따라 고른다", async () => {
     const { josa } = await import("@/lib/agent/demo");
-    expect(josa("페트병", "을", "를")).toBe("페트병을");
+    expect(josa("플라스틱", "을", "를")).toBe("플라스틱을");
     expect(josa("종이류", "을", "를")).toBe("종이류를");
     expect(josa("가파리", "은", "는")).toBe("가파리는");
   });

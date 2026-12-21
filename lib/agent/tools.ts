@@ -2,7 +2,7 @@
 import { preliminaryShort } from "../sea/warnText";
 import { z } from "zod";
 import { addDays, diffDays, formatMonthDay, kst, range, WEEKDAYS, dayOfWeek, type Ymd, toValidYmd } from "../date";
-import { wasteForDate, disposalNow, wasteData, type Region } from "../waste";
+import { wasteForDate, disposalNow, itemDays, wasteData, type Region } from "../waste";
 import { marketsOn, daysLabel, marketData } from "../markets";
 import { PLACES, placeById, type Place } from "../locations";
 import { getWeather } from "../weather/service";
@@ -74,7 +74,7 @@ export const TOOL_DEFS = [
   },
   {
     name: "get_waste_rules",
-    description: "제주 클린하우스 요일별 배출 규칙으로 그 날짜에 낼 수 있는 품목과 안 되는 품목, 배출 시간, 확인 여부를 돌려준다. date를 비우면 지금 배출 기준일.",
+    description: "제주 클린하우스 요일별 배출 규칙으로 그 날짜에 낼 수 있는 품목과 안 되는 품목, 품목별 배출 요일표(item_days), 배출 시간, 확인 여부를 돌려준다. date를 비우면 지금 배출 기준일.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -230,11 +230,11 @@ export async function runTool(name: string, rawInput: unknown, ctx: ToolContext)
           now_status: input.date ? undefined : dn.status,
           allowed: w.allowed.map((i) => i.label),
           not_allowed: w.notAllowed.map((i) => i.label),
+          item_days: itemDays(w.rule),
           hours: w.rule.hours,
           exceptions: w.rule.exceptions,
           pending_change: w.rule.pending_change,
           verified: w.rule.verified,
-          pet_note: w.rule.pet_note,
           unverified_items: (w.rule.unverified_items ?? []).map((u) => ({ item: wasteData.items.find((i) => i.id === u.id)?.label ?? u.id, note: u.note })),
           source_name: w.rule.source_name,
           last_verified: w.rule.last_verified,
