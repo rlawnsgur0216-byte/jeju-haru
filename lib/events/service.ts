@@ -6,6 +6,7 @@ import { addDays, kst, type Ymd } from "../date";
 import { ApiError } from "../sea/parse";
 import { eventItems, mergeEvents, parseEvents } from "./parse";
 import { cultureSource, fetchCulture } from "./culture";
+import { fetchKopis, kopisSource } from "./kopis";
 import { curatedEvents } from "./curated";
 import { catalog, enrichEvents, vjSource } from "../photos/visitjeju";
 import type { EventsPayload, JejuEvent } from "./types";
@@ -15,6 +16,8 @@ const STALE_MAX = 24 * 60 * 60 * 1000;
 let last: { at: number; day: Ymd; data: EventsPayload } | null = null;
 /** 문화정보원 자료의 마지막 성공본(이 출처만 실패하면 이걸 대신 쓴다) */
 let lastCulture: { at: number; list: JejuEvent[] } | null = null;
+/** KOPIS 공연 자료의 마지막 성공본 */
+let lastKopis: { at: number; list: JejuEvent[] } | null = null;
 
 const source = { name: conf.source_name, url: conf.source_url, license: conf.license };
 const compact = (d: Ymd) => d.replaceAll("-", "");
@@ -113,7 +116,14 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
   if (last && last.day === from && now.getTime() - last.at < TTL) return last.data;
   try {
     // 비짓제주는 날짜가 없어 행사를 더하지 않고, 같은 행사에 공식 안내 주소·사진만 붙인다(키가 없거나 실패하면 빈 목록)
-    const [tour, culture, vj] = await Promise.allSettled([fetchLive(key, from, to), fetchCulture(key, from, to, conf.lookback_days), catalog("events")]);
+    // KOPIS 공연은 키(KOPIS_API_KEY)가 있을 때만 부른다
+    const kopisKey = process.env.KOPIS_API_KEY;
+    const [tour, culture, vj, kop] = await Promise.allSettled([
+      fetchLive(key, from, to),
+      fetchCulture(key, from, to, conf.lookback_days),
+      catalog("events"),
+      kopisKey ? fetchKopis(kopisKey, from, to) : Promise.resolve(null),
+    ]);
     if (tour.status === "rejected") throw tour.reason;
     let extraStatus: "live" | "pending" | "error" | "stale" = culture.status === "fulfilled" ? "live" : culture.reason instanceof ApiError && culture.reason.notApproved ? "pending" : "error";
     if (culture.status === "rejected" && extraStatus === "error") console.warn("[events] 문화정보 실패:", culture.reason instanceof Error ? culture.reason.message : "");
@@ -124,9 +134,20 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
       extraList = lastCulture.list.filter((e) => e.end >= from && e.start <= to);
       extraStatus = "stale";
     }
+    // KOPIS: 성공 → 그대로, 키 오류 → 승인 대기, 그 밖의 실패 → 마지막 성공본(있으면)
+    let kopStatus: "live" | "pending" | "error" | "stale" = kop.status === "fulfilled" ? "live" : kop.reason instanceof ApiError && kop.reason.notApproved ? "pending" : "error";
+    let kopList = kop.status === "fulfilled" ? (kop.value ?? []) : [];
+    if (kop.status === "fulfilled" && kop.value) lastKopis = { at: now.getTime(), list: kop.value };
+    if (kop.status === "rejected") {
+      console.warn("[events] KOPIS 실패:", kop.reason instanceof Error ? kop.reason.message : "");
+      if (kopStatus === "error" && lastKopis && now.getTime() - lastKopis.at < STALE_MAX) {
+        kopList = lastKopis.list.filter((e) => e.end >= from && e.start <= to);
+        kopStatus = "stale";
+      }
+    }
     const curated = curatedEvents(from, to);
     if (curated.invalid) console.warn(`[events] 직접 정리 파일에서 형식이 틀린 항목 ${curated.invalid}개를 뺐어요`);
-    const merged = mergeEvents(tour.value, extraList, curated.events);
+    const merged = mergeEvents(tour.value, extraList, kopList, curated.events);
     const vjItems = vj.status === "fulfilled" ? vj.value : [];
     const { events, matched } = enrichEvents(merged, vjItems);
     const data: EventsPayload = {
@@ -135,6 +156,9 @@ export async function getEvents(now: Date = new Date()): Promise<EventsPayload> 
       events,
       verified: conf.verified,
       extra: [{ name: cultureSource.name, url: cultureSource.url, status: extraStatus, count: extraList.length, verified: cultureSource.verified, ...(extraStatus === "stale" && lastCulture ? { fetchedAt: new Date(lastCulture.at).toISOString() } : {}) },
+        ...(kopisKey
+          ? [{ name: kopisSource.name, url: kopisSource.url, status: kopStatus, count: kopList.length, verified: kopisSource.verified, label: "공연", ...(kopStatus === "stale" && lastKopis ? { fetchedAt: new Date(lastKopis.at).toISOString() } : {}) }]
+          : []),
         ...(process.env.VISITJEJU_API_KEY
           ? [{ name: vjSource.name, url: vjSource.url, status: vjItems.length ? ("live" as const) : ("error" as const), count: matched, verified: vjSource.verified, label: "공식 안내·사진", liveText: `${matched}개 행사에 비짓제주 공식 안내를 연결했어요` }]
           : []),

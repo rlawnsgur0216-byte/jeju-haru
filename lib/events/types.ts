@@ -12,8 +12,8 @@ export interface JejuEvent {
   link: string;
   /** link가 행사 공식 홈페이지·상세 주소면 official, 없어서 검색 결과로 대신하면 search */
   linkType?: "official" | "search";
-  /** 어느 출처에서 왔는지(합칠 때 표시용): tour 관광공사, culture 문화정보원, curated 직접 정리 */
-  origin?: "tour" | "culture" | "curated";
+  /** 어느 출처에서 왔는지(합칠 때 표시용): tour 관광공사, culture 문화정보원, kopis 공연예술통합전산망, curated 직접 정리 */
+  origin?: "tour" | "culture" | "kopis" | "curated";
   /** 직접 정리한 항목만: 공식 확인 여부(false면 화면에 '확인 필요') */
   verified?: boolean;
   /** 공연·전시 같은 분류(문화정보 자료만, 관광공사 행사는 비움) */

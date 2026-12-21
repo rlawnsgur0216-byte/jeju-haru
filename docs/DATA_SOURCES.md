@@ -55,6 +55,11 @@
 - 바람 체감 설명(`data/wind-scale.json`): 보퍼트 풍력계급(WMO) 풍속 구간 + [기상청 기상특보 발표기준](https://www.weather.go.kr/w/forecast/guide/standard.do)(강풍주의보 육상 평균 14m/s, 경보 21m/s).
 - 한라산 통제 안내 링크: [한라산국립공원](https://www.jeju.go.kr/hallasan/index.htm).
 
+## 공연 — KOPIS 공연예술통합전산망 — `data/kopis-source.json`, `lib/events/kopis.ts`
+| 자료 | API | 이용조건 | 상태 |
+|---|---|---|---|
+| 공연목록(제주) | [KOPIS OPEN API](https://www.kopis.or.kr/por/cs/openapi/openApiInfo.do?menuId=MNU_00074) — pblprfr | 출처 표시 필수: "출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)", 키 1인 1개·공유 불가 | 코드 준비(2026-12-21), 키 KOPIS_API_KEY 넣으면 켜짐. 제주 시도코드 50은 확인 필요 → 응답 area에 제주인 것만 사용 |
+
 ## 동네 목록 — `data/locations.json`
 - 대표 19곳의 좌표는 [기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do) 활용가이드 첨부 '격자_위경도(2610)'의 읍면동 대표 지점(2026-12-16 확인). 격자 X·Y는 LCC 공식으로 계산하고, 공식 목록 값과 같은지 단위 테스트로 확인.
 - 중기기온 예보구역 코드(제주 11G00201, 서귀포 11G00401, 성산 11G00101, 고산 11G00501)는 [중기예보 조회서비스](https://www.data.go.kr/data/15059468/openapi.do) 활용가이드 첨부 '중기기온예보구역코드_2025.12'로 확인. 하늘상태(SKY)·강수형태(PTY) 코드는 단기예보 활용가이드(261019) 코드표로 확인.
