@@ -214,6 +214,24 @@ export function MyTodoCard({
         </button>
       )}
 
+      {/* 직접 추가한 일정은 자동 일정 바로 아래(입력칸 위)에 이어서 보인다 */}
+      {items.length > 0 && (
+        <ul aria-label="직접 추가한 일정">
+          {items.map((it) => (
+            <Row
+              key={it.id}
+              label={it.text}
+              done={it.done}
+              onToggle={() => saveMine(toggleMyTodo(days, today, it.id))}
+              onRemove={() => saveMine(removeMyTodo(days, today, it.id))}
+              removeLabel={`${it.text} 지우기`}
+            >
+              <span className={`block break-keep text-body ${it.done ? "text-ink-tertiary line-through" : "text-ink-primary"}`}>{it.text}</span>
+            </Row>
+          ))}
+        </ul>
+      )}
+
       <h3 className="mt-3 text-label font-semibold text-ink-secondary">일정 추가</h3>
       <form onSubmit={submit} className="mt-1.5 flex items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
@@ -242,24 +260,7 @@ export function MyTodoCard({
           <Undo2 size={16} strokeWidth={1.75} aria-hidden /> 어제 못 한 일 {left.length}개 가져오기
         </button>
       )}
-      {items.length === 0 ? (
-        <p className="py-3 text-center text-caption text-ink-secondary">오늘 하기로 한 일을 적어 보세요.</p>
-      ) : (
-        <ul className="mt-1">
-          {items.map((it) => (
-            <Row
-              key={it.id}
-              label={it.text}
-              done={it.done}
-              onToggle={() => saveMine(toggleMyTodo(days, today, it.id))}
-              onRemove={() => saveMine(removeMyTodo(days, today, it.id))}
-              removeLabel={`${it.text} 지우기`}
-            >
-              <span className={`block break-keep text-body ${it.done ? "text-ink-tertiary line-through" : "text-ink-primary"}`}>{it.text}</span>
-            </Row>
-          ))}
-        </ul>
-      )}
+
       <div className="mt-4">
         <RouteCard place={place} now={now} weather={w} sea={sea.data ?? null} />
       </div>
