@@ -146,6 +146,16 @@ export function homeEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>
   return { main: [...short.filter(thisWeek), ...short.filter((e) => !thisWeek(e))], long: ongoing.filter(isLongRun) };
 }
 
+/** 이번 주(오늘~6일 뒤)에 하루라도 열리는 행사. 행사 탭의 '지금 열리는 행사' + '이번 주에 시작'과 같은 묶음.
+ *  곧 끝나는 순(같으면 먼저 시작한 순), 6개월 넘는 상설·장기 전시는 long으로 따로 */
+export function weekOpenEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd): { main: T[]; long: T[] } {
+  const last = addDays(today, 6);
+  const open = list
+    .filter((e) => e.start <= last && e.end >= today)
+    .sort((a, b) => a.end.localeCompare(b.end) || a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
+  return { main: open.filter((e) => !isLongRun(e)), long: open.filter(isLongRun) };
+}
+
 /** 곧 시작하는 행사(내일 이후 시작, 가까운 순) — 행사가 적은 날 빈 칸 대신 보여 준다 */
 export function soonEvents<T extends Pick<JejuEvent, "start" | "end" | "title">>(list: T[], today: Ymd, n = 3): T[] {
   return upcomingEvents(list, today).slice(0, n);

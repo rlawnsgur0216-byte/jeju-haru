@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { eventBadge, eventItems, ongoingEvents, parseEvents, upcomingEvents } from "@/lib/events/parse";
-import { thisWeekEvents } from "@/components/EventsCard";
+import { eventBadge, eventItems, ongoingEvents, parseEvents, upcomingEvents, weekOpenEvents } from "@/lib/events/parse";
 import { getEvents } from "@/lib/events/service";
 
 const LINK = "https://korean.visitkorea.or.kr/search/search_list.do?keyword=";
@@ -90,10 +89,12 @@ describe("오늘 진행 중 / 다가오는 행사 나누기", () => {
   });
 });
 
-describe("주간 카드: 이번 주(내일~6일 뒤)에 시작하는 행사만", () => {
+describe("주간 카드: 이번 주(오늘~6일 뒤)에 열리는 행사(행사 탭과 같은 묶음)", () => {
   const mk = (title: string, start: string, end = start) => ({ id: title, title, start, end, addr: null, tel: null, link: "" });
-  it("오늘 시작·진행 중은 빼고, 7일째부터는 행사 탭으로(연말 경계)", () => {
-    const list = [mk("진행", "2026-12-20", "2027-01-02"), mk("오늘", "2026-12-28"), mk("내일", "2026-12-29"), mk("엿새 뒤", "2027-01-03"), mk("이레 뒤", "2027-01-04")];
-    expect(thisWeekEvents(list, "2026-12-28").map((e) => e.title)).toEqual(["내일", "엿새 뒤"]);
+  it("진행 중·오늘·이번 주 시작은 넣고, 어제 끝남·7일째 시작은 빼고, 곧 끝나는 순(연말 경계)", () => {
+    const list = [mk("어제 끝", "2026-12-20", "2026-12-27"), mk("진행", "2026-12-20", "2027-01-02"), mk("오늘", "2026-12-28"), mk("내일", "2026-12-29"), mk("엿새 뒤", "2027-01-03"), mk("이레 뒤", "2027-01-04"), mk("장기", "2026-06-01", "2027-06-01")];
+    const w = weekOpenEvents(list, "2026-12-28");
+    expect(w.main.map((e) => e.title)).toEqual(["오늘", "내일", "진행", "엿새 뒤"]);
+    expect(w.long.map((e) => e.title)).toEqual(["장기"]);
   });
 });

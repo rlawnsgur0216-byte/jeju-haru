@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { LogoMark } from "../Logo";
 import Link from "next/link";
-import { Check, MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
+import { MapPin, Sparkles, Store, Trash2, Wind } from "lucide-react";
 import { dayOfWeek, formatClock, formatMonthDay, kst, WEEKDAYS } from "@/lib/date";
 import { wasteForDate, disposalWindow, verifyAge } from "@/lib/waste";
 import { marketsOn, daysLabel, upcomingDates, marketData, splitNearby, kmLabel, dday, NEARBY_KM } from "@/lib/markets";
@@ -210,9 +210,9 @@ function HeroCard({ w, sea, onRefresh, refreshing }: { w: WeatherPayload; sea: R
       <WindFeelLine now={w.now.wind} restMax={w.rest?.windMax ?? null} maxAt={w.rest?.windMaxAt ?? null} />
 
       <div className="mt-2.5 border-t border-on-deep/15 pt-2">
-        <ol className="grid grid-cols-5 text-center" aria-label="시간대별 예보">
+        <ol className="no-scrollbar -mx-1 flex snap-x overflow-x-auto text-center" aria-label="시간대별 예보(앞으로 24시간, 옆으로 넘겨 보기)" tabIndex={0}>
           {w.hourly.map((s) => (
-            <li key={s.at} className="flex flex-col items-center gap-0.5">
+            <li key={s.at} className="flex w-2/11 shrink-0 snap-start flex-col items-center gap-0.5">
               <span className="text-label text-on-deep-muted">{s.label}</span>
               <WeatherIcon cond={s.cond} size={22} className="text-on-deep" />
               <span className="font-num text-num-s">{s.temp ?? "–"}°</span>
@@ -262,9 +262,8 @@ function WasteCard({ now }: { now: Date }) {
       ) : (
         <>
           <p className="mt-1 font-num text-caption text-ink-secondary">{d.text}</p>
-          <div className="mt-2.5 flex items-start gap-2">
-            <Check size={18} strokeWidth={1.75} className="mt-1 shrink-0 text-ok" aria-label="오늘 낼 수 있어요" />
-            <ul className="flex flex-wrap gap-1.5">
+          <div className="mt-2.5">
+            <ul className="flex flex-wrap gap-1.5" aria-label="오늘 낼 수 있는 품목">
               {w.homeAllowedChips.map((c) => (
                 <li key={c}>
                   <Chip tone="ok">{c}</Chip>

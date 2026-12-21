@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { toGrid } from "@/lib/weather/grid";
-import { vilageBase, ncstBase, midTmFc, groupVilage, summarizeShortDay, midDay, condFromText, hourlySlots, earlyVilageBase, restOfToday } from "@/lib/weather/kma";
+import { vilageBase, ncstBase, midTmFc, groupVilage, summarizeShortDay, midDay, condFromText, hourlySlots, slotLabel, earlyVilageBase, restOfToday } from "@/lib/weather/kma";
 import { composeWeather } from "@/lib/weather/service";
 import { demoWeather } from "@/lib/weather/demo";
 import { placeById, PLACES } from "@/lib/locations";
@@ -42,10 +42,17 @@ describe("응답 정리(fixture)", () => {
     expect(d.windMax).toBe(12);
     expect(d.cond).toBe("mostly-cloudy");
   });
-  it("시간대 5칸: 지금 + 3시간 간격", () => {
+  it("시간대: 지금 + 24시간 안의 3시간 간격(예보 있는 칸만)", () => {
     const s = hourlySlots({ ymd: "2026-12-16", hour: 10 }, grid, { temp: 9, cond: "clear", wind: 11 });
-    expect(s.map((x) => x.label)).toEqual(["지금", "12시", "15시", "18시", "21시"]);
-    expect(s[1].wind).toBe(12);
+    expect(s[0].label).toBe("지금");
+    expect(s[1]).toMatchObject({ label: "12시", wind: 12 });
+    // 마지막 칸은 24시간을 넘지 않는다(다음 날 09시까지)
+    expect(s.every((x) => x.at <= "2026-12-17 10:00")).toBe(true);
+  });
+  it("시간대 이름: 다음 날 0시는 '내일 0시'", () => {
+    expect(slotLabel(0, true)).toBe("내일 0시");
+    expect(slotLabel(3, true)).toBe("3시");
+    expect(slotLabel(21, false)).toBe("21시");
   });
   it("중기예보 텍스트 → 날씨", () => {
     expect(condFromText("흐리고 비")).toBe("rain");
@@ -99,7 +106,9 @@ describe("데모 날씨", () => {
     expect(a.mode).toBe("demo");
     expect(a.daily).toHaveLength(7);
     expect(a.daily[0]).toEqual(b.daily[0]);
-    expect(a.hourly).toHaveLength(5);
+    // 지금 + 24시간 안 3시간 간격 8칸(10시 → 12·15·18·21·0·3·6·9시)
+    expect(a.hourly).toHaveLength(9);
+    expect(a.hourly[5].label).toBe("내일 0시");
   });
 });
 

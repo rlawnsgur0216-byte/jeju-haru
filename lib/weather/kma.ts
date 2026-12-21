@@ -231,21 +231,28 @@ export function timelineSlots(nowParts: { ymd: Ymd; hour: number }, grid: Grid):
   return out;
 }
 
-/** 지금 + 이후 3시간 간격 4칸 */
+/** 시간대 줄에 보여 줄 범위: 지금부터 24시간 */
+export const HOURLY_SPAN_H = 24;
+
+/** 시간대 이름: 다음 날 0시는 "내일 0시"로 날짜가 바뀐 걸 알린다 */
+export function slotLabel(realH: number, nextDay: boolean): string {
+  return nextDay && realH === 0 ? "내일 0시" : `${realH}시`;
+}
+
+/** 지금 + 이후 24시간 안의 3시간 간격(최대 8칸, 예보가 있는 칸만) */
 export function hourlySlots(nowParts: { ymd: Ymd; hour: number }, grid: Grid, current: { temp: number | null; cond: Cond; wind: number | null }): HourSlot[] {
   const slots: HourSlot[] = [
     { label: "지금", at: `${nowParts.ymd} ${pad(nowParts.hour)}:00`, ...current },
   ];
-  let h = nowParts.hour + 1;
-  let date = nowParts.ymd;
-  while (slots.length < 5 && h < 24 * 3) {
+  for (let h = nowParts.hour + 1; h <= nowParts.hour + HOURLY_SPAN_H; h++) {
     const realH = h % 24;
-    date = addDays(nowParts.ymd, Math.floor(h / 24));
+    const dayIdx = Math.floor(h / 24);
+    const date = addDays(nowParts.ymd, dayIdx);
     if (realH % 3 === 0) {
       const v = grid.get(date)?.get(`${pad(realH)}00`);
       if (v) {
         slots.push({
-          label: `${realH}시`,
+          label: slotLabel(realH, dayIdx > 0),
           at: `${date} ${pad(realH)}:00`,
           cond: condFrom(num(v.SKY), num(v.PTY)),
           temp: num(v.TMP),
@@ -253,7 +260,6 @@ export function hourlySlots(nowParts: { ymd: Ymd; hour: number }, grid: Grid, cu
         });
       }
     }
-    h++;
   }
   return slots;
 }

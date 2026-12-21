@@ -1,13 +1,13 @@
 "use client";
 // 제주 행사: 한국관광공사 행사정보 + 한국문화정보원 공연·전시 + 직접 정리(제주 전체, 앞으로 60일).
 // 오늘 화면(variant "now")은 지금 열리는 행사(이번 주에 시작·끝나는 것 먼저, 6개월 넘는 상설·장기 전시는 따로 한 줄),
-// 주간 화면(variant "week")은 이번 주(내일~6일 뒤)에 새로 시작하는 행사만 보여 줘 겹치지 않게 한다. 행사가 없으면 '곧 시작하는 행사'를 대신 보여 준다.
+// 주간 화면(variant "week")은 이번 주(오늘~6일 뒤)에 열리는 행사를 곧 끝나는 순으로 보여 준다(행사 탭과 같은 묶음). 행사가 없으면 '곧 시작하는 행사'를 대신 보여 준다.
 // 전체 목록은 행사 탭(/events). 누르면 '대한민국 구석구석'에서 자세히 본다.
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarHeart, ExternalLink, MapPin, Palette, PartyPopper, Ticket } from "lucide-react";
 import { addDays, dayOfWeek, formatMonthDay, formatRange, kst, WEEKDAYS, type Ymd } from "@/lib/date";
-import { eventBadge, homeEvents, soonEvents, upcomingEvents } from "@/lib/events/parse";
+import { eventBadge, homeEvents, soonEvents, weekOpenEvents } from "@/lib/events/parse";
 import type { EventsPayload, JejuEvent } from "@/lib/events/types";
 import { Card, Chip, DemoChip, ErrorState, LoadingBlock, RefreshButton } from "./ui";
 import { useEvents } from "./hooks";
@@ -26,18 +26,13 @@ type Variant = "now" | "week";
 
 const TEXT: Record<Variant, { title: string; empty: string; show: number }> = {
   now: { title: "지금 열리는 제주 행사", empty: "오늘 진행 중인 제주 행사가 없어요.", show: 2 },
-  week: { title: "다가오는 제주 행사", empty: "이번 주에 새로 시작하는 제주 행사가 없어요.", show: 2 },
+  week: { title: "이번 주 제주 행사", empty: "이번 주에 열리는 제주 행사가 없어요.", show: 2 },
 };
 
 function dateText(start: Ymd, end: Ymd) {
   return start === end ? `${formatMonthDay(start)}(${WEEKDAYS[dayOfWeek(start)]})` : formatRange(start, end);
 }
 
-/** 이번 주(내일~6일 뒤)에 시작하는 행사 */
-export function thisWeekEvents(list: JejuEvent[], today: Ymd) {
-  const last = addDays(today, 6);
-  return upcomingEvents(list, today).filter((e) => e.start <= last);
-}
 
 /** 행사 한 줄: 제목·날짜·주소와 날짜 배지, 누르면 대한민국 구석구석(새 창) */
 export function EventRow({ e, today }: { e: JejuEvent; today: Ymd }) {
@@ -146,9 +141,9 @@ export function EventsCard({ today, enabled = true, variant, className = "mt-5" 
     );
 
   const d = ev.data;
-  const home = variant === "now" ? homeEvents(d.events, today) : null;
-  const events = home ? home.main : thisWeekEvents(d.events, today);
-  const long = home?.long ?? [];
+  const picked = variant === "now" ? homeEvents(d.events, today) : weekOpenEvents(d.events, today);
+  const events = picked.main;
+  const long = picked.long;
   // 보여 줄 행사가 없으면 빈 칸 대신 곧 시작하는 행사
   const soon = events.length === 0 ? soonEvents(d.events.filter((e) => !events.includes(e)), variant === "week" ? addDays(today, 6) : today) : [];
   // 이 카드에 안 나온 나머지는 행사 탭에서

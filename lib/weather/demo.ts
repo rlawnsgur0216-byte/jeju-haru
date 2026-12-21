@@ -3,6 +3,7 @@
 import { kst, addDays, type Ymd } from "../date";
 import type { Place } from "../locations";
 import type { Cond, DaySummary, HourSlot, WeatherPayload } from "./types";
+import { HOURLY_SPAN_H, slotLabel } from "./kma";
 
 function seeded(seed: string) {
   let h = 2166136261;
@@ -40,20 +41,18 @@ export function demoWeather(place: Place, now: Date = new Date()): WeatherPayloa
   const hourly: HourSlot[] = [];
   const nowTemp = Math.round((today.tmin! + (today.tmax! - today.tmin!) * 0.6) * 10) / 10;
   hourly.push({ label: "지금", at: `${k.ymd} ${String(k.hour).padStart(2, "0")}:00`, cond: today.cond, temp: Math.round(nowTemp), wind: today.windMax! - 1 });
-  let h = k.hour + 1;
-  while (hourly.length < 5) {
+  for (let h = k.hour + 1; h <= k.hour + HOURLY_SPAN_H; h++) {
     if (h % 3 === 0) {
       const dayIdx = Math.floor(h / 24);
       const d = daily[dayIdx];
       hourly.push({
-        label: `${h % 24}시`,
+        label: slotLabel(h % 24, dayIdx > 0),
         at: `${addDays(k.ymd, dayIdx)} ${String(h % 24).padStart(2, "0")}:00`,
         cond: d.cond,
         temp: Math.round(d.tmin! + r() * (d.tmax! - d.tmin!)),
         wind: Math.max(2, Math.round((d.windMax ?? 6) - r() * 5)),
       });
     }
-    h++;
   }
   return {
     mode: "demo",
