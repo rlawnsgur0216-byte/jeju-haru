@@ -15,7 +15,7 @@ export function MarketEventsSwitch({ current }: { current: "market" | "events" }
           href={t.href}
           replace
           aria-current={current === t.id ? "page" : undefined}
-          className={`flex min-h-11 items-center justify-center rounded-full text-body ${current === t.id ? "bg-warn-soft font-semibold text-ink-primary shadow-card" : "text-ink-secondary"}`}
+          className={`flex min-h-11 items-center justify-center rounded-full text-body ${current === t.id ? "bg-bg-raised font-medium text-ink-primary shadow-card" : "text-ink-secondary"}`}
         >
           {t.label}
         </Link>

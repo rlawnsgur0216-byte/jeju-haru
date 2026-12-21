@@ -53,7 +53,7 @@ function TodayTabs({ tab, onChange }: { tab: TodayTab; onChange: (t: TodayTab) =
             }
           }}
           tabIndex={tab === t.id ? 0 : -1}
-          className={`flex min-h-11 items-center justify-center rounded-full text-body ${tab === t.id ? "bg-warn-soft font-semibold text-ink-primary shadow-card" : "text-ink-secondary"}`}
+          className={`flex min-h-11 items-center justify-center rounded-full text-body ${tab === t.id ? "bg-bg-raised font-medium text-ink-primary shadow-card" : "text-ink-secondary"}`}
         >
           {t.label}
         </button>
