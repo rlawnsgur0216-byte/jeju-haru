@@ -3,15 +3,17 @@
 // 장소는 고른 동네 근처를 카카오에서 실시간으로 찾는다(정확도순 앞 8곳 중 가까운 곳, 저장하지 않음). 누르면 앱 지도(/place).
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bus, Car, Footprints, MapPin, Route as RouteIcon, Store } from "lucide-react";
+import { Bus, Car, Footprints, MapPin, PartyPopper, Route as RouteIcon, Store } from "lucide-react";
 import { Chip, RefreshButton, SpinRing } from "./ui";
 import { CardFooter, MoreButton, useMore } from "./MoreButton";
 import { SourceNote } from "./SourceNote";
 import { KAKAO_KEY, loadKakao } from "./kakao/loadKakao";
 import { CLOSED, GROUPS, SEA_GROUPS, dedupeSpots, type Group } from "./OutingToday";
 import { isRecommendable } from "@/lib/spots";
-import { placeHref } from "@/lib/placeLink";
-import { TRANSPORT_KEY, TRANSPORT_LABEL, parseTransport, planRoute, searchRadius, type RouteSearch, type RouteStop, type Transport } from "@/lib/route";
+import { addrQueries, pickPlace, placeHref, venueName } from "@/lib/placeLink";
+import { ongoingEvents } from "@/lib/events/parse";
+import { useEvents } from "./hooks";
+import { TRANSPORT_KEY, TRANSPORT_LABEL, parseTransport, planRoute, searchRadius, type RouteEvent, type RouteSearch, type RouteStop, type Transport } from "@/lib/route";
 import { planFromView } from "@/lib/outing";
 import { todayView } from "@/lib/weather/dayView";
 import { kst } from "@/lib/date";
@@ -35,6 +37,7 @@ const GROUP_OF: Record<RouteSearch, Group> = {
   museum2: GROUPS.indoor[1],
   cafe: GROUPS.indoor[0],
   beach: SEA_GROUPS[0],
+  drive: SEA_GROUPS[1],
   lunch: FOOD,
   dinner: FOOD,
 };
@@ -162,12 +165,57 @@ function RouteBody({
     const n = splitNearby(marketsOn(today), place).near[0];
     return n ? { id: n.market.id, name: n.market.name, km: kmLabel(n.km) } : null;
   }, [today, place]);
-  const stops = useMemo(() => planRoute({ nowMin, mode, market, sunset, transport }), [nowMin, mode, market, sunset, transport]);
+  // 오늘 열리는 행사: 장소를 카카오로 찾아 거리를 재고, 이동 수단 범위 안인 것만(가까운 순). 결과는 메모리에만
+  const ev = useEvents(true);
+  const [routeEvents, setRouteEvents] = useState<RouteEvent[] | null>(null);
+  const evKey = ev.data ? ongoingEvents(ev.data.events, today).map((e) => e.id).join(",") : ev.status === "error" ? "error" : "";
+  useEffect(() => {
+    if (!evKey) return;
+    if (evKey === "error" || !KAKAO_KEY || !ev.data) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 행사 자료가 없으면 행사 없이 루트를 짠다
+      setRouteEvents([]);
+      return;
+    }
+    let alive = true;
+    const list = ongoingEvents(ev.data.events, today)
+      .filter((e) => e.addr)
+      .slice(0, 6);
+    const maxM = transport === "walk" ? 2000 : transport === "transit" ? 8000 : 40000;
+    loadKakao()
+      .then(async (kakao) => {
+        const ps = new kakao.maps.services.Places();
+        const location = new kakao.maps.LatLng(place.lat, place.lng);
+        const find = (text: string) =>
+          new Promise<any[]>((resolve) => ps.keywordSearch(text, (d: any[], s: string) => resolve(s === kakao.maps.services.Status.OK ? d : []), { location, size: 5 }));
+        const out: RouteEvent[] = [];
+        for (const e of list) {
+          const venue = venueName(e.addr!);
+          let hit: any = null;
+          for (const q of [venue, ...addrQueries(e.addr!)]) {
+            hit = pickPlace(q, await find(q));
+            if (hit) break;
+          }
+          const m = hit?.distance ? Number(hit.distance) : null;
+          if (m != null && m <= maxM) out.push({ id: e.id, title: e.title, kind: e.kind ?? null, venue, addr: e.addr, km: km(m), link: e.link, m } as RouteEvent & { m: number });
+        }
+        if (!alive) return;
+        setRouteEvents(out.sort((a, b) => (a as RouteEvent & { m: number }).m - (b as RouteEvent & { m: number }).m));
+      })
+      .catch(() => alive && setRouteEvents([]));
+    return () => {
+      alive = false;
+    };
+  }, [evKey, today, place, transport, ev.data]);
+
+  const [nonce, setNonce] = useState(0);
+  const stops = useMemo(
+    () => (routeEvents === null ? [] : planRoute({ nowMin, mode, market, sunset, transport, events: routeEvents, seed: `${today}:${place.id}:${nonce}` })),
+    [nowMin, mode, market, sunset, transport, routeEvents, today, place.id, nonce],
+  );
   const needs = [...new Set(stops.map((s) => s.search).filter((x): x is RouteSearch => !!x).map((s) => (s === "museum2" ? "museum" : s === "dinner" ? "lunch" : s)))];
   const needKey = needs.join(",");
   const [found, setFound] = useState<Found | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "error">(KAKAO_KEY ? "loading" : "error");
-  const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     if (!KAKAO_KEY || !needKey) return;
@@ -188,7 +236,7 @@ function RouteBody({
     return () => {
       alive = false;
     };
-  }, [needKey, place, nonce, transport]);
+  }, [needKey, place, transport]);
 
   // 칸마다 아직 안 쓴 곳 하나(점심·저녁, 두 실내 명소가 겹치지 않게)
   const picks = useMemo(() => {
@@ -203,6 +251,18 @@ function RouteBody({
   }, [stops, found]);
 
   const more = useMore(stops, 4);
+  if (routeEvents === null) {
+    return (
+      <section aria-labelledby="route-title" className="rounded-r16 bg-warn-soft px-3 py-3">
+        <h3 id="route-title" className="flex items-center gap-1.5 text-body font-semibold">
+          <RouteIcon size={18} strokeWidth={1.75} className="text-citrus-ink" aria-hidden /> 오늘의 추천 루트
+        </h3>
+        <p role="status" className="mt-2 flex items-center gap-2 text-caption text-ink-secondary">
+          <SpinRing size={14} /> 오늘 열리는 행사와 근처 장소로 루트 짜는 중…
+        </p>
+      </section>
+    );
+  }
   if (!stops.length) {
     return (
       <section aria-labelledby="route-title" className="rounded-r16 bg-warn-soft px-3 py-3">
@@ -222,7 +282,7 @@ function RouteBody({
         </h3>
         <span className="flex items-center gap-1">
           {why && <Chip tone={mode === "outdoor" ? "ok" : "sea"}>{why}</Chip>}
-          {KAKAO_KEY && <RefreshButton label="추천 루트" busy={state === "loading"} onClick={() => setNonce((n) => n + 1)} className="-mr-2" />}
+          {KAKAO_KEY && <RefreshButton label="다른 루트 보기" busy={state === "loading"} onClick={() => setNonce((n) => n + 1)} className="-mr-2" />}
         </span>
       </div>
       <TransportPicker value={transport} onChange={onTransport} />
@@ -235,7 +295,17 @@ function RouteBody({
               <span className="w-11 shrink-0 font-num text-caption font-semibold text-ink-primary">{s.time}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-caption text-ink-secondary">{s.title}</span>
-                {s.market ? (
+                {s.event ? (
+                  <Link href={placeHref(s.event.venue, { addr: s.event.addr, near: place.id })} className="flex min-h-11 min-w-0 flex-col justify-center">
+                    <span className="flex items-center gap-1 text-body font-medium">
+                      <PartyPopper size={16} strokeWidth={1.75} className="shrink-0 text-citrus-ink" aria-hidden />
+                      <span className="truncate">{s.event.title}</span>
+                    </span>
+                    <span className="truncate pl-5 font-num text-caption text-ink-secondary">
+                      {s.event.venue} · {s.event.km}
+                    </span>
+                  </Link>
+                ) : s.market ? (
                   <Link href={`/market/${s.market.id}`} className="flex min-h-11 items-center gap-1 text-body font-medium">
                     <Store size={16} strokeWidth={1.75} className="shrink-0 text-citrus-ink" aria-hidden />
                     <span className="truncate">{s.market.name}</span>
@@ -264,7 +334,7 @@ function RouteBody({
       <CardFooter className="mt-0.5">
         <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
         <SourceNote>
-          AI가 지어낸 곳이 아니라, 오늘 날씨({mode === "outdoor" ? "야외" : "실내"} 추천)·이동 수단({TRANSPORT_LABEL[transport]}, 이 기기에만 저장)·{place.name} 근처 오늘 장날·일몰 시각으로 시간표를 짜고 장소는 카카오 장소 검색(많이 찾는 곳 중 가까운 곳, 저장하지 않음)으로 채워요. 시간은
+          AI가 지어낸 곳이 아니라, {place.name} 근처에서 오늘 열리는 행사·장날을 먼저 넣고, 날씨({mode === "outdoor" ? "야외" : "실내"} 추천)·이동 수단({TRANSPORT_LABEL[transport]}, 이 기기에만 저장)·일몰 시각에 맞는 후보를 날마다 다르게 섞어 시간표를 짜요. 장소는 카카오 장소 검색(많이 찾는 곳 중 가까운 곳, 저장하지 않음)으로 채우고, 새로고침 버튼을 누르면 다른 조합을 보여 줘요. 시간은
           대략이에요. 영업시간은 지도 화면의 카카오맵에서 확인하세요.
         </SourceNote>
       </CardFooter>

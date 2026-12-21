@@ -16,12 +16,7 @@ import { CardFooter, MoreButton } from "./MoreButton";
 import { HeartButton } from "./Interests";
 import { EventCalendarButton } from "./EventCalendarButton";
 import { SourceNote } from "./SourceNote";
-import { placeHref } from "@/lib/placeLink";
-
-/** 행사 주소에서 장소 이름(마지막 낱말, 예: "제주4.3평화기념관")을 지도 제목으로 */
-function venueName(addr: string): string {
-  return addr.replace(/^제주특별자치도\s*/, "").replace(/^(제주시|서귀포시)\s*/, "").split(/\s+/).at(-1) || addr;
-}
+import { placeHref, venueName } from "@/lib/placeLink";
 
 const kstClock = (iso: string) => {
   const k = kst(new Date(iso));

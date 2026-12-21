@@ -22,6 +22,11 @@ export function pickPlace<T extends { place_name: string }>(name: string, list: 
   return contains ?? list.find((d) => !minor.test(d.place_name)) ?? list[0];
 }
 
+/** 행사 주소에서 장소 이름(마지막 낱말, 예: "제주4.3평화기념관") */
+export function venueName(addr: string): string {
+  return addr.replace(/^제주특별자치도\s*/, "").replace(/^(제주시|서귀포시)\s*/, "").split(/\s+/).at(-1) || addr;
+}
+
 /** 행사 주소("제주시 제주4.3평화공원 제주4.3평화기념관")에서 검색어 후보: 전체 → 시·군 뺀 나머지 → 마지막 낱말 */
 export function addrQueries(addr: string): string[] {
   const a = addr.replace(/^제주특별자치도\s*/, "").trim();
