@@ -204,8 +204,9 @@ export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: ()
         </span>
       </div>
 
-      {/* 물때 */}
-      <div className="flex items-center gap-3 px-2 py-2.5">
+      {/* 근처 바다 장소(위), 물때(아래) */}
+      {children && <div className="px-2">{children}</div>}
+      <div className={`flex items-center gap-3 px-2 py-2.5 ${children ? "mt-1 border-t border-line" : ""}`}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-r12 bg-sea-soft text-sea" aria-hidden>
           <Waves size={20} strokeWidth={1.75} />
         </span>
@@ -222,7 +223,6 @@ export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: ()
           )}
         </span>
       </div>
-      {children && <div className="border-t border-line px-2 pt-1">{children}</div>}
     </Card>
   );
 }
