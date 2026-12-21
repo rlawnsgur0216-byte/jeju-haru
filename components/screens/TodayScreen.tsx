@@ -18,7 +18,7 @@ import { PlacePicker } from "../PlacePicker";
 import { usePlace } from "../PlaceProvider";
 import { useEvents, useNow, useSea, useWeather } from "../hooks";
 import { SeaCard, SkyFacts, WarningBanner, WindFeelLine } from "../sea";
-import { OutingToday } from "../OutingToday";
+import { OutingToday, NearbySpots, SEA_GROUPS } from "../OutingToday";
 import { EventsCard } from "../EventsCard";
 import { alertsFor, NotificationBell } from "../alerts";
 import { MyMonthCard } from "../MyMonthCard";
@@ -29,7 +29,7 @@ type TodayTab = "today" | "todo";
 const TAB_KEY = "jh.todayTab";
 const TABS: { id: TodayTab; label: string }[] = [
   { id: "today", label: "오늘의 정보" },
-  { id: "todo", label: "오늘 할 일" },
+  { id: "todo", label: "오늘의 일정" },
 ];
 
 /** 장·행사 탭 위쪽 전환과 같은 모양. 고른 탭은 이 탭(세션) 동안 기억한다 */
@@ -122,7 +122,10 @@ export function TodayScreen() {
           {now && <MyMonthCard now={now} place={place} />}
           {now ? <EventsCard variant="now" today={kst(now).ymd} enabled={ready} className="" /> : <LoadingBlock label="제주 행사 불러오는 중…" className="h-[132px] rounded-r20" />}
           <OutingToday place={place} weather={weather} sea={sea} now={now} />
-          <SeaCard sea={sea} onRetry={sea.retry} />
+          <SeaCard sea={sea} onRetry={sea.retry}>
+            <h3 className="mt-2 text-label font-semibold text-ink-secondary">근처 바다 가볼 곳</h3>
+            <NearbySpots place={place} groups={SEA_GROUPS} note="해변·해안도로는 물때와 바람을 보고 다녀오세요." />
+          </SeaCard>
         </div>
       ) : (
         <div id="today-panel-todo" role="tabpanel" aria-labelledby="today-tab-todo">

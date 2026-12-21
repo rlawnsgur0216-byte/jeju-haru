@@ -21,3 +21,10 @@ export function dedupeSpotsByPlace<T extends { id: string; name: string; lat: nu
   }
   return out;
 }
+
+/** 추천에서 빼는 곳: 아이 놀이시설(키즈카페), 다방, 만화·보드·스터디·룸카페, PC방, 애견·무인·라이브카페,
+ *  해수욕장 안의 상황실·주차장·화장실처럼 장소가 아닌 시설. 이름과 카카오 분류(category_name)를 함께 본다 */
+const NOT_RECOMMEND = /키즈|놀이방|놀이시설|실내놀이터|다방|만화|보드카페|스터디|룸카페|PC방|피시방|애견|무인|라이브카페|상황실|주차장|화장실|샤워장|안내소|입출구|도로명/;
+export function isRecommendable(d: { place_name?: string; category_name?: string }): boolean {
+  return !NOT_RECOMMEND.test(`${d.place_name ?? ""} ${d.category_name ?? ""}`);
+}

@@ -457,8 +457,8 @@ test("오늘의 정보 ↔ 오늘 할 일: 자동 할 일 체크·숨기기, 내
   await page.goto("/");
   await settle(page);
   await expect(page.getByText("16일 오후 3시부터 17일 오전 4시까지 배출 가능")).toBeVisible();
-  await page.getByRole("tab", { name: "오늘 할 일" }).click();
-  await expect(page.getByRole("heading", { name: "오늘 할 일" })).toBeVisible();
+  await page.getByRole("tab", { name: "오늘의 일정" }).click();
+  await expect(page.getByRole("heading", { name: "오늘의 일정" })).toBeVisible();
   // 자동으로 채운 할 일: 배출(그날 날짜·시간)이 있고, 숨기기·다시 보기
   await expect(page.getByText("16일 오후 3시 ~ 17일 오전 4시 · 클린하우스")).toBeVisible();
   const waste = page.getByRole("checkbox", { name: /내놓기$/ });
@@ -468,7 +468,7 @@ test("오늘의 정보 ↔ 오늘 할 일: 자동 할 일 체크·숨기기, 내
   await expect(waste).toHaveCount(0);
   await page.getByRole("button", { name: /숨긴 1개 다시 보기/ }).click();
   await expect(waste).toHaveAttribute("aria-checked", "true");
-  const input = page.getByLabel("오늘 할 일 적기");
+  const input = page.getByLabel("오늘의 일정 적기");
   await input.fill("동문시장 들르기");
   await input.press("Enter");
   const item = page.getByRole("checkbox", { name: "동문시장 들르기" });

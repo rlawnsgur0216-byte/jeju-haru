@@ -23,7 +23,7 @@ const WET = new Set(["rain", "sleet", "snow", "shower"]);
 
 /** 문장 틀(한 곳에 모음) */
 export const TEXT = {
-  warning: (names: string[]) => `${names.join("·")} 발효 중 · 바깥 일정 조심하세요`,
+  warning: (names: string[]) => `${names.join("·")} 발효 중 · 야외 일정 조심하세요`,
   warningUnknown: "특보를 확인 못 했어요 · 기상청 안내를 확인하세요",
   preliminary: (kind: string, when: string) => `${when} ${kind}`,
   wasteBefore: (chips: string[]) => `오늘 오후 3시부터 ${chips.join("·")} 배출`,

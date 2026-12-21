@@ -5,7 +5,8 @@
 import { PlacePhoto, PhotoCredit } from "./PlacePhoto";
 import { CardFooter, MoreButton, useMore } from "./MoreButton";
 import { useEffect, useMemo, useState } from "react";
-import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Palette, Trees, Waves } from "lucide-react";
+import { Coffee, ExternalLink, Landmark, Mountain, MapPin, Palette, Route, Trees, Waves } from "lucide-react";
+import { isRecommendable } from "@/lib/spots";
 import { planFromView, type PlanMode } from "@/lib/outing";
 import { todayView } from "@/lib/weather/dayView";
 import type { Place } from "@/lib/locations";
@@ -47,10 +48,17 @@ const GROUPS: Record<PlanMode, Group[]> = {
     { key: "sight", label: "관광명소", icon: Trees, code: "AT4", radius: 10000 },
   ],
   indoor: [
-    { key: "cafe", label: "카페", icon: Coffee, code: "CE7", radius: 3000 },
+    // 카페 분류(음식점 > 카페)만: 키즈카페·만화카페는 '가정,생활' 분류라 여기서 한 번 더 걸러진다
+    { key: "cafe", label: "카페", icon: Coffee, code: "CE7", radius: 3000, filter: /^음식점 > 카페/ },
     { key: "museum", label: "박물관·전시", icon: Landmark, code: "CT1", radius: 15000, filter: /박물관|미술관|전시|기념관|과학관|갤러리|아쿠아리움/, keepAll: true },
   ],
 };
+
+/** 오늘 바다 카드: 근처 해변(해수욕장)과 해안도로(드라이브코스) */
+export const SEA_GROUPS: Group[] = [
+  { key: "beach", label: "해변", icon: Waves, query: "해수욕장", within: "AT4", radius: 20000, filter: /해수욕장,해변/ },
+  { key: "coast", label: "해안도로", icon: Route, query: "해안도로", within: "AT4", radius: 20000, filter: /드라이브코스/ },
+];
 
 /** 사진이 없을 때 보일 기본 그림: 카카오 분류 이름으로 고르고, 모르면 묶음(오름·관광명소·카페·박물관) 그림 */
 function iconFor(kind: string, fallback: Group["icon"]): Group["icon"] {
@@ -58,6 +66,7 @@ function iconFor(kind: string, fallback: Group["icon"]): Group["icon"] {
   if (/카페|커피|디저트|베이커리|제과/.test(kind)) return Coffee;
   if (/미술관|갤러리|전시/.test(kind)) return Palette;
   if (/박물관|기념관|과학관|문학관|도서관/.test(kind)) return Landmark;
+  if (/드라이브/.test(kind)) return Route;
   if (/해수욕|해변|해안|온천|폭포|아쿠아리움/.test(kind)) return Waves;
   if (/공원|숲|수목원|휴양림|둘레길|산책/.test(kind)) return Trees;
   return fallback;
@@ -110,7 +119,9 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
       .then((kakao) => {
         const places = new kakao.maps.services.Places();
         const location = new kakao.maps.LatLng(place.lat, place.lng);
-        const opts = { location, radius: group.radius, sort: kakao.maps.services.SortBy.DISTANCE, ...(group.within ? { category_group_code: group.within } : {}) };
+        // 정확도순: 카카오가 검색어·인기 등을 함께 보고 매긴 순서라, 거리순보다 사람들이 많이 찾는(후기가 쌓인) 곳이 앞에 온다.
+        // 카카오 API는 후기 수를 주지 않아 후기 수로 직접 거를 수는 없다
+        const opts = { location, radius: group.radius, sort: kakao.maps.services.SortBy.ACCURACY, ...(group.within ? { category_group_code: group.within } : {}) };
         const show = (list: any[], note?: string) =>
           setState({
             kind: "ok",
@@ -126,7 +137,7 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
         const done = (data: any[], status: string) => {
           if (!alive) return;
           if (status === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
-          const all: any[] = (status === kakao.maps.services.Status.OK ? data : []).filter((d) => !CLOSED.test(d.place_name ?? ""));
+          const all: any[] = (status === kakao.maps.services.Status.OK ? data : []).filter((d) => !CLOSED.test(d.place_name ?? "") && isRecommendable(d));
           const hit = group.filter ? all.filter((d) => group.filter!.test(d.category_name ?? "")) : all;
           const list = dedupeSpots(hit.length || !group.keepAll ? hit : all);
           if (list.length || !group.fallback) return show(list);
@@ -137,10 +148,10 @@ function useNearby(place: Place, group: Group): Search & { retry: () => void } {
             (d2: any[], s2: string) => {
               if (!alive) return;
               if (s2 === kakao.maps.services.Status.ERROR) return setState({ kind: "error" });
-              const l2 = dedupeSpots((s2 === kakao.maps.services.Status.OK ? d2 : []).filter((d) => !CLOSED.test(d.place_name ?? "")));
+              const l2 = dedupeSpots((s2 === kakao.maps.services.Status.OK ? d2 : []).filter((d) => !CLOSED.test(d.place_name ?? "") && isRecommendable(d)));
               show(l2, l2.length ? fb.note : undefined);
             },
-            { location, radius: fb.radius, sort: kakao.maps.services.SortBy.DISTANCE },
+            { location, radius: fb.radius, sort: kakao.maps.services.SortBy.ACCURACY },
           );
         };
         if (group.code) places.categorySearch(group.code, done, opts);
@@ -228,12 +239,12 @@ export function OutingToday({
 }
 
 /** 근처 장소 목록(카카오, 실시간·저장 안 함). 홈 "오늘 가기 좋은 곳"과 물어보기 답이 함께 쓴다 */
-export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMode; note?: string }) {
-  const groups = GROUPS[mode];
+export function NearbySpots({ place, mode, note, groups: own }: { place: Place; mode?: PlanMode; note?: string; groups?: Group[] }) {
+  const groups = own ?? GROUPS[mode ?? "outdoor"];
   const [groupIdx, setGroupIdx] = useState(0);
   const group = groups[Math.min(groupIdx, groups.length - 1)];
   const search = useNearby(place, group);
-  // 기본은 가까운 3곳만(간략히)
+  // 기본은 앞 3곳만(간략히)
   const more = useMore(search.kind === "ok" ? search.spots : [], 3);
   return (
     <>
@@ -297,7 +308,7 @@ export function NearbySpots({ place, mode, note }: { place: Place; mode: PlanMod
       <CardFooter className="mt-1">
         <MoreButton open={more.open} hidden={more.hidden} onToggle={more.toggle} unit="곳" />
         <SourceNote>
-          {place.name} 기준 카카오 장소 검색 결과예요(거리순, 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
+          {place.name} 근처 카카오 장소 검색 결과예요(정확도순이라 많이 찾는 곳이 먼저, 키즈카페·다방 등은 빼요. 저장하지 않아요). {note ?? "날씨 판단은 앱 기준 참고예요."}
           <PhotoCredit />
         </SourceNote>
       </CardFooter>

@@ -1,6 +1,7 @@
 "use client";
 // 바다·하늘 자료 화면 조각: 특보 띠, 날씨 카드 안 한 줄, 오늘 바다 카드, 주간 날짜 상세 줄.
-import { AlertTriangle, ExternalLink, Sunrise, Sunset, Waves } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { AlertTriangle, ChevronDown, ExternalLink, Sunrise, Sunset, Waves } from "lucide-react";
 import conf from "@/data/sea-stations.json";
 import { describeWind, windBasisText } from "@/lib/wind";
 import { kst } from "@/lib/date";
@@ -26,13 +27,20 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
   const names = [...new Set(items.map((w) => w.name))].join(" · ");
   const areas = [...new Set(items.flatMap((w) => w.areas))].join(", ");
   const src = `기상청${p.status === "stale" ? " · 이전 자료" : ""}`;
+  return <WarningBannerView items={items} pre={pre} severe={severe} mountain={mountain} names={names} areas={areas} src={src} demo={p.status === "demo"} />;
+}
+
+function WarningBannerView({ items, pre, severe, mountain, names, areas, src, demo }: { items: { name: string; areas: string[] }[]; pre: string[]; severe: boolean; mountain: boolean; names: string; areas: string; src: string; demo: boolean }) {
+  // 지역이 길면 한 줄로 자르고, "전체 보기"로 특보별 지역을 모두 펼친다
+  const [open, setOpen] = useState(false);
+  const muted = severe ? "" : "text-ink-secondary";
   return (
     <div className="flex flex-col gap-1.5">
       {items.length > 0 && (
         <section
           aria-labelledby="warn-title"
           role="status"
-          className={`rounded-r20 border-2 border-citrus px-3.5 pt-2 ${mountain ? "pb-0.5" : "pb-2"} ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
+          className={`rounded-r20 border-2 border-citrus px-3.5 pt-2 pb-0.5 ${severe ? "bg-risk text-on-brand" : "bg-bg-raised text-ink-primary"}`}
         >
           <div className="flex items-start gap-2">
             <AlertTriangle size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${severe ? "" : "text-risk"}`} aria-hidden />
@@ -40,18 +48,35 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
               <div className="flex items-baseline justify-between gap-2">
                 <h2 id="warn-title" className="flex flex-wrap items-center gap-x-2 break-keep text-label font-semibold">
                   {names} 발효 중
-                  {p.status === "demo" && <DemoChip label="데모 특보" />}
+                  {demo && <DemoChip label="데모 특보" />}
                 </h2>
                 <span className={`shrink-0 text-label ${severe ? "" : "text-ink-secondary"}`}>{src}</span>
               </div>
-              <p className={`truncate text-caption ${severe ? "" : "text-ink-secondary"}`} title={areas}>
-                {areas}
-              </p>
-              {mountain && (
-                <a href={conf.mountain.hallasan_url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-caption font-medium underline">
-                  한라산·산간도로 통제 가능 · 공식 안내 보기 <ExternalLink size={12} strokeWidth={1.75} aria-hidden />
-                </a>
+              {open ? (
+                <ul id="warn-areas" className={`mt-0.5 space-y-0.5 break-keep text-caption ${muted}`}>
+                  {items.map((w, i) => (
+                    <li key={i}>
+                      <b className="font-semibold">{w.name}</b> · {w.areas.join(", ")}
+                    </li>
+                  ))}
+                  {mountain && <li>한라산 탐방로·산간도로(1100도로·5·16도로)가 통제될 수 있어요.</li>}
+                </ul>
+              ) : (
+                <p id="warn-areas" className={`truncate text-caption ${muted}`}>
+                  {areas}
+                </p>
               )}
+              <div className="flex flex-wrap items-center gap-x-4">
+                <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="warn-areas" className="flex min-h-11 items-center gap-1 text-caption font-medium">
+                  {open ? "접기" : "전체 보기"}
+                  <ChevronDown size={14} strokeWidth={1.75} className={`motion-safe:transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                </button>
+                {mountain && (
+                  <a href={conf.mountain.hallasan_url} target="_blank" rel="noopener noreferrer" aria-label="한라산·산간도로 통제 공식 안내 보기(새 창)" className="flex min-h-11 items-center gap-1 text-caption font-medium underline">
+                    공식 안내 보기 <ExternalLink size={12} strokeWidth={1.75} aria-hidden />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
         </section>
@@ -62,7 +87,7 @@ export function WarningBanner({ sea, now }: { sea: SeaState; now?: Date | null }
           <span className="min-w-0 break-keep">
             {pre.join(" / ")}
             {!items.length && <span> · {src}</span>}
-            {!items.length && p.status === "demo" && <DemoChip label="데모 특보" />}
+            {!items.length && demo && <DemoChip label="데모 특보" />}
           </span>
         </p>
       )}
@@ -150,7 +175,8 @@ export function tideText(day: TideDay | undefined) {
   return { highs: highs.join(" · ") || "–", lows: lows.join(" · ") || "–" };
 }
 
-export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }) {
+/** children: 물때 아래에 붙는 근처 바다 장소(해변·해안도로). 물때를 못 받아도 장소는 보인다 */
+export function SeaCard({ sea, onRetry, children }: { sea: SeaState; onRetry: () => void; children?: ReactNode }) {
   if (sea.status === "loading") return <LoadingBlock label="오늘 바다 정보 불러오는 중…" className="h-[100px] rounded-r20" />;
   if (sea.status === "error" || !sea.data) {
     return (
@@ -160,6 +186,7 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
         </h2>
         <p role="alert" className="mt-2 text-caption text-ink-secondary">{sea.error ?? "바다 정보를 불러오지 못했어요."}</p>
         <button type="button" onClick={onRetry} className="mt-1 inline-flex min-h-11 items-center text-caption font-medium text-sea">다시 시도</button>
+        {children}
       </Card>
     );
   }
@@ -195,6 +222,7 @@ export function SeaCard({ sea, onRetry }: { sea: SeaState; onRetry: () => void }
           )}
         </span>
       </div>
+      {children && <div className="border-t border-line px-2 pt-1">{children}</div>}
     </Card>
   );
 }

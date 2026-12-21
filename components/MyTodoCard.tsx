@@ -160,7 +160,7 @@ export function MyTodoCard({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return setMsg("할 일을 적어 주세요.");
+    if (!text.trim()) return setMsg("일정을 적어 주세요.");
     if (items.length >= MYTODO_DAY_MAX) return setMsg(`하루 ${MYTODO_DAY_MAX}개까지 적을 수 있어요.`);
     if (!saveMine(addMyTodo(days, today, text, newId()))) return setMsg("이 브라우저에서는 저장할 수 없어요.");
     setText("");
@@ -171,7 +171,7 @@ export function MyTodoCard({
     <Card className="px-4 pt-4 pb-3" aria-labelledby="mytodo-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="mytodo-title" className="flex items-center gap-2 text-heading">
-          <ClipboardList size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘 할 일
+          <ClipboardList size={20} strokeWidth={1.75} className="text-citrus" aria-hidden /> 오늘의 일정
         </h2>
         <span className="font-num text-caption text-ink-secondary">
           {formatMonthDay(today)}
@@ -216,7 +216,7 @@ export function MyTodoCard({
       <h3 className="mt-3 text-label font-semibold text-ink-secondary">내가 적은 일</h3>
       <form onSubmit={submit} className="mt-1.5 flex items-center gap-2">
         <label htmlFor={inputId} className="sr-only">
-          오늘 할 일 적기
+          오늘의 일정 적기
         </label>
         <input
           id={inputId}

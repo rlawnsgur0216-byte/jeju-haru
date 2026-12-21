@@ -25,7 +25,7 @@ describe("오늘 할 일", () => {
   });
   it("발효 중 특보가 맨 앞, 비·센바람이면 실내 건조", () => {
     const lines = buildTodo({ today, warnings: { ...noWarn, items: [{ name: "강풍주의보", kind: "강풍", level: "주의보", areas: ["제주도"] }] }, weather: { view: view({ windMax: 12 }) } });
-    expect(lines[0]).toMatchObject({ kind: "특보", tone: "warn", text: "강풍주의보 발효 중 · 바깥 일정 조심하세요" });
+    expect(lines[0]).toMatchObject({ kind: "특보", tone: "warn", text: "강풍주의보 발효 중 · 야외 일정 조심하세요" });
     expect(lines[1].text).toBe("오늘 바람 12.0m/s로 강해요: 빨래는 실내 건조 추천");
     expect(buildTodo({ today, weather: { view: view({ pop: 70 }) } })[0].text).toBe("오늘 비 소식 · 바람 4.6m/s: 빨래는 실내 건조 추천");
   });

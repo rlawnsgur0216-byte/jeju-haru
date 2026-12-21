@@ -22,7 +22,7 @@ const WET = new Set(["rain", "sleet", "snow", "shower"]);
 const day = (ymd: Ymd) => `${Number(ymd.slice(8, 10))}일`;
 
 export const TEXT = {
-  warning: "바깥 일정 다시 확인하기",
+  warning: "야외 일정 다시 확인하기",
   warningNote: (names: string[]) => `${names.join("·")} 발효 중`,
   waste: (chips: string[]) => `${chips.slice(0, 3).join("·")}${chips.length > 3 ? ` 외 ${chips.length - 3}가지` : ""} 내놓기`,
   wasteNote: (today: Ymd) => `${day(today)} 오후 3시 ~ ${day(addDays(today, 1))} 오전 4시 · 클린하우스`,

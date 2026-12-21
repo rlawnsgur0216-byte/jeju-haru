@@ -113,7 +113,7 @@ export function planToday(input: { cond: Cond; nowCond?: Cond; pop: number | nul
     .filter(Boolean)
     .join(" · ");
 
-  if (land.length) return { mode: "indoor", title: "실내 추천", reason: `${land.join(", ")} 발효 중`, tip: "바깥 일정은 짧게 하고 카페·박물관 같은 실내에서 보내기 좋은 날이에요.", seaNote };
+  if (land.length) return { mode: "indoor", title: "실내 추천", reason: `${land.join(", ")} 발효 중`, tip: "야외 일정은 짧게 하고 카페·박물관 같은 실내에서 보내기 좋은 날이에요.", seaNote };
   if (wet) return { mode: "indoor", title: "실내 추천", reason: parts, tip: "비 소식이 있어 카페·박물관·미술관 같은 실내 일정을 추천해요.", seaNote };
   if (windMax != null && windMax >= WIND_STRONG) return { mode: "indoor", title: "실내 추천", reason: parts, tip: "바람이 강해 오름·해안은 피하고 실내나 바람이 덜한 숲길을 추천해요.", seaNote };
   if (windMax != null && windMax >= 7) return { mode: "outdoor", title: "야외 추천", reason: parts, tip: "나들이하기 괜찮아요. 오름 정상은 바람이 셀 수 있어 낮은 오름이나 숲길이 좋아요.", seaNote };

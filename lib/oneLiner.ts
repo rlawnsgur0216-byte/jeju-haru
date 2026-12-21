@@ -38,7 +38,7 @@ export function oneLiner(w: WeatherPayload, warnings: string[] = []): { text: st
     parts.push(`일교차가 ${Math.round(tmax - tmin)}도예요. 겉옷을 챙기세요.`);
   }
   if (parts.length === 0)
-    parts.push(maxWindOrNull == null ? "큰 날씨 변화 소식은 없어요." : `오늘 남은 시간 바람이 세지 않아요(최대 ${windText(maxWind)}). 바깥 일정 잡기 괜찮은 날이에요.`);
+    parts.push(maxWindOrNull == null ? "큰 날씨 변화 소식은 없어요." : `오늘 남은 시간 바람이 세지 않아요(최대 ${windText(maxWind)}). 야외 일정 잡기 괜찮은 날이에요.`);
 
   return { text: parts.slice(0, 2).join(" "), windAlert };
 }
