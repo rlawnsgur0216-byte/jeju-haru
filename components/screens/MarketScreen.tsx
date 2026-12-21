@@ -122,7 +122,7 @@ export function MarketScreen() {
         <section className="mt-6" aria-labelledby="day-title" aria-live="polite">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="day-title" className="text-heading">
-              {parseYmd(selected).day}일 {WEEKDAYS[dayOfWeek(selected)]}요일
+              {parseYmd(selected).month}월 {parseYmd(selected).day}일 {WEEKDAYS[dayOfWeek(selected)]}요일
             </h2>
             <span className="flex items-center gap-1.5">
               {list.length > 0 && selected >= today && <Chip tone={dday(selected, today).tone}>{dday(selected, today).label}</Chip>}
