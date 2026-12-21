@@ -103,7 +103,7 @@ Vercel 무료 플랜은 저장소 주인이 아닌 계정의 커밋 배포를 �
 - **[예정: 집에서, 2026-12-18 학교에서 정함] 제주 콘텐츠 늘리기(키가 필요해 집에서)**
   1. 비짓제주 키 넣기: 사용자가 키를 이미 발급받음. Vercel → jeju-haru → Settings → Environment Variables에 `VISITJEJU_API_KEY`(Production·Preview·Development) 저장 → Deployments에서 Redeploy. 집 .env에도 `VISITJEJU_API_KEY=` 한 줄. 키는 채팅·코드에 쓰지 않음.
   2. 넣은 뒤 Claude가: 키를 드러내지 않는 임시 경로로 실제 응답·항목 이름·사진 이용 조건 확인(활용가이드 PDF를 docs/에 넣어 두면 좋음, 확인 뒤 임시 경로 삭제) → 행사 목록에 비짓제주 축제·행사·공연·전시 붙이기(중복 합치기 그대로, '다른 지역 교육생 모집'·할인 광고 거르기) → 행사 탭을 축제·행사/공연/전시/체험으로 골라 보기 → '오늘 가기 좋은 곳' 오름 사진에도 비짓제주 사진. .env.example에 이름 추가. 비교 기준: 12월 비짓제주 축제·행사 목록 약 55건 vs 앱 17건.
-  3. KOPIS(공연예술통합전산망) 키 신청(PC만, 1인 1개, 메일로 옴): https://www.kopis.or.kr/por/cs/openapi/openApiInfo.do?menuId=MNU_00074 → [인증키 발급신청]. 개발자가이드·공통코드(제주 지역 코드) 파일을 docs/에 넣기. 키는 Vercel에 `KOPIS_API_KEY`. 화면에 출처 표시 필수("출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)").
+  3. (완료 2026-12-21 학교) KOPIS 키: 로그인 없이 인증키 발급신청 화면에서 받음(메일). Vercel에 `KOPIS_API_KEY`(Secret, Production — 이름은 Claude, 값은 사용자) 저장. 유효 1년, 3개월 안 쓰면 취소. 집 .env에도 넣으면 로컬에서도 공연이 나옴. 코드 lib/events/kopis.ts, 출처 표시 자동.
   4. 직접 정리 행사(data/curated-events.json): API에 없는 마을 축제·해마다 열리는 행사를 사용자가 채움(source_url·verifiedAt 필수).
 - **[다음 1순위, 2026-12-18 저녁 정리]**
   1. 공연·전시 출처: 사용자가 data.go.kr '한국문화정보원_한눈에보는문화정보조회서비스'(15138937) 활용신청(2026-12-18 저녁엔 포털 점검 503으로 아직 못 함). 승인 뒤 서버 쪽에서 period2를 불러 응답 항목 이름(title·startDate·endDate·place·realmName·area·seq)이 lib/events/culture.ts와 맞는지 확인 → 맞으면 data/culture-source.json verified:true, 다르면 culture.ts 고치고 tests/unit/culture.test.ts 갱신. 화면 '행사·공연·전시'에 공연·전시가 섞여 나오는지, 출처 줄 '승인 대기'가 'n개 함께 보여요'로 바뀌는지 확인.
