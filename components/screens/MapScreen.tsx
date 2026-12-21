@@ -184,6 +184,19 @@ export function MapScreen() {
     return () => cancelAnimationFrame(raf);
   }, [spots, center]);
 
+  // 고른 장소의 핀을 위 제목과 아래 목록 사이, 실제로 보이는 지도의 가운데로 옮긴다(화면 한가운데는 목록에 가려진다)
+  const panToVisible = (s: Spot) => {
+    const kakao = window.kakao;
+    const map = mapRef.current;
+    if (!kakao?.maps || !map) return;
+    const h = mapEl.current?.clientHeight ?? window.innerHeight;
+    const top = headerRef.current?.getBoundingClientRect().bottom ?? 0;
+    const bottom = sheetRef.current?.getBoundingClientRect().top ?? h;
+    const proj = map.getProjection();
+    const pin = proj.containerPointFromCoords(new kakao.maps.LatLng(s.lat, s.lng));
+    map.panTo(proj.coordsFromContainerPoint(new kakao.maps.Point(pin.x, pin.y + h / 2 - (top + bottom) / 2)));
+  };
+
   // 핀 그리기
   useEffect(() => {
     const kakao = window.kakao;
@@ -330,7 +343,7 @@ export function MapScreen() {
                     type="button"
                     onClick={() => {
                       setSelected(s.id);
-                      mapRef.current?.panTo(new window.kakao.maps.LatLng(s.lat, s.lng));
+                      panToVisible(s);
                     }}
                     aria-pressed={on}
                     className={`flex w-full items-center gap-3 rounded-r16 px-3 py-2.5 text-left ${on ? "bg-sea-soft" : "hover:bg-bg-base"}`}
