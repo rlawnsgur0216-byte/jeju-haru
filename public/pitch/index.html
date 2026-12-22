@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 하루 · 발표</title>
+<meta name="description" content="제주에 머무는 하루, 필요한 정보를 한눈에. 한 달 살기·워케이션으로 제주에 머무는 사람을 위한 웹앱 제주 하루의 발표 자료와 시연 영상">
+<meta property="og:title" content="제주 하루 · 발표">
+<meta property="og:description" content="제주에 머무는 하루, 필요한 정보를 한눈에">
+<meta property="og:image" content="/pitch/icon.png">
+<meta name="theme-color" content="#165B65">
+<link rel="icon" href="/pitch/icon.png">
+<link rel="preload" href="/pitch/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(/pitch/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--ink:#2E383F;--white:#FFFFFF;--teal:#165B65;--cream:#FAF7F0;--orange:#FF7B25;--gold:#FFB326;--slate:#5E7A7E;--mist:#CFE0E0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0E2F34;overflow:hidden}
+body{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:var(--ink);word-break:keep-all;-webkit-font-smoothing:antialiased}
+/* 960x540 무대를 화면에 맞게 키운다 */
+#stage{position:absolute;left:50%;top:50%;width:960px;height:540px;transform-origin:0 0;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.slide{position:absolute;inset:0;background:var(--cream);opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s}
+.slide.on{opacity:1;visibility:visible;transition:opacity .35s ease}
+.slide.dark{background:var(--teal);color:var(--white)}
+.abs{position:absolute}
+h1,h2{font-weight:800;letter-spacing:-.01em}
+.title{left:54px;top:36px;width:852px;height:62px;display:flex;align-items:center;font-size:34px;font-weight:700}
+.card{background:var(--white);border-radius:19px}
+.dot{width:60px;height:60px;border-radius:50%;display:grid;place-items:center}
+.dot img{width:32px;height:32px}
+.c-teal{background:var(--teal)}.c-orange{background:var(--orange)}.c-slate{background:var(--slate)}
+.ct{font-size:24px;font-weight:700;line-height:1.25}
+.cd{font-size:16px;line-height:1.35}
+.cs{font-size:14px;font-weight:700;color:var(--teal);white-space:pre}
+.num{font-size:40px;font-weight:700;color:var(--teal);line-height:1.2}
+.cap{font-size:16px}
+.arrow{width:28px;height:26px}
+/* 영상 */
+#demo{position:fixed;z-index:3;background:var(--teal)}#demo[hidden]{display:none}
+#demo video{position:absolute;inset:0;width:100%;height:100%;background:var(--teal);display:block}
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;align-items:center;gap:12px;padding:16px 28px;border:0;border-radius:999px;background:var(--orange);color:var(--white);font:inherit;font-size:22px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#play.show{display:flex}
+#play svg{width:22px;height:22px}
+/* 아래 조작 막대 */
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px;border-radius:999px;background:rgba(14,47,52,.82);color:var(--white);opacity:.35;transition:opacity .2s;z-index:5}
+#bar:hover,#bar:focus-within,body.touch #bar{opacity:1}
+body.idle #bar:not(:focus-within){opacity:0;pointer-events:none}
+body.idle{cursor:none}
+body.video #bar{top:12px;bottom:auto}
+#bar button{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
+#bar button:hover{background:rgba(255,255,255,.14)}
+#bar button:focus-visible,#play:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#bar button:disabled{opacity:.35;cursor:default;background:transparent}
+#bar svg{width:22px;height:22px}
+#count{min-width:56px;text-align:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.slide,.slide.on{transition:none}}
+@media print{html,body{overflow:visible;background:#fff}#bar,#play{display:none!important}#stage{position:static;transform:none!important;box-shadow:none}.slide{position:relative;opacity:1;visibility:visible;page-break-after:always;width:960px;height:540px}}
+</style>
+</head>
+<body>
+<main id="stage" aria-roledescription="발표 슬라이드" aria-label="제주 하루 발표">
+
+<section class="slide dark" id="s1" aria-label="1장 표지">
+  <img class="abs" src="/pitch/icon.png" alt="제주하루 앱 아이콘" style="left:72px;top:78px;width:76px;height:76px">
+  <h1 class="abs" style="left:72px;top:176px;width:520px;height:92px;display:flex;align-items:center;font-size:72px;font-weight:700">제주 하루</h1>
+  <p class="abs" style="left:72px;top:284px;width:540px;font-size:24px;font-weight:700">제주에 머무는 하루, 필요한 정보를 한눈에</p>
+  <p class="abs" style="left:72px;top:326px;width:540px;font-size:18px;color:var(--mist)">한 달 살기·워케이션으로 제주에 머무는 사람을 위한 웹앱</p>
+  <p class="abs" style="left:72px;top:452px;width:520px;font-size:14px;color:var(--mist)">제주대 청년도약 AI 부트캠프 · 개인 프로젝트</p>
+  <img class="abs" src="/pitch/phone.png" alt="제주하루 앱의 오늘 화면" style="left:664px;top:30px;height:480px;width:228px">
+</section>
+
+<section class="slide" id="s2" aria-label="2장 문제와 사용자">
+  <h2 class="abs title">제주에 살아 보면, 매일 아침 세 가지를 찾게 됩니다</h2>
+  <div class="abs card" style="left:54px;top:126px;width:268px;height:236px"></div>
+  <div class="abs dot c-teal" style="left:78px;top:148px"><img src="/pitch/wind.png" alt=""></div>
+  <h3 class="abs ct" style="left:78px;top:222px;width:220px">바람</h3>
+  <p class="abs cd" style="left:78px;top:264px;width:232px">맑아도 바람이 세면<br>나들이도 빨래도 어렵습니다</p>
+  <p class="abs cs" style="left:78px;top:324px">지금은  날씨 앱</p>
+  <div class="abs card" style="left:346px;top:126px;width:268px;height:236px"></div>
+  <div class="abs dot c-orange" style="left:370px;top:148px"><img src="/pitch/trash.png" alt=""></div>
+  <h3 class="abs ct" style="left:370px;top:222px;width:220px">쓰레기 배출</h3>
+  <p class="abs cd" style="left:370px;top:264px;width:232px">품목마다 요일이 달라<br>타지인이 가장 헷갈립니다</p>
+  <p class="abs cs" style="left:370px;top:324px">지금은  도청 홈페이지</p>
+  <div class="abs card" style="left:638px;top:126px;width:268px;height:236px"></div>
+  <div class="abs dot c-slate" style="left:662px;top:148px"><img src="/pitch/store.png" alt=""></div>
+  <h3 class="abs ct" style="left:662px;top:222px;width:220px">오일장·행사</h3>
+  <p class="abs cd" style="left:662px;top:264px;width:232px">장날은 날짜 끝자리로 정해지고<br>행사 정보는 흩어져 있습니다</p>
+  <p class="abs cs" style="left:662px;top:324px">지금은  블로그·검색</p>
+  <div class="abs" style="left:54px;top:386px;width:852px;height:104px;border-radius:12px;background:var(--teal)"></div>
+  <p class="abs" style="left:84px;top:404px;width:792px;font-size:22px;font-weight:700;color:var(--white)">주 사용자: 한 달 살기·워케이션 등 일정 기간 제주에 머무는 타지인</p>
+  <p class="abs" style="left:84px;top:446px;width:792px;font-size:18px;color:var(--mist)">부 사용자: 배출 요일과 장날을 빠르게 확인하려는 도민</p>
+</section>
+
+<section class="slide" id="s3" aria-label="3장 만든 방법">
+  <h2 class="abs title">공식 자료로 답하고, 모르면 모른다고 합니다</h2>
+  <div class="abs card" style="left:54px;top:126px;width:252px;height:232px"></div>
+  <div class="abs dot c-teal" style="left:78px;top:148px"><img src="/pitch/db.png" alt=""></div>
+  <h3 class="abs ct" style="left:78px;top:222px;width:216px">공식 자료</h3>
+  <p class="abs cd" style="left:78px;top:264px;width:220px">기상청 날씨·특보<br>제주도청 배출 요일·장날<br>문화정보원·KOPIS 행사</p>
+  <svg class="abs arrow" style="left:316px;top:229px" viewBox="0 0 28 26" aria-hidden="true"><path d="M0 6.5h14V0l14 13-14 13v-6.5H0z" fill="#FFB326"/></svg>
+  <div class="abs card" style="left:354px;top:126px;width:252px;height:232px"></div>
+  <div class="abs dot c-orange" style="left:378px;top:148px"><img src="/pitch/server.png" alt=""></div>
+  <h3 class="abs ct" style="left:378px;top:222px;width:216px">제주하루 서버</h3>
+  <p class="abs cd" style="left:378px;top:264px;width:220px">Next.js · Vercel<br>인증키는 서버에만 보관<br>AI는 자료를 먼저 확인</p>
+  <svg class="abs arrow" style="left:616px;top:229px" viewBox="0 0 28 26" aria-hidden="true"><path d="M0 6.5h14V0l14 13-14 13v-6.5H0z" fill="#FFB326"/></svg>
+  <div class="abs card" style="left:654px;top:126px;width:252px;height:232px"></div>
+  <div class="abs dot c-slate" style="left:678px;top:148px"><img src="/pitch/phoneicon.png" alt=""></div>
+  <h3 class="abs ct" style="left:678px;top:222px;width:216px">휴대폰</h3>
+  <p class="abs cd" style="left:678px;top:264px;width:220px">설치해서 쓰는 웹앱<br>동네(읍면동) 단위 정보<br>관심 일정 하루 전·당일 알림</p>
+  <p class="abs num" style="left:54px;top:390px;width:190px">381개</p>
+  <p class="abs cap" style="left:54px;top:450px;width:190px">단위 테스트 통과</p>
+  <p class="abs num" style="left:254px;top:390px;width:190px">63개</p>
+  <p class="abs cap" style="left:254px;top:450px;width:190px">화면 자동 검사 통과</p>
+  <p class="abs num" style="left:474px;top:390px;width:432px">확인 필요</p>
+  <p class="abs cap" style="left:474px;top:450px;width:432px">확인 못 한 값은 지어내지 않고 이렇게 표시</p>
+</section>
+
+<section class="slide dark" id="s4" aria-label="4장 시연 영상">
+</section>
+
+</main>
+<div id="demo" hidden>
+  <video id="video" src="/pitch/demo.mp4" preload="auto" playsinline controls aria-label="제주하루 앱 시연 영상 1분 41초, 나레이션과 자막 포함"></video>
+  <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>시연 영상 재생</button>
+</div>
+
+<nav id="bar" aria-label="슬라이드 이동">
+  <button id="prev" type="button" aria-label="이전 슬라이드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span id="count" aria-live="polite">1 / 4</span>
+  <button id="next" type="button" aria-label="다음 슬라이드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="full" type="button" aria-label="전체 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</nav>
+<p class="sr">키보드: 왼쪽·오른쪽 화살표나 스페이스로 넘기고, F는 전체 화면이에요.</p>
+
+<script>
+(function(){
+  var stage=document.getElementById("stage"),slides=[].slice.call(document.querySelectorAll(".slide"));
+  var video=document.getElementById("video"),play=document.getElementById("play"),count=document.getElementById("count");
+  var prev=document.getElementById("prev"),next=document.getElementById("next"),full=document.getElementById("full");
+  var cur=0,N=slides.length;
+  var demo=document.getElementById("demo");
+  function fit(){var s=Math.min(innerWidth/960,innerHeight/540);stage.style.transform="scale("+s+") translate(-50%,-50%)";
+    var w=960*s,h=540*s;demo.style.width=w+"px";demo.style.height=h+"px";demo.style.left=(innerWidth-w)/2+"px";demo.style.top=(innerHeight-h)/2+"px"}
+  function playVideo(){video.currentTime=0;var p=video.play();if(p&&p.catch)p.catch(function(){play.classList.add("show")});else play.classList.remove("show")}
+  function go(i,fromUser){
+    i=Math.max(0,Math.min(N-1,i));
+    slides.forEach(function(s,k){s.classList.toggle("on",k===i);s.setAttribute("aria-hidden",k===i?"false":"true");s.inert=k!==i});
+    cur=i;count.textContent=(i+1)+" / "+N;prev.disabled=i===0;next.disabled=i===N-1;
+    if(history.replaceState)history.replaceState(null,"","#"+(i+1));
+    var v=slides[i].id==="s4";demo.hidden=!v;document.body.classList.toggle("video",v);
+    if(v){if(fromUser)playVideo();else play.classList.add("show")}else{video.pause();play.classList.remove("show")}
+  }
+  video.addEventListener("play",function(){play.classList.remove("show")});
+  play.addEventListener("click",function(){play.classList.remove("show");playVideo()});
+  prev.addEventListener("click",function(){go(cur-1,true)});
+  next.addEventListener("click",function(){go(cur+1,true)});
+  function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})}
+  full.addEventListener("click",toggleFull);
+  addEventListener("keydown",function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    var onVideo=e.target===video;
+    if(e.key==="ArrowRight"||e.key==="PageDown"||(e.key===" "&&!onVideo&&e.target.tagName!=="BUTTON")){e.preventDefault();go(cur+1,true)}
+    else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();go(cur-1,true)}
+    else if(e.key==="Home"){e.preventDefault();go(0,true)}
+    else if(e.key==="End"){e.preventDefault();go(N-1,true)}
+    else if(e.key==="f"||e.key==="F"){toggleFull()}
+  });
+  // 슬라이드를 눌러도 넘어간다(영상·버튼 제외)
+  stage.addEventListener("click",function(e){if(e.target.closest("video,button"))return;go(e.clientX<innerWidth/3?cur-1:cur+1,true)});
+  var x0=null;
+  addEventListener("touchstart",function(e){document.body.classList.add("touch");x0=e.touches[0].clientX},{passive:true});
+  addEventListener("touchend",function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50&&!e.target.closest("video"))go(cur+(dx<0?1:-1),true)},{passive:true});
+  addEventListener("resize",fit);fit();
+  addEventListener("hashchange",function(){var h=parseInt(location.hash.slice(1),10);if(h>=1&&h<=N&&h-1!==cur)go(h-1,false)});
+  // 마우스를 2.5초 움직이지 않으면 아래 버튼을 숨긴다(발표 화면을 가리지 않게)
+  var idle;function wake(){document.body.classList.remove("idle");clearTimeout(idle);idle=setTimeout(function(){document.body.classList.add("idle")},2500)}
+  addEventListener("mousemove",wake);addEventListener("keydown",wake);addEventListener("touchstart",wake,{passive:true});wake();
+  var h=parseInt(location.hash.slice(1),10);go(h>=1&&h<=N?h-1:0,false);
+})();
+</script>
+</body>
+</html>
