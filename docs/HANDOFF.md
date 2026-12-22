@@ -10,7 +10,7 @@
 - Claude 자동 기억은 컴퓨터·계정마다 따로라 이전 대화는 없다. 결정은 DECISIONS.md, 진행은 이 파일이 전부다.
 
 ## 발표 PPT 주의 (2026-12-22 사용자 결정)
-- 집 컴퓨터의 발표자료/제주하루_발표.pptx는 사용자가 표지에 이름을 직접 넣은 최종본이다. 저장소가 공개라 **GitHub에 올리지 않는다**. 저장소에 있는 PPT는 이름 없는 판(내용은 같음).
+- 집 컴퓨터의 발표자료/제주하루_발표.pptx는 사용자가 표지에 이름을 직접 넣은 최종본이다. 저장소가 공개라 **GitHub에 올리지 않는다**. 저장소에 있는 PPT는 이름 없는 이전 판(2~3장 문구가 12-22 대본 수정 전). 최신 문구는 웹 발표(public/pitch)와 발표대본.md에 있다.
 - 집 컴퓨터에서는 git update-index --skip-worktree로 이 파일이 커밋에서 빠지게 해 둠(되돌리기: --no-skip-worktree). PPT를 다시 만들 때 이 파일을 덮어쓰면 표지 이름이 사라지니 먼저 알린다.
 - 제출용 웹 발표(바로 열림): https://rlawnsgur0216-byte.github.io/jeju-haru/pitch.html (GitHub Pages, .github/workflows/pitch-pages.yml이 public/pitch를 복사해 올림. 2026-12-22 사용자 요청으로 Pages를 Actions 방식으로 켬) = https://jeju-haru.vercel.app/pitch (public/pitch/index.html, PPT 4장과 같은 내용, 영상은 웹용으로 26MB로 압축한 public/pitch/demo.mp4, 이름은 넣지 않음). 중간평가용 20장은 /presentation 그대로.
 - 다른 사람용 발표 자료 프롬프트: 발표자료/발표자료_만들기_프롬프트.txt(다른 프로젝트에서 실행은 미확인).
